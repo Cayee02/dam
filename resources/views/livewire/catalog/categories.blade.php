@@ -52,6 +52,7 @@ $edit = function (int $id, TranslationFormService $form): void {
     $this->is_active = $category->is_active;
     $this->editingId = $category->id;
     $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     $this->showForm = true;
 };
 
@@ -59,6 +60,7 @@ $cancelEdit = function (): void {
     $this->showForm = false;
     $this->editingId = null;
     $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 $clearFilters = function (): void {
@@ -113,6 +115,7 @@ $save = function (TranslationFormService $form, AuditLogger $audit) {
     });
 
     $this->status = $creating ? __('catalog.categories.created') : __('catalog.categories.updated');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     $this->statusType = 'success';
     $this->showForm = false;
     $this->editingId = null;
@@ -133,6 +136,7 @@ $toggleStatus = function (int $id, AuditLogger $audit): void {
 
     $this->statusType = 'success';
     $this->status = __('settings.saved');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 $delete = function (int $id, AuditLogger $audit): void {
@@ -141,6 +145,7 @@ $delete = function (int $id, AuditLogger $audit): void {
     if ($category->products()->exists()) {
         $this->statusType = 'danger';
         $this->status = __('catalog.categories.has_products');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 
         return;
     }
@@ -153,6 +158,7 @@ $delete = function (int $id, AuditLogger $audit): void {
 
     $this->statusType = 'success';
     $this->status = __('settings.saved');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 ?>
@@ -169,7 +175,6 @@ $delete = function (int $id, AuditLogger $audit): void {
         </button>
     </div>
 
-    <x-inline-alert :message="$status" :type="$statusType" />
 
     @if ($showForm)
         <section class="lr-card mb-4">

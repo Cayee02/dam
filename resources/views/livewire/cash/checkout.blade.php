@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Currency;
+use App\Enums\OrderItemStatus;
 use App\Enums\PaymentMethodType;
 use App\Enums\SplitMode;
 use App\Models\Order;
@@ -9,6 +10,7 @@ use App\Models\Precheck;
 use App\Services\CashSessionService;
 use App\Services\PaymentService;
 use App\Services\PrecheckService;
+use App\Services\RefundService;
 use App\Services\SplitService;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\Redirect;
@@ -34,6 +36,8 @@ state([
     'manualAmounts' => [],
     'splitRows' => [],
     'lastPaymentId' => null,
+    'returnItemId' => null,
+    'returnReason' => '',
 ]);
 
 $order = computed(fn () => Order::query()
@@ -55,6 +59,7 @@ $selectMethod = function (int $id): void {
     $this->reference = '';
     $this->receivedAmount = '';
     $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 $addPayment = function (PaymentService $service, CashSessionService $cash): void {
@@ -87,6 +92,7 @@ $addPayment = function (PaymentService $service, CashSessionService $cash): void
         $this->status = $result['duplicate']
             ? __('cash.checkout.duplicate_payment')
             : __('cash.checkout.payment_added');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 
         $this->lastPaymentId = $result['payment']->id;
         $this->amount = '';
@@ -96,6 +102,7 @@ $addPayment = function (PaymentService $service, CashSessionService $cash): void
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
@@ -167,9 +174,11 @@ $calculateSplit = function (SplitService $service): void {
             $this->manualAmounts,
         );
         $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
@@ -188,14 +197,54 @@ $applySplit = function (SplitService $service): void {
         );
         $this->statusType = 'success';
         $this->status = __('cash.split.applied');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
+    }
+};
+
+$startReturn = function (int $id): void {
+    $this->returnItemId = $id;
+    $this->returnReason = '';
+    $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
+};
+
+$closeReturn = function (): void {
+    $this->returnItemId = null;
+    $this->returnReason = '';
+};
+
+$refundItem = function (RefundService $service): void {
+    if (! $this->order) {
+        return;
+    }
+
+    $item = $this->order->items->firstWhere('id', $this->returnItemId);
+
+    if (! $item) {
+        return;
+    }
+
+    try {
+        $service->refundItem($item, $this->returnReason, auth()->user());
+        $this->statusType = 'success';
+        $this->status = __('refunds.returned');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
+        $this->returnItemId = null;
+        $this->returnReason = '';
+    } catch (\RuntimeException $exception) {
+        $this->statusType = 'danger';
+        $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
 ?>
 
+<div>
 @if (! $this->order)
     <div class="lr-empty">
         <span class="lr-empty__icon"><i class="bi bi-receipt"></i></span>
@@ -230,7 +279,6 @@ $applySplit = function (SplitService $service): void {
         </div>
     </div>
 
-    <x-inline-alert :message="$status" :type="$statusType" />
 
     <section class="row g-3 mb-4">
         <div class="col-12 col-md-4">
@@ -501,6 +549,93 @@ $applySplit = function (SplitService $service): void {
                     @endif
                 </div>
             </section>
+
+            <section class="lr-card mt-4">
+                <div class="lr-card__header">
+                    <div>
+                        <h3>{{ __('refunds.title') }}</h3>
+                        <p>{{ __('refunds.subtitle') }}</p>
+                    </div>
+                </div>
+                <div class="lr-card__body">
+                    @php
+                        $returnable = $activeOrder->items->filter(fn ($item) => $item->status === OrderItemStatus::Served);
+                    @endphp
+
+                    @if ($returnable->isEmpty())
+                        <p class="lr-text-small lr-text-muted mb-0">{{ __('refunds.no_items') }}</p>
+                    @else
+                        <div class="table-responsive lr-table-responsive">
+                            <table class="table lr-table align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>{{ __('refunds.fields.item') }}</th>
+                                        <th>{{ __('refunds.fields.amount') }}</th>
+                                        <th class="text-end">{{ __('common.actions') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($returnable as $item)
+                                        <tr wire:key="return-{{ $item->id }}">
+                                            <td>{{ $item->quantity }} × {{ $item->product_name }}</td>
+                                            <td>{{ $activeOrder->currency->format($item->lineTotal(), app()->getLocale()) }}</td>
+                                            <td>
+                                                @can('refund')
+                                                    <button type="button" class="btn btn-outline-danger btn-sm"
+                                                        wire:click="startReturn({{ $item->id }})">
+                                                        <i class="bi bi-arrow-repeat"></i> {{ __('refunds.return_action') }}
+                                                    </button>
+                                                @endcan
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+
+                    @if ($returnItemId)
+                        <div class="lr-ticket-line mt-3">
+                            <strong>{{ __('refunds.return_action') }}</strong>
+                            <input type="text" wire:model="returnReason" class="form-control mt-2"
+                                placeholder="{{ __('refunds.fields.reason') }}">
+                            <div class="lr-inline mt-2">
+                                <button type="button" class="btn btn-danger btn-sm" wire:click="refundItem">
+                                    {{ __('common.confirm') }}
+                                </button>
+                                <button type="button" class="btn btn-soft btn-sm" wire:click="closeReturn">
+                                    {{ __('common.cancel') }}
+                                </button>
+                            </div>
+                        </div>
+                    @endif
+
+                    @if ($activeOrder->refunds->isNotEmpty())
+                        <h4 class="h6 mt-4">{{ __('refunds.refunds') }}</h4>
+                        <div class="table-responsive lr-table-responsive">
+                            <table class="table lr-table align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>{{ __('refunds.fields.item') }}</th>
+                                        <th>{{ __('refunds.fields.reason') }}</th>
+                                        <th>{{ __('refunds.fields.amount') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($activeOrder->refunds as $refund)
+                                        <tr>
+                                            <td>{{ $refund->item?->product_name ?? '—' }}</td>
+                                            <td class="lr-text-small">{{ $refund->reason }}</td>
+                                            <td class="fw-bold">{{ $refund->currency->format($refund->amount, app()->getLocale()) }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+                </div>
+            </section>
         </div>
     </div>
 @endif
+</div>

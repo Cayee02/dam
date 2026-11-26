@@ -5,10 +5,13 @@ use App\Http\Controllers\Cash\CashPaymentReceiptController;
 use App\Http\Controllers\Cash\CashPrecheckController;
 use App\Http\Controllers\Kitchen\KitchenTicketPrintController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\Pwa\ManifestController;
+use App\Http\Controllers\Reports\SalesExportController;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
 Route::get('/locale/{locale}', LocaleController::class)->name('locale.update');
+Route::get('/manifest.webmanifest', ManifestController::class)->name('pwa.manifest');
 
 Route::middleware('guest')->group(function () {
     Volt::route('/login', 'auth.login')->name('login');
@@ -47,6 +50,20 @@ Route::middleware(['auth', 'can:access-admin'])->group(function () {
 
     Route::middleware('can:manage-settings')->group(function () {
         Volt::route('/kitchen/stations', 'kitchen.stations')->name('kitchen.stations.index');
+    });
+
+    Route::middleware('can:view-reports')->group(function () {
+        Volt::route('/reports', 'reports.index')->name('reports.index');
+        Volt::route('/reports/sales', 'reports.sales')->name('reports.sales');
+        Route::get('/reports/sales/export', SalesExportController::class)->name('reports.sales.export');
+    });
+
+    Route::middleware('can:view-cash-report')->group(function () {
+        Volt::route('/reports/cash', 'reports.cash')->name('reports.cash');
+    });
+
+    Route::middleware('can:manage-inventory')->group(function () {
+        Volt::route('/inventory', 'inventory.index')->name('inventory.index');
     });
 
     Route::middleware('can:manage-dining')->group(function () {

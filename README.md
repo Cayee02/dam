@@ -3,12 +3,12 @@
 **Sistema web de gestión para restaurantes, con POS táctil, pedidos, cocina, caja y facturación.**
 Producto instalable de Leo Systems.
 
-- Versión: 2.5.0 (Fases 00 a 05 implementadas)
+- Versión: 2.8.0 (Fases 00 a 08 implementadas)
 - Enfoque: aplicación web de instalación individual
 - Despliegue: dominio o subdominio propio del restaurante
 - Idiomas de interfaz: español, inglés y coreano
 - Monedas base: PYG (Gs), USD ($), BRL (R$)
-- Estado: instalación, branding, usuarios, catálogo, POS, cocina y caja con pagos funcionando; devoluciones y PWA en fases siguientes
+- Estado: operación completa con reportes conciliados; adaptador fiscal aislado y deshabilitado hasta homologación; falta lanzamiento/piloto
 
 ## 1. Qué estamos construyendo
 
@@ -49,7 +49,14 @@ Los permisos son simples. No se construye un sistema de roles excesivamente gran
 17. Turnos de caja con arqueo por moneda y pagos con idempotencia.
 18. Precuenta comercial no fiscal y comprobante interno de pago.
 19. Pagos mixtos, multimoneda, vuelto y división de cuentas por comensal.
-20. Arquitectura preparada para devoluciones, inventario y PWA.
+20. Cancelaciones y devoluciones con motivo, historial y reembolso vinculado al pago.
+21. Inventario opcional por producto con movimientos y reposición automática.
+22. PWA instalable con manifest, iconos, service worker y página offline.
+23. Borradores locales marcados como no enviados a cocina.
+24. Dashboard universal con accesos rápidos táctiles y notificaciones laterales configurables.
+25. Reportes conciliados de ventas, caja, productos, métodos de pago y usuarios.
+26. Adaptador fiscal aislado y deshabilitado hasta homologación DNIT y validación profesional.
+27. Arquitectura preparada para piloto y lanzamiento.
 
 ## 4. Stack
 
@@ -109,12 +116,27 @@ Usar un **monolito modular sencillo**. No introducir microservicios, Kubernetes,
   - Idempotencia para evitar cobros duplicados por reintento.
   - División por ocupante, producto o importe manual con saldo por comensal.
   - 113 pruebas automatizadas en verde.
+- **Fase 06 — Cancelaciones, devoluciones e inventario:**
+  - Cancelación de artículos con motivo, usuario e historial en el pedido.
+  - Devolución de platos servidos con reembolso vinculado al pago original.
+  - Límites de reembolso y estados de pago `partially_refunded` / `refunded`.
+  - Inventario opcional por producto con movimientos auditados y reposición en devoluciones.
+  - 131 pruebas automatizadas en verde.
+- **Fase 07 — PWA y offline limitado:**
+  - Manifest dinámico con branding del restaurante e iconos 192/512.
+  - Service worker con caché solo de recursos estáticos y página offline.
+  - Indicador online/offline y borradores locales marcados como NO enviados a cocina.
+  - Dashboard universal sin datos financieros y accesos rápidos grandes para touch.
+  - Notificaciones tipo noty, laterales y configurables desde Configuración.
+  - 137 pruebas automatizadas en verde.
+- **Fase 08 — Reportes y módulo fiscal:**
+  - Resumen diario, ventas por producto/método/usuario y resumen de caja.
+  - Exportación CSV e impresión desde navegador.
+  - Adaptador fiscal aislado y deshabilitado: sin XML, CDC ni emisión sin homologación.
+  - 149 pruebas automatizadas en verde.
 
 ### En curso / siguientes fases
 
-- Fase 06: cancelaciones, devoluciones e inventario básico.
-- Fase 07: PWA instalable y offline limitado.
-- Fase 08: reportes y módulo fiscal SIFEN validado.
 - Fase 09: pruebas reales, instalación y lanzamiento.
 
 El detalle está en `ROADMAP.md` y `ai/PHASES/`.

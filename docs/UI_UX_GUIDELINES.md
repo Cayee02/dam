@@ -83,3 +83,26 @@ En tablet vertical:
 - El efectivo calcula vuelto automáticamente y lo muestra antes de confirmar.
 - La división usa selección de modo y tablas simples con total, pagado y saldo por comensal.
 - La precuenta y el comprobante interno se imprimen desde vistas térmicas, sin prometer impresión silenciosa.
+
+## Cancelaciones y devoluciones (Fase 06)
+
+- El ticket del POS muestra un botón de cancelación corto que pide motivo antes de confirmar.
+- Las líneas canceladas desaparecen del ticket activo pero quedan en el historial del pedido.
+- KDS marca los artículos cancelados para que cocina no los prepare.
+- En caja, los platos servidos pueden devolverse con motivo y reembolso; el importe se muestra antes de confirmar.
+- El panel de inventario usa una tabla clara de movimientos con entradas/salidas y stock resultante.
+
+## Notificaciones y dashboard (Fase 07)
+
+- Los mensajes de confirmación son toasts laterales, breves y no bloquean la pantalla táctil.
+- El administrador configura esquina y duración; si se desactivan, la operación continúa igual.
+- Las validaciones de formulario siguen mostrándose junto al campo; los toasts solo confirman acciones.
+- El dashboard es el mismo para todos los roles y no muestra importes, ingresos ni comisiones.
+- Los accesos rápidos son tarjetas grandes con icono, título y descripción, con objetivo táctil amplio.
+- En tablet vertical y móvil la grilla de accesos se adapta sin reducir los botones por debajo de 48 px.
+
+## Estilo de botones y navegación
+
+- Los botones usan la paleta de la instalación: degradados suaves, sombra ligera y realce al tacto.
+- Todas las variantes (primaria, secundaria, éxito, advertencia, peligro) respetan los tokens de marca.
+- El sidebar y la marca no muestran subrayado, incluso en hover o foco; el foco se indica con contorno.

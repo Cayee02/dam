@@ -1,4 +1,4 @@
-# ROADMAP — Leo Restaurant 2.5
+# ROADMAP — Leo Restaurant 2.8
 
 ## Objetivo
 
@@ -12,7 +12,10 @@ Entregar un sistema web de instalación individual, desplegable en el dominio pr
 - Fase 03: completada (salones, mesas, sesiones y POS táctil).
 - Fase 04: completada (comandas incrementales, estaciones, KDS e impresión).
 - Fase 05: completada (caja, precuenta, pagos mixtos y división).
-- Fase 06: siguiente fase a implementar.
+- Fase 06: completada (cancelaciones, devoluciones, reembolsos e inventario).
+- Fase 07: completada (PWA, offline limitado y dashboard/notificaciones táctiles).
+- Fase 08: completada (reportes conciliados y adaptador fiscal aislado/deshabilitado).
+- Fase 09: siguiente fase a implementar.
 
 ## Fases
 
@@ -22,9 +25,9 @@ Entregar un sistema web de instalación individual, desplegable en el dominio pr
 - [x] 03 — Salones, mesas y POS táctil
 - [x] 04 — Pedidos, comandas y cocina
 - [x] 05 — Caja, precuentas, pagos y división de cuentas
-- [ ] 06 — Cancelaciones, devoluciones e inventario básico
-- [ ] 07 — PWA y offline limitado
-- [ ] 08 — Reportes y módulo fiscal SIFEN
+- [x] 06 — Cancelaciones, devoluciones e inventario básico
+- [x] 07 — PWA y offline limitado
+- [x] 08 — Reportes y módulo fiscal SIFEN
 - [ ] 09 — Pruebas reales, instalación y lanzamiento
 
 ## Fase 00 — Definición y base (completada)
@@ -106,39 +109,42 @@ Salida: al agregar otro plato se crea solo una comanda nueva; las anteriores no 
 
 Salida: caja cobra una cuenta con uno o varios medios y concilia el total correctamente.
 
-## Fase 06 — Cancelaciones, devoluciones e inventario básico
+## Fase 06 — Cancelaciones, devoluciones e inventario básico (completada)
 
-- Cancelar líneas antes/después del envío con permisos.
-- Registrar motivo y usuario.
-- Devolución de producto/plato y reembolso si corresponde.
-- Ajuste de stock según política configurable.
-- Historial auditable.
-- Inventario sencillo opcional; no construir ERP de compras en esta fase.
+- [x] Cancelación de líneas con motivo, permisos y usuario (borrador y enviadas).
+- [x] Artículos confirmados/enviados nunca se borran físicamente.
+- [x] Devolución de platos servidos con reembolso vinculado al pago original.
+- [x] Límite de reembolso y estados `partially_refunded` / `refunded`.
+- [x] Ajuste de stock según política global y por producto.
+- [x] Historial por pedido (`order_events`) y auditoría general.
+- [x] 131 pruebas automatizadas en verde.
 
 Salida: toda corrección conserva historial y los totales se recalculan correctamente.
 
-## Fase 07 — PWA y offline limitado
+## Fase 07 — PWA y offline limitado (completada)
 
-- Manifest e instalación.
-- Iconos y pantalla de inicio.
-- Caché de recursos estáticos.
-- Indicador online/offline.
-- Borradores locales opcionales y sincronización controlada.
-- Pagos y cierres requieren conexión.
-- Guía de instalación en tablets.
+- [x] Manifest dinámico con nombre, colores e iconos 192/512.
+- [x] Service worker con caché solo de recursos estáticos y página offline.
+- [x] Indicador online/offline en el panel y en el POS.
+- [x] Borradores locales en IndexedDB marcados como NO enviados a cocina.
+- [x] Sin sincronización automática: evita duplicados de comandas y cobros.
+- [x] Dashboard universal sin datos financieros y accesos rápidos táctiles.
+- [x] Notificaciones tipo noty configurables en posición y duración.
+- [x] 137 pruebas automatizadas en verde.
 
 Salida: PWA instalable y comportamiento offline comprensible, sin pérdida ni duplicación de pedidos.
 
-## Fase 08 — Reportes y SIFEN
+## Fase 08 — Reportes y SIFEN (completada)
 
-- Dashboard diario sencillo.
-- Ventas por fecha, producto, método de pago y usuario.
-- Resumen de caja.
-- Exportación PDF/Excel si aporta valor.
-- Investigación SIFEN/e-Kuatia con fuentes oficiales (`docs/SIFEN_SOURCES.md`).
-- Diseño del adaptador fiscal e implementación solo tras validar alcance legal/técnico.
+- [x] Resumen diario con ingresos brutos, devoluciones, ventas netas y últimos pagos.
+- [x] Ventas por producto, método de pago y usuario con filtros de fecha.
+- [x] Resumen de caja por turno, moneda, fondo, contado y diferencia.
+- [x] Exportación CSV e impresión desde navegador.
+- [x] Fuentes oficiales DNIT registradas en `docs/SIFEN_SOURCES.md`.
+- [x] Adaptador fiscal aislado y deshabilitado (ADR-0007); sin XML, CDC ni emisión.
+- [x] 149 pruebas automatizadas en verde.
 
-Salida: reportes conciliados; módulo fiscal homologado antes de producción.
+Salida: reportes conciliados; emisión fiscal solo tras homologación y validación profesional.
 
 ## Fase 09 — Pruebas y lanzamiento
 

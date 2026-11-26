@@ -75,6 +75,31 @@ enum UserRole: string
         return in_array($this, [self::Admin, self::Manager, self::Kitchen], true);
     }
 
+    public function canCancelItem(): bool
+    {
+        return in_array($this, [self::Admin, self::Manager, self::Waiter], true);
+    }
+
+    public function canCancelSentItem(): bool
+    {
+        return in_array($this, [self::Admin, self::Manager], true);
+    }
+
+    public function canRefund(): bool
+    {
+        return in_array($this, [self::Admin, self::Manager, self::Cashier], true);
+    }
+
+    public function canViewReports(): bool
+    {
+        return in_array($this, [self::Admin, self::Manager], true);
+    }
+
+    public function canViewCashReport(): bool
+    {
+        return in_array($this, [self::Admin, self::Manager, self::Cashier], true);
+    }
+
     /**
      * @return array<string, string>
      */

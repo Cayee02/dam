@@ -7,6 +7,11 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="{{ $restaurant->primary_color }}">
     <meta name="description" content="{{ __('pos.title') }} · {{ $restaurant->commercial_name }}">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
     <title>{{ __('pos.title') }} · {{ $restaurant->commercial_name }}</title>
 
@@ -19,6 +24,8 @@
         $accent = $hex($restaurant->accent_color, config('restaurant.branding.accent_color'));
     @endphp
 
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+
     <style>
         :root {
             --lr-primary: {{ $primary }};
@@ -30,11 +37,9 @@
             --lr-accent-soft: color-mix(in srgb, {{ $accent }} 13%, #fff);
         }
     </style>
-
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body class="lr-pos">
+<body class="lr-pos" data-confirm-title="{{ __('common.confirm') }}" data-confirm-ok="{{ __('common.confirm') }}" data-confirm-cancel="{{ __('common.cancel') }}">
     <header class="lr-pos-topbar">
         <a class="lr-pos-brand" href="{{ route('dashboard') }}" aria-label="{{ __('pos.back_to_admin') }}">
             <span class="lr-pos-brand__logo">
@@ -73,7 +78,8 @@
                 </ul>
             </div>
 
-            <span class="lr-badge lr-badge--active d-none d-md-inline-flex">
+            <span class="lr-badge lr-badge--active d-none d-md-inline-flex" data-lr-connection
+                data-online-label="{{ __('common.online') }}" data-offline-label="{{ __('common.offline') }}">
                 <i class="bi bi-wifi"></i> {{ __('common.online') }}
             </span>
 
@@ -88,6 +94,7 @@
     </header>
 
     <main class="lr-pos-main">
+        <x-toast-stack :restaurant="$restaurant" />
         {{ $slot }}
     </main>
 </body>

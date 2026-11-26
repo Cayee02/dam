@@ -24,4 +24,15 @@ return [
     'preview' => '미리보기',
     'preview_hint' => '패널에서 브랜드가 표시되는 방식입니다.',
     'audit_hint' => '변경 사항은 서버에 저장되고 감사 로그에 기록됩니다.',
+    'toasts' => [
+        'title' => '알림',
+        'hint' => '터치 작업을 방해하지 않는 모서리의 짧은 알림입니다.',
+        'enabled' => '알림 표시',
+        'position' => '위치',
+        'duration' => '지속 시간(밀리초)',
+        'top_right' => '오른쪽 위',
+        'top_left' => '왼쪽 위',
+        'bottom_right' => '오른쪽 아래',
+        'bottom_left' => '왼쪽 아래',
+    ],
 ];

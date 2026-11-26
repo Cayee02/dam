@@ -1,5 +1,52 @@
 # Changelog
 
+## 2.8.0 — 2026-11-26
+- Fase 08 completada: reportes diarios, de ventas y de caja con totales DECIMAL conciliados.
+- Reporte de ventas por producto, método de pago y usuario, con filtros de fecha y exportación CSV.
+- Resumen de caja por turno con fondo inicial, contado y diferencia por moneda.
+- Roles: Administrador/Gerente ven todos los reportes; Cajero solo el resumen de caja.
+- Adaptador fiscal aislado y deshabilitado por defecto, sin endpoints, XML, CDC ni firma inventados.
+- Documentación del adaptador y ADR-0007; precuenta sigue siendo no fiscal.
+- Pruebas ampliadas a 149 casos, 438 aserciones, 0 fallos.
+
+## 2.7.2 — 2026-11-26
+- Corregido el error de Livewire en `/cash/orders/{order}`: el componente tenía dos elementos raíz.
+- Botones con estilo premium: gradientes, sombras suaves, hover/active táctil y variantes alineadas a la marca.
+- Eliminado el subrayado del sidebar y del enlace de marca.
+- Añadida prueba de regresión que renderiza el checkout por HTTP.
+
+## 2.7.1 — 2026-11-26
+- Corregido el cierre de mesa: ahora permite cerrar cuando la cuenta está saldada, aunque tenga artículos.
+- Confirmaciones propias del sistema: se sustituyó el `confirm()` del navegador por un modal táctil de la app.
+- Corregida la aplicación de colores del panel: las variables dinámicas se cargan ahora después de los assets de Vite.
+- Eliminado `public/hot` obsoleto, que hacía que el panel cargara estilos y JS de un servidor Vite inexistente.
+- Corregidas las URLs de imágenes: logo y fotos usan rutas relativas `/storage/...` aunque `APP_URL` apunte a otro host.
+- Manifest e iconos PWA usan rutas relativas para funcionar desde cualquier dominio de acceso.
+
+## 2.7.0 — 2026-11-26
+- Notificaciones tipo noty: toasts laterales, no invasivos, con posición y duración configurables desde Configuración.
+- Dashboard universal para todos los roles: sin datos de dinero, con accesos rápidos grandes y información operativa común.
+- Fase 07 completada: manifest PWA con branding, iconos 192/512, service worker y página offline.
+- Indicador online/offline en panel y POS.
+- Borradores locales en IndexedDB marcados como NO enviados a cocina; sin sincronización automática para evitar duplicados.
+- Pruebas ampliadas a 137 casos, 399 aserciones, 0 fallos.
+
+## 2.6.1 — 2026-11-26
+- Corregido el estado de las fases en el dashboard: 00–06 completadas y 07 activa.
+- Eliminado del sidebar el item “Pedidos” deshabilitado con etiqueta “Fase 4”; los pedidos se gestionan desde POS y Caja.
+- Limpiadas las claves de traducción de fases obsoletas.
+- Añadida prueba de regresión para el estado del dashboard.
+
+## 2.6.0 — 2026-11-26
+- Fase 06 completada: cancelaciones, devoluciones, reembolsos e inventario opcional.
+- Cancelación de artículos con motivo y usuario; las líneas enviadas nunca se borran.
+- Devolución de platos servidos con reembolso vinculado al pago original y límite de importe.
+- Pagos pasan a `partially_refunded` o `refunded`; el saldo del pedido descuenta reembolsos.
+- Historial por pedido con eventos de cancelación, devolución, reembolso y stock.
+- Inventario global opcional con control por producto, movimientos y reposición en devoluciones.
+- Reimpresión y cancelación visibles en KDS.
+- Pruebas ampliadas a 131 casos, 375 aserciones, 0 fallos.
+
 ## 2.5.0 — 2026-11-26
 - Fase 05 completada: turnos de caja, precuenta, pagos y división de cuentas.
 - Arqueo de caja por PYG/USD/BRL con fondo inicial, contado y diferencia.

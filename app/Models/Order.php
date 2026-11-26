@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Currency;
 use App\Enums\OrderStatus;
+use App\Enums\RefundStatus;
 use App\Enums\SplitMode;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 #[Fillable(['table_session_id', 'status', 'currency', 'split_mode', 'created_by'])]
 class Order extends Model
@@ -87,6 +89,12 @@ class Order extends Model
         foreach ($this->payments as $payment) {
             if ($payment->status->countsTowardsBalance()) {
                 $paid = $paid->plus($payment->amount_base);
+
+                foreach ($payment->refunds as $refund) {
+                    if ($refund->status === RefundStatus::Completed) {
+                        $paid = $paid->minus($refund->amount);
+                    }
+                }
             }
         }
 
@@ -133,5 +141,29 @@ class Order extends Model
     public function splits(): HasMany
     {
         return $this->hasMany(OrderSplit::class);
+    }
+
+    /**
+     * @return HasMany<OrderEvent, $this>
+     */
+    public function events(): HasMany
+    {
+        return $this->hasMany(OrderEvent::class);
+    }
+
+    /**
+     * @return HasMany<Refund, $this>
+     */
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(Refund::class);
+    }
+
+    /**
+     * @return Collection<int, OrderItem>
+     */
+    public function activeItems(): Collection
+    {
+        return $this->items->reject(fn (OrderItem $item) => $item->status->isCancelled())->values();
     }
 }

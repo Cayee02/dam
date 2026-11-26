@@ -65,7 +65,8 @@ return [
         'session_closed' => 'La sesión ya está cerrada.',
         'same_table' => 'La mesa de destino es la misma.',
         'same_session' => 'No se puede unir una sesión consigo misma.',
-        'has_items' => 'No se puede cerrar: la mesa tiene artículos pendientes. El cobro se habilita en Fase 05.',
+        'has_items' => 'No se puede cerrar: la mesa tiene artículos pendientes.',
+        'has_balance' => 'No se puede cerrar: la cuenta tiene saldo pendiente.',
         'target_required' => 'Selecciona una mesa de destino.',
     ],
     'confirm' => [

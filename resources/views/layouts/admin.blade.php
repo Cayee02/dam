@@ -7,6 +7,11 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="{{ $restaurant->primary_color }}">
     <meta name="description" content="{{ $restaurant->commercial_name }} — {{ __('auth.brand_subtitle') }}">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
     <title>{{ $restaurant->commercial_name }} · {{ __('navigation.dashboard') }}</title>
 
@@ -19,6 +24,8 @@
         $accent = $hex($restaurant->accent_color, config('restaurant.branding.accent_color'));
     @endphp
 
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+
     <style>
         :root {
             --lr-primary: {{ $primary }};
@@ -30,11 +37,9 @@
             --lr-accent-soft: color-mix(in srgb, {{ $accent }} 13%, #fff);
         }
     </style>
-
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body class="lr-app">
+<body class="lr-app" data-confirm-title="{{ __('common.confirm') }}" data-confirm-ok="{{ __('common.confirm') }}" data-confirm-cancel="{{ __('common.cancel') }}">
     <a class="lr-skip-link" href="#main-content">{{ __('common.skip_to_content') }}</a>
 
     <div class="lr-shell">
@@ -99,11 +104,6 @@
                     <i class="bi bi-grid-1x2-fill"></i>
                     <span>{{ __('navigation.preview') }}</span>
                 </a>
-                <span class="lr-nav-link is-disabled" aria-disabled="true">
-                    <i class="bi bi-receipt"></i>
-                    <span>{{ __('navigation.orders') }}</span>
-                    <span class="badge">{{ __('navigation.phase_4') }}</span>
-                </span>
                 @can('view-kitchen')
                     <a href="{{ route('kitchen.board') }}"
                         class="lr-nav-link {{ request()->routeIs('kitchen.board') ? 'is-active' : '' }}">
@@ -118,11 +118,26 @@
                         <span>{{ __('navigation.cash') }}</span>
                     </a>
                 @endcan
-                <span class="lr-nav-link is-disabled" aria-disabled="true">
-                    <i class="bi bi-bar-chart"></i>
-                    <span>{{ __('navigation.reports') }}</span>
-                    <span class="badge">{{ __('navigation.phase_8') }}</span>
-                </span>
+                @can('view-reports')
+                    <a href="{{ route('reports.index') }}"
+                        class="lr-nav-link {{ request()->routeIs('reports.*') ? 'is-active' : '' }}">
+                        <i class="bi bi-bar-chart"></i>
+                        <span>{{ __('navigation.reports') }}</span>
+                    </a>
+                    <a href="{{ route('reports.sales') }}"
+                        class="lr-nav-link {{ request()->routeIs('reports.sales') ? 'is-active' : '' }}">
+                        <i class="bi bi-graph-up"></i>
+                        <span>{{ __('reports.sales.title') }}</span>
+                    </a>
+                @endcan
+
+                @can('view-cash-report')
+                    <a href="{{ route('reports.cash') }}"
+                        class="lr-nav-link {{ request()->routeIs('reports.cash') ? 'is-active' : '' }}">
+                        <i class="bi bi-cash-coin"></i>
+                        <span>{{ __('reports.cash.title') }}</span>
+                    </a>
+                @endcan
 
                 <span class="lr-nav-label">{{ __('navigation.administration') }}</span>
 
@@ -152,6 +167,14 @@
                         class="lr-nav-link {{ request()->routeIs('dining.tables.*') ? 'is-active' : '' }}">
                         <i class="bi bi-layout-three-columns"></i>
                         <span>{{ __('navigation.tables') }}</span>
+                    </a>
+                @endcan
+
+                @can('manage-inventory')
+                    <a href="{{ route('inventory.index') }}"
+                        class="lr-nav-link {{ request()->routeIs('inventory.*') ? 'is-active' : '' }}">
+                        <i class="bi bi-box-seam"></i>
+                        <span>{{ __('navigation.inventory') }}</span>
                     </a>
                 @endcan
 
@@ -208,6 +231,8 @@
                         request()->routeIs('dining.*') => __('navigation.dining'),
                         request()->routeIs('kitchen.*') => __('navigation.kitchen'),
                         request()->routeIs('cash.*') => __('navigation.cash'),
+                        request()->routeIs('inventory.*') => __('navigation.inventory'),
+                        request()->routeIs('reports.*') => __('navigation.reports'),
                         request()->routeIs('catalog.preview') => __('navigation.preview'),
                         request()->routeIs('catalog.*') => __('navigation.catalog'),
                         request()->routeIs('settings.payment-methods') => __('navigation.payment_methods'),
@@ -226,6 +251,11 @@
                 </div>
 
                 <div class="lr-topbar__actions">
+                    <span class="lr-badge lr-badge--active d-none d-md-inline-flex" data-lr-connection
+                        data-online-label="{{ __('common.online') }}" data-offline-label="{{ __('common.offline') }}">
+                        <i class="bi bi-wifi"></i> {{ __('common.online') }}
+                    </span>
+
                     <div class="dropdown">
                         <button class="lr-icon-btn dropdown-toggle" type="button" data-bs-toggle="dropdown"
                             aria-expanded="false" aria-label="{{ __('common.language') }}">
@@ -279,7 +309,7 @@
             </header>
 
             <main id="main-content" class="lr-content">
-                <x-flash />
+                <x-toast-stack :restaurant="$restaurant" />
                 {{ $slot }}
             </main>
         </div>

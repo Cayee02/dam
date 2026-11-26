@@ -47,6 +47,17 @@ class CashFlowTest extends TestCase
         $this->assertSame($session->id, $order->payments()->first()->cash_session_id);
     }
 
+    public function test_checkout_page_renders_with_single_root_element(): void
+    {
+        $cashier = User::factory()->cashier()->create();
+        $this->actingAs($cashier);
+        $order = $this->orderWithTotal('50000', $cashier);
+
+        $this->get(route('cash.checkout', $order))
+            ->assertOk()
+            ->assertSee(__('cash.checkout.title'));
+    }
+
     public function test_waiter_cannot_access_cash(): void
     {
         $this->actingAs(User::factory()->waiter()->create());

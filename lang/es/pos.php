@@ -66,4 +66,9 @@ return [
         'session_required' => 'Selecciona una mesa activa.',
     ],
     'session_notice' => 'Los artículos se guardan con su hora. Al enviar, se crea una comanda incremental por estación; los artículos enviados ya no se pueden quitar.',
+    'local_draft' => 'Guardar borrador local',
+    'draft_saved' => 'Borrador guardado en este dispositivo. NO enviado a cocina.',
+    'draft_notice' => 'BORRADOR LOCAL — NO RECIBIDO POR EL SERVIDOR',
+    'drafts_count' => 'Borradores locales',
+    'clear_drafts' => 'Borrar borradores',
 ];

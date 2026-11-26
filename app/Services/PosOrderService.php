@@ -93,24 +93,8 @@ class PosOrderService
         });
     }
 
-    public function removeItem(OrderItem $item, User $user): void
+    public function removeItem(OrderItem $item, User $user, string $reason = 'Eliminado del ticket'): OrderItem
     {
-        if (! $item->status->isDraft()) {
-            throw new RuntimeException(__('pos.errors.item_not_draft'));
-        }
-
-        $name = $item->product_name;
-        $order = $item->order;
-
-        DB::transaction(function () use ($item, $user, $name, $order): void {
-            $item->delete();
-
-            app(AuditLogger::class)->log(
-                AuditEvent::OrderItemRemoved,
-                $order,
-                actor: $user,
-                description: 'Draft item removed from order: '.$name,
-            );
-        });
+        return app(CancellationService::class)->cancel($item, $reason, $user);
     }
 }

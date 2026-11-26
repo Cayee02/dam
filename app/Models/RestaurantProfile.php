@@ -25,6 +25,10 @@ use Illuminate\Support\Str;
     'base_currency',
     'default_locale',
     'timezone',
+    'inventory_enabled',
+    'toast_enabled',
+    'toast_position',
+    'toast_duration',
 ])]
 class RestaurantProfile extends Model
 {
@@ -35,6 +39,9 @@ class RestaurantProfile extends Model
     {
         return [
             'base_currency' => Currency::class,
+            'inventory_enabled' => 'boolean',
+            'toast_enabled' => 'boolean',
+            'toast_duration' => 'integer',
         ];
     }
 
@@ -58,7 +65,9 @@ class RestaurantProfile extends Model
             return null;
         }
 
-        return Storage::disk('public')->url($this->logo_path);
+        $url = Storage::disk('public')->url($this->logo_path);
+
+        return parse_url($url, PHP_URL_PATH) ?: $url;
     }
 
     public function initials(): string

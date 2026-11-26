@@ -66,4 +66,9 @@ return [
         'session_required' => 'Select an active table.',
     ],
     'session_notice' => 'Items are saved with their timestamp. Sending creates one incremental ticket per station; sent items can no longer be removed.',
+    'local_draft' => 'Save local draft',
+    'draft_saved' => 'Draft saved on this device. NOT sent to the kitchen.',
+    'draft_notice' => 'LOCAL DRAFT — NOT RECEIVED BY THE SERVER',
+    'drafts_count' => 'Local drafts',
+    'clear_drafts' => 'Clear drafts',
 ];

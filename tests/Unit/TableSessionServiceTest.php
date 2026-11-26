@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Enums\TableSessionStatus;
 use App\Models\DiningTable;
 use App\Models\OrderItem;
+use App\Models\Payment;
 use App\Models\User;
 use App\Services\TableSessionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -95,7 +96,7 @@ class TableSessionServiceTest extends TestCase
         $this->assertSame('free', $source->fresh()->status()->value);
     }
 
-    public function test_table_with_items_cannot_be_closed_in_phase_three(): void
+    public function test_table_with_pending_balance_cannot_be_closed(): void
     {
         $user = User::factory()->waiter()->create();
         $table = DiningTable::factory()->create();
@@ -105,9 +106,36 @@ class TableSessionServiceTest extends TestCase
         OrderItem::factory()->create([
             'order_id' => $session->orders()->first()->id,
             'added_by' => $user->id,
+            'unit_price' => '100.0000',
         ]);
 
         $this->expectException(RuntimeException::class);
         $service->close($session, $user);
+    }
+
+    public function test_table_can_be_closed_when_order_is_paid(): void
+    {
+        $user = User::factory()->cashier()->create();
+        $table = DiningTable::factory()->create();
+        $service = $this->app->make(TableSessionService::class);
+        $session = $service->open($table, 2, $user);
+        $order = $session->orders()->first();
+
+        OrderItem::factory()->create([
+            'order_id' => $order->id,
+            'added_by' => $user->id,
+            'unit_price' => '100.0000',
+        ]);
+        Payment::factory()->create([
+            'order_id' => $order->id,
+            'amount_base' => '100.0000',
+            'created_by' => $user->id,
+        ]);
+
+        $closed = $service->close($session, $user);
+
+        $this->assertSame(TableSessionStatus::Closed, $closed->status);
+        $this->assertSame(OrderStatus::Closed, $order->fresh()->status);
+        $this->assertSame('free', $table->fresh()->status()->value);
     }
 }

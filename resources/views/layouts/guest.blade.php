@@ -7,6 +7,11 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="{{ $restaurant->primary_color }}">
     <meta name="description" content="{{ $restaurant->commercial_name }} — {{ __('auth.login_subtitle') }}">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
     <title>{{ __('auth.login') }} · {{ $restaurant->commercial_name }}</title>
 
@@ -19,6 +24,8 @@
         $accent = $hex($restaurant->accent_color, config('restaurant.branding.accent_color'));
     @endphp
 
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+
     <style>
         :root {
             --lr-primary: {{ $primary }};
@@ -30,12 +37,12 @@
             --lr-accent-soft: color-mix(in srgb, {{ $accent }} 13%, #fff);
         }
     </style>
-
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body class="lr-guest">
+<body class="lr-guest" data-confirm-title="{{ __('common.confirm') }}" data-confirm-ok="{{ __('common.confirm') }}" data-confirm-cancel="{{ __('common.cancel') }}">
     <main class="lr-auth">
+        <x-toast-stack :restaurant="$restaurant" />
+
         <section class="lr-auth__brand">
             <div class="lr-auth__brand-top">
                 <span class="lr-auth__logo">

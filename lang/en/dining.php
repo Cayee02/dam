@@ -65,7 +65,8 @@ return [
         'session_closed' => 'The session is already closed.',
         'same_table' => 'The target table is the same one.',
         'same_session' => 'A session cannot be merged with itself.',
-        'has_items' => 'Cannot close: the table has pending items. Payments are enabled in Phase 05.',
+        'has_items' => 'Cannot close: the table has pending items.',
+        'has_balance' => 'Cannot close: the bill still has a pending balance.',
         'target_required' => 'Select a target table.',
     ],
     'confirm' => [

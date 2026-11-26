@@ -108,9 +108,12 @@ class PosFlowTest extends TestCase
 
         $item = $session->orders()->first()->items()->first();
 
-        $component->call('removeItem', $item->id);
+        $component->call('startCancel', $item->id)
+            ->set('cancelReason', 'Cliente se arrepintió')
+            ->call('removeItem', $item->id);
 
-        $this->assertSame(0, $session->orders()->first()->items()->count());
+        $this->assertSame(OrderItemStatus::Cancelled, $item->fresh()->status);
+        $this->assertSame(0, $session->orders()->first()->items()->where('status', 'draft')->count());
     }
 
     public function test_bill_can_be_requested_from_pos(): void

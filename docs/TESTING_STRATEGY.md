@@ -1,6 +1,6 @@
 # Estrategia de pruebas
 
-Estado Fase 05: 113 pruebas automatizadas (Unit y Feature) ejecutadas con `php artisan test`, 340 aserciones, 0 fallos. Las pruebas de hardware, impresión y tablet real siguen pendientes de las fases correspondientes.
+Estado Fase 08: 149 pruebas automatizadas (Unit y Feature) ejecutadas con `php artisan test`, 438 aserciones, 0 fallos. Las pruebas de hardware, impresión y tablet real siguen pendientes de las fases correspondientes.
 
 ## Pirámide
 1. Unit tests: reglas de dinero, estados, redondeo, permisos y transiciones.

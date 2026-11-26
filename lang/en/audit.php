@@ -42,6 +42,14 @@ return [
         'order' => [
             'item_added' => 'Item added to order',
             'item_removed' => 'Item removed from order',
+            'item_cancelled' => 'Item cancelled',
+            'item_returned' => 'Item returned',
+        ],
+        'refund' => [
+            'completed' => 'Refund completed',
+        ],
+        'inventory' => [
+            'adjusted' => 'Stock adjusted',
         ],
         'cash' => [
             'session_opened' => 'Cash session opened',

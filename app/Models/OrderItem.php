@@ -23,6 +23,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'observation',
     'assigned_to',
     'status',
+    'cancelled_at',
+    'cancelled_by',
+    'cancellation_reason',
+    'returned_at',
+    'returned_by',
     'added_by',
     'added_at',
 ])]
@@ -41,6 +46,8 @@ class OrderItem extends Model
             'currency' => Currency::class,
             'status' => OrderItemStatus::class,
             'assigned_to' => 'integer',
+            'cancelled_at' => 'datetime',
+            'returned_at' => 'datetime',
             'added_at' => 'datetime',
         ];
     }

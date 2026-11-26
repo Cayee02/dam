@@ -29,4 +29,20 @@ Documentar instalación en Android/Chrome y navegadores compatibles de iPad. La 
 
 ## Estado
 
-La PWA no está implementada en la Fase 01. El layout ya incluye meta tags de viewport, `theme-color` y colores dynamic branding; el manifest, el service worker y el comportamiento offline se implementan en la Fase 07.
+## Implementado en Fase 07
+
+- `GET /manifest.webmanifest` genera el manifest con nombre, colores e iconos del restaurante.
+- Iconos PNG 192/512 en `public/icons`, generables con `php scripts/generate-pwa-icons.php`.
+- `public/sw.js` cachea solo recursos estáticos (`/build`, `/icons`, favicon) y sirve `offline.html` si falla una navegación.
+- No se cachean páginas privadas, pagos, caja ni datos del pedido.
+- Indicador online/offline en administración y POS.
+- Borradores locales en IndexedDB, guardados manualmente desde el ticket del POS.
+- Los borradores se muestran como “BORRADOR LOCAL — NO RECIBIDO POR EL SERVIDOR”.
+- No hay sincronización automática: evita duplicar comandas o cobros al reconectar.
+
+## Instalación en tablets
+
+1. Abrir la URL HTTPS de la instalación en Chrome (Android) o Safari (iPad).
+2. Usar “Agregar a pantalla de inicio” / “Instalar aplicación”.
+3. Verificar que aparece el icono y que se abre en modo standalone.
+4. Probar una navegación sin conexión: debe mostrar la página offline, nunca un pedido falso.

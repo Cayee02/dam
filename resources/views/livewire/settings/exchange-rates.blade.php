@@ -62,6 +62,7 @@ $edit = function (int $id): void {
     $this->note = $rate->note ?? '';
     $this->editingId = $rate->id;
     $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     $this->showForm = true;
 };
 
@@ -69,6 +70,7 @@ $cancelEdit = function (): void {
     $this->showForm = false;
     $this->editingId = null;
     $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 $clearFilters = function (): void {
@@ -141,6 +143,7 @@ $save = function (AuditLogger $audit) {
     });
 
     $this->status = $creating ? __('exchange_rates.created') : __('exchange_rates.updated');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     $this->statusType = 'success';
     $this->showForm = false;
     $this->editingId = null;
@@ -156,6 +159,7 @@ $delete = function (int $id, AuditLogger $audit): void {
 
     $this->statusType = 'success';
     $this->status = __('settings.saved');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 $calculate = function (CurrencyService $service): void {
@@ -170,10 +174,12 @@ $calculate = function (CurrencyService $service): void {
         $this->calc_result = Currency::from($this->calc_to)->format($converted, app()->getLocale());
         $this->statusType = 'success';
         $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     } catch (\RuntimeException $exception) {
         $this->calc_result = '';
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
@@ -191,7 +197,6 @@ $calculate = function (CurrencyService $service): void {
         </button>
     </div>
 
-    <x-inline-alert :message="$status" :type="$statusType" />
 
     <div class="alert lr-alert--info d-flex align-items-start gap-2 mb-4" role="note">
         <i class="bi bi-info-circle-fill mt-1"></i>

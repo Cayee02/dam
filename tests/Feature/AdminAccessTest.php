@@ -63,6 +63,34 @@ class AdminAccessTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_layouts_include_custom_confirmation_labels(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('data-confirm-title="'.__('common.confirm').'"', false)
+            ->assertSee('data-confirm-cancel="'.__('common.cancel').'"', false);
+    }
+
+    public function test_dashboard_is_universal_and_has_no_financial_data(): void
+    {
+        $this->actingAs(User::factory()->waiter()->create())
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee(__('dashboard.quick.pos.title'))
+            ->assertDontSee(__('dashboard.quick.cash.title'))
+            ->assertDontSee(__('cash.checkout.total'));
+    }
+
+    public function test_dashboard_shows_current_phase_and_no_stale_phase_four_badge(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee(__('dashboard.phases.07'))
+            ->assertDontSee('Fase 4');
+    }
+
     public function test_user_role_enum_exposes_expected_permissions(): void
     {
         $this->assertTrue(UserRole::Admin->canManageSettings());

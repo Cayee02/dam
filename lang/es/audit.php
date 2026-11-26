@@ -42,6 +42,14 @@ return [
         'order' => [
             'item_added' => 'Artículo agregado al pedido',
             'item_removed' => 'Artículo quitado del pedido',
+            'item_cancelled' => 'Artículo cancelado',
+            'item_returned' => 'Artículo devuelto',
+        ],
+        'refund' => [
+            'completed' => 'Reembolso completado',
+        ],
+        'inventory' => [
+            'adjusted' => 'Stock ajustado',
         ],
         'cash' => [
             'session_opened' => 'Turno de caja abierto',

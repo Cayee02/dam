@@ -33,3 +33,10 @@
 - Un pedido puede recibir varios pagos en distintas monedas y métodos; cada pago queda auditado.
 - El saldo es total del pedido menos pagos confirmados convertidos a la moneda del pedido.
 - La división por ocupante/producto/manual calcula cuánto debe cada comensal y permite asignar pagos a un comensal.
+
+## Fase 06
+
+- Una línea se cancela con motivo antes del cobro; si ya hay pagos, debe devolverse y reembolsarse.
+- Las líneas canceladas/devueltas se conservan en el historial del pedido y no cuentan para el total.
+- El reembolso se aplica al pago original y nunca supera su importe disponible.
+- Con inventario activo, el envío a cocina descuenta stock y la cancelación o devolución lo repone.

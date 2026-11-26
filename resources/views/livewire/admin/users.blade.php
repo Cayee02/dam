@@ -67,6 +67,7 @@ $edit = function (int $id): void {
     $this->password_confirmation = '';
     $this->editingId = $user->id;
     $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     $this->showForm = true;
 };
 
@@ -138,6 +139,7 @@ $save = function (AuditLogger $audit) {
                 'is_active' => $user->is_active,
             ]);
             $this->status = __('users.created');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
         } else {
             $user = User::query()->findOrFail($this->editingId);
             $oldValues = [
@@ -170,6 +172,7 @@ $save = function (AuditLogger $audit) {
             }
 
             $this->status = __('users.updated');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
         }
     });
 
@@ -186,6 +189,7 @@ $toggleStatus = function (int $id, AuditLogger $audit): void {
     if ((int) $id === (int) auth()->id()) {
         $this->statusType = 'danger';
         $this->status = __('users.cannot_deactivate_self');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 
         return;
     }
@@ -195,6 +199,7 @@ $toggleStatus = function (int $id, AuditLogger $audit): void {
         if ($activeAdmins <= 1) {
             $this->statusType = 'danger';
             $this->status = __('users.cannot_deactivate_last_admin');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 
             return;
         }
@@ -211,6 +216,7 @@ $toggleStatus = function (int $id, AuditLogger $audit): void {
     );
 
     $this->status = $user->is_active ? __('users.activated') : __('users.deactivated');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 ?>
@@ -229,7 +235,6 @@ $toggleStatus = function (int $id, AuditLogger $audit): void {
         @endcan
     </div>
 
-    <x-inline-alert :message="$status" :type="$statusType" />
 
     @if ($showForm)
         <section class="lr-card mb-4">

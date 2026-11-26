@@ -77,6 +77,52 @@ class SettingsTest extends TestCase
         Storage::disk('public')->assertExists($path);
     }
 
+    public function test_branding_colors_are_applied_after_vite_assets(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        Livewire::test('admin.settings')
+            ->set('primary_color', '#123456')
+            ->call('save');
+
+        $html = $this->get(route('dashboard'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('--lr-primary: #123456', $html);
+
+        $vitePosition = strpos($html, 'rel="stylesheet"');
+        $stylePosition = strpos($html, '--lr-primary: #123456');
+
+        $this->assertNotFalse($vitePosition);
+        $this->assertGreaterThan($vitePosition, $stylePosition);
+    }
+
+    public function test_logo_url_is_relative_to_the_current_host(): void
+    {
+        Storage::fake('public');
+
+        $profile = RestaurantProfile::current();
+        $profile->update(['logo_path' => 'branding/logo.png']);
+
+        $this->assertSame('/storage/branding/logo.png', $profile->logoUrl());
+    }
+
+    public function test_toast_settings_can_be_configured(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        Livewire::test('admin.settings')
+            ->set('toast_position', 'bottom-left')
+            ->set('toast_duration', 6000)
+            ->set('toast_enabled', false)
+            ->call('save');
+
+        $profile = RestaurantProfile::current();
+
+        $this->assertSame('bottom-left', $profile->toast_position);
+        $this->assertSame(6000, $profile->toast_duration);
+        $this->assertFalse($profile->toast_enabled);
+    }
+
     public function test_settings_page_records_no_audit_when_nothing_changed(): void
     {
         $this->actingAs(User::factory()->admin()->create());

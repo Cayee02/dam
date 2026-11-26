@@ -36,6 +36,9 @@ php artisan storage:link
 npm install
 npm run build
 
+# PWA (opcional regenerar iconos con la marca por defecto)
+php scripts/generate-pwa-icons.php
+
 # 7. Primer administrador (no hay credenciales por defecto)
 php artisan app:create-admin
 
@@ -144,7 +147,8 @@ Requisitos de servidor:
 | Error 500 al iniciar | `APP_KEY`, permisos de `storage/`, logs en `storage/logs/`. |
 | No carga el logo | Ejecutar `php artisan storage:link` y revisar `APP_URL`. |
 | No se puede iniciar sesión | Usuario activo, contraseña correcta, correo verificado por el administrador. |
-| Estilos rotos | Ejecutar `npm run build` o `npm run dev`; revisar la consola del navegador. |
+| Estilos rotos o colores que no se aplican | Ejecutar `npm run build`. Si existe `public/hot` y no estás usando `npm run dev`, elimínalo: hace que se carguen assets de un servidor Vite inexistente. |
+| Imágenes o logo que no cargan | Verificar `php artisan storage:link` y que `APP_URL` no fuerce un dominio distinto al que se usa para acceder. |
 | Correo de recuperación no llega | Configuración SMTP y logs de correo; en local usar Mailpit. |
 | Error de conexión MySQL | Credenciales, puerto y base creada con `utf8mb4_unicode_ci`. |
 

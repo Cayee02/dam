@@ -1,17 +1,17 @@
 # Fase activa
 
-## Estado: Fase 05 completada → preparar Fase 06
+## Estado: Fase 08 completada → preparar Fase 09
 
-- Fases 00 a 05: completadas. Ver `ai/PHASES/`.
-- Siguiente: Fase 06 — Cancelaciones, devoluciones e inventario básico (`PHASE_06.md`).
+- Fases 00 a 08: completadas. Ver `ai/PHASES/`.
+- Siguiente: Fase 09 — Pruebas, instalación y lanzamiento (`PHASE_09.md`).
 
-## Antes de empezar la Fase 06
+## Antes de empezar la Fase 09
 
-1. Leer `AGENTS.md`, `README.md`, `ROADMAP.md`, `docs/REFUNDS.md`, `docs/BUSINESS_RULES.md` y `docs/STATE_MACHINES.md`.
-2. Definir quién puede anular líneas, devolver platos y autorizar reembolsos.
-3. Confirmar si el stock se ajusta automáticamente o según política del producto.
-4. No borrar líneas enviadas ni pagos confirmados: registrar cancelación/devolución con motivo.
-5. Un reembolso nunca puede superar el pago original.
+1. Leer `AGENTS.md`, `README.md`, `ROADMAP.md`, `docs/TESTING_STRATEGY.md`, `docs/INSTALLATION.md` y `docs/SECURITY.md`.
+2. Probar flujo completo en tablet real, horizontal y vertical.
+3. Probar impresoras térmicas reales, tamaños de papel y el diálogo de impresión.
+4. Verificar HTTPS, backups, restauración, permisos por rol y logs sin secretos.
+5. No habilitar facturación fiscal sin homologación DNIT y validación profesional.
 
 ## Entorno local actual
 
@@ -21,5 +21,7 @@
   - `php artisan serve`
   - `npm run dev` / `npm run build`
   - `php artisan app:create-admin`
-- Datos de ejemplo: catálogo, mesas y estaciones cargados en desarrollo.
-- No guardar credenciales permanentes en este archivo ni en el repositorio.
+  - `php scripts/generate-pwa-icons.php`
+- Reportes: `/reports`, `/reports/sales`, `/reports/cash`.
+- Fiscal: adaptador deshabilitado por defecto (`FISCAL_ENABLED=false`).
+- No guardar credenciales ni certificados fiscales en este archivo ni en el repositorio.

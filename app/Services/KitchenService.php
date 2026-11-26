@@ -87,6 +87,8 @@ class KitchenService
                         'status' => OrderItemStatus::Sent,
                         'sent_at' => now(),
                     ]);
+
+                    app(InventoryService::class)->registerSale($item->refresh(), $user);
                 }
 
                 app(AuditLogger::class)->log(

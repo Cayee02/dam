@@ -9,4 +9,11 @@
 - Las devoluciones sensibles requieren autorización de Administrador/Gerente/Cajero autorizado.
 - Todo movimiento debe aparecer en historial y reportes.
 
-Estado: las devoluciones y reembolsos se implementan en la Fase 06. En Fase 05 solo se registran pagos; aún no existe documento de reembolso.
+## Implementado en Fase 06
+
+- Las líneas borrador y enviadas se cancelan con motivo y usuario; no se borran físicamente.
+- Solo Mozo/Admin/Gerente cancelan borradores; las líneas enviadas requieren Admin/Gerente.
+- Un pedido con pagos no permite cancelación directa: debe usarse devolución con reembolso.
+- El reembolso se vincula al pago original, no supera su saldo disponible y actualiza el estado del pago a `partially_refunded` o `refunded`.
+- Cada operación genera un evento en `order_events` y una entrada en auditoría.
+- Si el inventario está activo, la cancelación o devolución repone el stock del producto.

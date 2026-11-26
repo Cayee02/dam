@@ -3,6 +3,7 @@
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\TableSession;
+use App\Services\CancellationService;
 use App\Services\KitchenService;
 use App\Services\PosOrderService;
 use App\Services\TableSessionService;
@@ -25,6 +26,8 @@ state([
     'statusType' => 'success',
     'transferTarget' => '',
     'mergeTarget' => '',
+    'cancelItemId' => null,
+    'cancelReason' => '',
 ]);
 
 $session = computed(function () {
@@ -67,6 +70,7 @@ $chooseProduct = function (int $id) {
     $this->observation = '';
     $this->selectedModifiers = [];
     $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 
     if (! $this->product?->modifierGroups->isNotEmpty()) {
         return $this->addItem(app(PosOrderService::class));
@@ -100,12 +104,14 @@ $toggleModifier = function (int $groupId, int $modifierId): void {
             'max' => $group->max_selections,
             'group' => $group->translate('name', app()->getLocale()),
         ]);
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 
         return;
     }
 
     $this->selectedModifiers[$groupId] = $selected;
     $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 $addQuickNote = function (string $key): void {
@@ -122,6 +128,7 @@ $addItem = function (PosOrderService $service) {
     if (! $this->order) {
         $this->statusType = 'danger';
         $this->status = __('pos.errors.session_required');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 
         return;
     }
@@ -139,14 +146,16 @@ $addItem = function (PosOrderService $service) {
 
         $this->statusType = 'success';
         $this->status = __('pos.add').': '.$this->product->translate('name', app()->getLocale());
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
         $this->closeOptions();
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
-$removeItem = function (int $id, PosOrderService $service): void {
+$removeItem = function (int $id, CancellationService $service): void {
     $item = $this->order?->items->firstWhere('id', $id);
 
     if (! $item) {
@@ -154,19 +163,66 @@ $removeItem = function (int $id, PosOrderService $service): void {
     }
 
     try {
-        $service->removeItem($item, auth()->user());
+        $service->cancel($item, $this->cancelReason, auth()->user());
         $this->statusType = 'success';
-        $this->status = __('pos.remove_item');
+        $this->status = __('refunds.cancelled');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
+        $this->cancelItemId = null;
+        $this->cancelReason = '';
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
+};
+
+$startCancel = function (int $id): void {
+    $this->cancelItemId = $id;
+    $this->cancelReason = '';
+    $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
+};
+
+$closeCancel = function (): void {
+    $this->cancelItemId = null;
+    $this->cancelReason = '';
+};
+
+$saveLocalDraft = function () {
+    if (! $this->order) {
+        return;
+    }
+
+    $draft = [
+        'id' => (string) Str::uuid(),
+        'table' => $this->order->session?->table?->name ?? '—',
+        'session_id' => $this->order->table_session_id,
+        'created_at' => now()->toIso8601String(),
+        'notice' => __('pos.draft_notice'),
+        'items' => $this->order->activeItems()->map(fn ($item) => [
+            'name' => $item->product_name,
+            'quantity' => $item->quantity,
+            'observation' => $item->observation,
+            'status' => __('pos.item_status.draft'),
+        ])->values()->all(),
+    ];
+
+    $this->dispatch('lr-save-draft', draft: $draft);
+    $this->statusType = 'warning';
+    $this->status = __('pos.draft_saved');
+};
+
+$clearLocalDrafts = function (): void {
+    $this->dispatch('lr-clear-drafts');
+    $this->statusType = 'info';
+    $this->status = __('pos.clear_drafts');
 };
 
 $sendToKitchen = function (KitchenService $service): void {
     if (! $this->order) {
         $this->statusType = 'danger';
         $this->status = __('pos.errors.session_required');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 
         return;
     }
@@ -175,9 +231,11 @@ $sendToKitchen = function (KitchenService $service): void {
         $count = $service->send($this->order, auth()->user());
         $this->statusType = 'success';
         $this->status = __('kitchen.sent_message', ['count' => $count]);
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
@@ -186,9 +244,11 @@ $requestBill = function (TableSessionService $service): void {
         $service->requestBill($this->session, auth()->user());
         $this->statusType = 'success';
         $this->status = __('dining.actions.request_bill');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
@@ -197,9 +257,11 @@ $cancelBill = function (TableSessionService $service): void {
         $service->cancelBillRequest($this->session, auth()->user());
         $this->statusType = 'success';
         $this->status = __('dining.actions.cancel_bill');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
@@ -211,6 +273,7 @@ $closeTable = function (TableSessionService $service) {
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
@@ -218,6 +281,7 @@ $transferTable = function (TableSessionService $service): void {
     if (! $this->transferTarget) {
         $this->statusType = 'danger';
         $this->status = __('dining.errors.target_required');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 
         return;
     }
@@ -226,9 +290,11 @@ $transferTable = function (TableSessionService $service): void {
         $service->transfer($this->session, \App\Models\DiningTable::query()->findOrFail($this->transferTarget), auth()->user());
         $this->statusType = 'success';
         $this->status = __('dining.actions.transfer');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
@@ -236,6 +302,7 @@ $mergeTable = function (TableSessionService $service): void {
     if (! $this->mergeTarget) {
         $this->statusType = 'danger';
         $this->status = __('dining.errors.target_required');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 
         return;
     }
@@ -244,9 +311,11 @@ $mergeTable = function (TableSessionService $service): void {
         $service->merge($this->session, TableSession::query()->findOrFail($this->mergeTarget), auth()->user());
         $this->statusType = 'success';
         $this->status = __('dining.actions.merge');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
@@ -280,7 +349,6 @@ $mergeTable = function (TableSessionService $service): void {
         </button>
     </div>
 
-    <x-inline-alert :message="$status" :type="$statusType" />
 
     <div class="lr-pos-layout">
         <section class="lr-pos-panel {{ $activePanel === 'ticket' ? '' : 'is-hidden' }}">
@@ -304,7 +372,7 @@ $mergeTable = function (TableSessionService $service): void {
                         <p>{{ __('pos.empty_ticket_hint') }}</p>
                     </div>
                 @else
-                    @foreach ($activeOrder->items->sortBy('added_at') as $item)
+                    @foreach ($activeOrder->activeItems()->sortBy('added_at') as $item)
                         <div class="lr-ticket-line" wire:key="ticket-item-{{ $item->id }}">
                             <div class="lr-ticket-line__top">
                                 <div class="lr-ticket-line__name">{{ $item->quantity }} × {{ $item->product_name }}</div>
@@ -327,17 +395,34 @@ $mergeTable = function (TableSessionService $service): void {
                             @if ($item->observation)
                                 <div class="lr-ticket-line__note"><i class="bi bi-chat-left-text"></i> {{ $item->observation }}</div>
                             @endif
-                            @if ($item->status->isDraft())
-                                <div class="mt-2">
-                                    <button type="button" class="btn btn-outline-danger btn-sm"
-                                        wire:click="removeItem({{ $item->id }})"
-                                        wire:confirm="{{ __('pos.remove_confirm', ['name' => $item->product_name]) }}">
-                                        <i class="bi bi-trash"></i> {{ __('pos.remove_item') }}
-                                    </button>
-                                </div>
-                            @endif
+                            @can('cancel-order-item')
+                                @if ($item->status->isDraft() || $item->status === \App\Enums\OrderItemStatus::Sent)
+                                    <div class="mt-2">
+                                        <button type="button" class="btn btn-outline-danger btn-sm"
+                                            wire:click="startCancel({{ $item->id }})">
+                                            <i class="bi bi-x-circle"></i> {{ __('refunds.cancel_action') }}
+                                        </button>
+                                    </div>
+                                @endif
+                            @endcan
                         </div>
                     @endforeach
+                @endif
+
+                @if ($cancelItemId)
+                    <div class="lr-ticket-line mt-3" wire:key="cancel-panel">
+                        <strong>{{ __('refunds.cancel_title') }}</strong>
+                        <input type="text" wire:model="cancelReason" class="form-control mt-2"
+                            placeholder="{{ __('refunds.fields.reason') }}">
+                        <div class="lr-inline mt-2">
+                            <button type="button" class="btn btn-danger btn-sm" wire:click="removeItem({{ $cancelItemId }})">
+                                {{ __('common.confirm') }}
+                            </button>
+                            <button type="button" class="btn btn-soft btn-sm" wire:click="closeCancel">
+                                {{ __('common.cancel') }}
+                            </button>
+                        </div>
+                    </div>
                 @endif
             </div>
 
@@ -399,6 +484,18 @@ $mergeTable = function (TableSessionService $service): void {
                 </div>
 
                 <p class="lr-text-small lr-text-muted mb-0">{{ __('pos.session_notice') }}</p>
+
+                <div class="lr-inline">
+                    <button type="button" class="btn btn-outline-warning flex-fill" wire:click="saveLocalDraft">
+                        <i class="bi bi-cloud-slash"></i> {{ __('pos.local_draft') }}
+                    </button>
+                    <button type="button" class="btn btn-soft flex-fill" wire:click="clearLocalDrafts">
+                        <i class="bi bi-trash"></i> {{ __('pos.clear_drafts') }}
+                    </button>
+                </div>
+                <p class="lr-text-small lr-text-muted mb-0">
+                    {{ __('pos.drafts_count') }}: <strong data-lr-draft-count>0</strong>
+                </p>
             </div>
         </section>
 

@@ -20,7 +20,7 @@ $stations = computed(fn () => KitchenStation::query()->where('is_active', true)-
 
 $tickets = computed(function () {
     return KitchenTicket::query()
-        ->with(['order.session.table', 'station', 'items'])
+        ->with(['order.session.table', 'station', 'items.orderItem'])
         ->when($this->stationFilter !== '', fn ($query) => $query->where('kitchen_station_id', $this->stationFilter))
         ->whereNotIn('status', [KitchenTicketStatus::Delivered->value, KitchenTicketStatus::Cancelled->value])
         ->orderBy('sent_at')
@@ -35,9 +35,11 @@ $advance = function (int $id, string $target, KitchenService $service): void {
         $service->advance($ticket, KitchenTicketStatus::from($target), auth()->user());
         $this->statusType = 'success';
         $this->status = __('kitchen.ticket_status.'.$target);
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
@@ -63,6 +65,7 @@ $confirmPrint = function (int $id, KitchenService $service): void {
     $service->confirmPrint($ticket, auth()->user());
     $this->statusType = 'success';
     $this->status = __('kitchen.print_status.printed');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 $failPrint = function (int $id, KitchenService $service): void {
@@ -72,6 +75,7 @@ $failPrint = function (int $id, KitchenService $service): void {
     $service->failPrint($ticket, null, auth()->user());
     $this->statusType = 'warning';
     $this->status = __('kitchen.print_failure_hint');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 ?>
@@ -89,7 +93,6 @@ $failPrint = function (int $id, KitchenService $service): void {
         </span>
     </div>
 
-    <x-inline-alert :message="$status" :type="$statusType" />
 
     <p class="lr-text-small lr-text-muted">{{ __('kitchen.labels.print_instructions') }}</p>
 
@@ -143,6 +146,9 @@ $failPrint = function (int $id, KitchenService $service): void {
                                 @foreach ($ticket->items as $item)
                                     <li>
                                         <strong>{{ $item->quantity }} × {{ $item->product_name }}</strong>
+                                        @if ($item->orderItem?->status->isCancelled())
+                                            <span class="lr-badge lr-badge--inactive">{{ __('refunds.status.cancelled') }}</span>
+                                        @endif
                                         @if ($item->modifiersList())
                                             <div class="lr-text-small">
                                                 @foreach ($item->modifiersList() as $modifier)

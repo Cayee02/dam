@@ -24,4 +24,15 @@ return [
     'preview' => 'Preview',
     'preview_hint' => 'This is how the brand will look in the panel.',
     'audit_hint' => 'Changes are saved on the server and recorded in the audit log.',
+    'toasts' => [
+        'title' => 'Notifications',
+        'hint' => 'Brief messages in a corner, without interrupting touch operation.',
+        'enabled' => 'Show notifications',
+        'position' => 'Position',
+        'duration' => 'Duration (milliseconds)',
+        'top_right' => 'Top right',
+        'top_left' => 'Top left',
+        'bottom_right' => 'Bottom right',
+        'bottom_left' => 'Bottom left',
+    ],
 ];

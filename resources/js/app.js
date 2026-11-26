@@ -73,15 +73,63 @@ function initPasswordToggles() {
     });
 }
 
-function initAutoDismissAlerts() {
-    document.querySelectorAll('[data-lr-auto-dismiss]').forEach((alert) => {
-        window.setTimeout(() => {
-            alert.style.transition = 'opacity .25s ease, transform .25s ease';
-            alert.style.opacity = '0';
-            alert.style.transform = 'translateY(-6px)';
+const TOAST_ICONS = {
+    success: 'bi-check-circle-fill',
+    danger: 'bi-x-circle-fill',
+    warning: 'bi-exclamation-triangle-fill',
+    info: 'bi-info-circle-fill',
+};
 
-            window.setTimeout(() => alert.remove(), 260);
-        }, 6000);
+window.lrToast = function lrToast(message, type = 'success') {
+    const stack = document.getElementById('lr-toast-stack');
+
+    if (!stack || stack.dataset.enabled !== '1' || !message) {
+        return;
+    }
+
+    const resolvedType = TOAST_ICONS[type] ? type : 'success';
+    const toast = document.createElement('div');
+    toast.className = `lr-toast lr-toast--${resolvedType}`;
+    toast.setAttribute('role', 'status');
+
+    const icon = document.createElement('i');
+    icon.className = `bi ${TOAST_ICONS[resolvedType]}`;
+
+    const text = document.createElement('span');
+    text.textContent = message;
+
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'lr-toast__close';
+    close.setAttribute('aria-label', 'Cerrar notificación');
+    close.innerHTML = '<i class="bi bi-x-lg"></i>';
+
+    const remove = () => {
+        if (!toast.isConnected) {
+            return;
+        }
+        toast.classList.add('is-leaving');
+        window.setTimeout(() => toast.remove(), 220);
+    };
+
+    close.addEventListener('click', remove);
+
+    toast.append(icon, text, close);
+    stack.appendChild(toast);
+
+    const duration = Number.parseInt(stack.dataset.duration || '4000', 10);
+    window.setTimeout(remove, Number.isFinite(duration) ? duration : 4000);
+};
+
+function initToastEvents() {
+    document.addEventListener('livewire:init', () => {
+        if (typeof Livewire === 'undefined') {
+            return;
+        }
+
+        Livewire.on('toast', (payload) => {
+            window.lrToast(payload?.message, payload?.type || 'success');
+        });
     });
 }
 
@@ -91,11 +139,233 @@ function initTooltips() {
     });
 }
 
+window.lrConfirm = function lrConfirm(message, title) {
+    return new Promise((resolve) => {
+        document.querySelectorAll('.lr-confirm-overlay').forEach((node) => node.remove());
+
+        const overlay = document.createElement('div');
+        overlay.className = 'lr-confirm-overlay';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+
+        const card = document.createElement('div');
+        card.className = 'lr-confirm-card';
+
+        const icon = document.createElement('div');
+        icon.className = 'lr-confirm-icon';
+        icon.innerHTML = '<i class="bi bi-question-circle"></i>';
+
+        const heading = document.createElement('h3');
+        heading.textContent = title || document.body.dataset.confirmTitle || 'Confirmar';
+
+        const text = document.createElement('p');
+        text.textContent = message || '';
+
+        const actions = document.createElement('div');
+        actions.className = 'lr-confirm-actions';
+
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.className = 'btn btn-soft btn-lg';
+        cancel.textContent = document.body.dataset.confirmCancel || 'Cancelar';
+
+        const confirm = document.createElement('button');
+        confirm.type = 'button';
+        confirm.className = 'btn btn-primary btn-lg';
+        confirm.textContent = document.body.dataset.confirmOk || 'Confirmar';
+
+        actions.append(cancel, confirm);
+        card.append(icon, heading, text, actions);
+        overlay.appendChild(card);
+        document.body.appendChild(overlay);
+
+        const finish = (value) => {
+            document.removeEventListener('keydown', onKey);
+            overlay.remove();
+            resolve(value);
+        };
+
+        const onKey = (event) => {
+            if (event.key === 'Escape') {
+                finish(false);
+            }
+        };
+
+        cancel.addEventListener('click', () => finish(false));
+        confirm.addEventListener('click', () => finish(true));
+        overlay.addEventListener('click', (event) => {
+            if (event.target === overlay) {
+                finish(false);
+            }
+        });
+        document.addEventListener('keydown', onKey);
+        confirm.focus();
+    });
+};
+
+function initConfirmDirective() {
+    document.addEventListener('livewire:init', () => {
+        if (typeof Livewire === 'undefined') {
+            return;
+        }
+
+        Livewire.directive('confirm', ({ el, directive, cleanup }) => {
+            const message = directive.expression;
+
+            const onClick = async (event) => {
+                if (el.dataset.lrConfirmAllowed === '1') {
+                    delete el.dataset.lrConfirmAllowed;
+                    return;
+                }
+
+                event.preventDefault();
+                event.stopImmediatePropagation();
+
+                const confirmed = await window.lrConfirm(message);
+
+                if (confirmed) {
+                    el.dataset.lrConfirmAllowed = '1';
+                    el.click();
+                }
+            };
+
+            el.addEventListener('click', onClick, { capture: true });
+            cleanup(() => el.removeEventListener('click', onClick, { capture: true }));
+        });
+    });
+}
+
+function initConnectionIndicator() {
+    const elements = document.querySelectorAll('[data-lr-connection]');
+
+    const update = () => {
+        const online = navigator.onLine;
+
+        elements.forEach((element) => {
+            element.classList.toggle('lr-badge--active', online);
+            element.classList.toggle('lr-badge--inactive', !online);
+            const label = online ? element.dataset.onlineLabel : element.dataset.offlineLabel;
+            element.innerHTML = `<i class="bi ${online ? 'bi-wifi' : 'bi-wifi-off'}"></i> ${label || ''}`;
+        });
+    };
+
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    update();
+}
+
+const OFFLINE_DB = 'leo-restaurant-offline';
+const OFFLINE_STORE = 'drafts';
+
+function lrOpenDb() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(OFFLINE_DB, 1);
+
+        request.onupgradeneeded = () => {
+            const db = request.result;
+            if (!db.objectStoreNames.contains(OFFLINE_STORE)) {
+                db.createObjectStore(OFFLINE_STORE, { keyPath: 'id' });
+            }
+        };
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+window.lrListDrafts = async function lrListDrafts() {
+    try {
+        const db = await lrOpenDb();
+        return await new Promise((resolve) => {
+            const request = db.transaction(OFFLINE_STORE, 'readonly').objectStore(OFFLINE_STORE).getAll();
+            request.onsuccess = () => resolve(request.result || []);
+            request.onerror = () => resolve([]);
+        });
+    } catch (error) {
+        return [];
+    }
+};
+
+window.lrSaveDraft = async function lrSaveDraft(draft) {
+    if (!draft || !draft.id) {
+        return;
+    }
+
+    try {
+        const db = await lrOpenDb();
+        await new Promise((resolve, reject) => {
+            const transaction = db.transaction(OFFLINE_STORE, 'readwrite');
+            transaction.objectStore(OFFLINE_STORE).put(draft);
+            transaction.oncomplete = resolve;
+            transaction.onerror = () => reject(transaction.error);
+        });
+    } catch (error) {
+        // El borrador no pudo guardarse; la interfaz lo indicará al usuario.
+    }
+};
+
+window.lrClearDrafts = async function lrClearDrafts() {
+    try {
+        const db = await lrOpenDb();
+        await new Promise((resolve) => {
+            const transaction = db.transaction(OFFLINE_STORE, 'readwrite');
+            transaction.objectStore(OFFLINE_STORE).clear();
+            transaction.oncomplete = resolve;
+        });
+    } catch (error) {
+        // Nada que limpiar.
+    }
+};
+
+async function refreshDraftBadges() {
+    const drafts = await window.lrListDrafts();
+
+    document.querySelectorAll('[data-lr-draft-count]').forEach((element) => {
+        element.textContent = String(drafts.length);
+    });
+}
+
+function initDraftEvents() {
+    document.addEventListener('livewire:init', () => {
+        if (typeof Livewire === 'undefined') {
+            return;
+        }
+
+        Livewire.on('lr-save-draft', async (payload) => {
+            await window.lrSaveDraft(payload?.draft);
+            await refreshDraftBadges();
+        });
+
+        Livewire.on('lr-clear-drafts', async () => {
+            await window.lrClearDrafts();
+            await refreshDraftBadges();
+        });
+    });
+
+    refreshDraftBadges();
+}
+
+function initServiceWorker() {
+    if (!('serviceWorker' in navigator)) {
+        return;
+    }
+
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {
+            // La PWA es opcional; la aplicación sigue funcionando sin service worker.
+        });
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initSidebar();
     initPasswordToggles();
-    initAutoDismissAlerts();
+    initToastEvents();
+    initConfirmDirective();
     initTooltips();
+    initConnectionIndicator();
+    initDraftEvents();
+    initServiceWorker();
 });
 
 document.addEventListener('livewire:navigated', () => {

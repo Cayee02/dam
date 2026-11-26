@@ -61,6 +61,7 @@ $edit = function (int $id, TranslationFormService $form): void {
     $this->sort_order = $modifier->sort_order;
     $this->editingId = $modifier->id;
     $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     $this->showForm = true;
 };
 
@@ -68,6 +69,7 @@ $cancelEdit = function (): void {
     $this->showForm = false;
     $this->editingId = null;
     $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 $clearFilters = function (): void {
@@ -121,6 +123,7 @@ $save = function (TranslationFormService $form, AuditLogger $audit) {
     });
 
     $this->status = $creating ? __('catalog.modifiers.created') : __('catalog.modifiers.updated');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     $this->statusType = 'success';
     $this->showForm = false;
     $this->editingId = null;
@@ -141,6 +144,7 @@ $toggleStatus = function (int $id, AuditLogger $audit): void {
 
     $this->statusType = 'success';
     $this->status = __('settings.saved');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 $delete = function (int $id, AuditLogger $audit): void {
@@ -154,6 +158,7 @@ $delete = function (int $id, AuditLogger $audit): void {
 
     $this->statusType = 'success';
     $this->status = __('settings.saved');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 ?>
@@ -170,7 +175,6 @@ $delete = function (int $id, AuditLogger $audit): void {
         </button>
     </div>
 
-    <x-inline-alert :message="$status" :type="$statusType" />
 
     @if ($showForm)
         <section class="lr-card mb-4">

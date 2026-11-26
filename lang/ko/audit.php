@@ -42,6 +42,14 @@ return [
         'order' => [
             'item_added' => '주문 항목 추가',
             'item_removed' => '주문 항목 제거',
+            'item_cancelled' => '주문 항목 취소',
+            'item_returned' => '주문 항목 반품',
+        ],
+        'refund' => [
+            'completed' => '환불 완료',
+        ],
+        'inventory' => [
+            'adjusted' => '재고 조정',
         ],
         'cash' => [
             'session_opened' => '금전 등록 열기',

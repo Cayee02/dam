@@ -44,6 +44,7 @@ $startOpen = function (int $id): void {
     $this->guests = min(2, $table->capacity);
     $this->confirmOverCapacity = false;
     $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     $this->transferSessionId = null;
     $this->mergeSessionId = null;
 };
@@ -51,6 +52,7 @@ $startOpen = function (int $id): void {
 $cancelOpen = function (): void {
     $this->openingTableId = null;
     $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 $confirmOpen = function (TableSessionService $service) {
@@ -59,6 +61,7 @@ $confirmOpen = function (TableSessionService $service) {
     if ($this->guests < 1) {
         $this->statusType = 'danger';
         $this->status = __('dining.errors.guests_required');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 
         return;
     }
@@ -66,6 +69,7 @@ $confirmOpen = function (TableSessionService $service) {
     if ($this->guests > $table->capacity && ! $this->confirmOverCapacity) {
         $this->statusType = 'danger';
         $this->status = __('dining.errors.over_capacity', ['capacity' => $table->capacity]);
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 
         return;
     }
@@ -82,6 +86,7 @@ $confirmOpen = function (TableSessionService $service) {
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
@@ -96,9 +101,11 @@ $requestBill = function (int $sessionId, TableSessionService $service): void {
         $service->requestBill($session, auth()->user());
         $this->statusType = 'success';
         $this->status = __('dining.actions.request_bill');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
@@ -109,9 +116,11 @@ $closeTable = function (int $sessionId, TableSessionService $service): void {
         $service->close($session, auth()->user());
         $this->statusType = 'success';
         $this->status = __('dining.session_status.closed');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
@@ -120,12 +129,14 @@ $startTransfer = function (int $sessionId): void {
     $this->transferTarget = '';
     $this->mergeSessionId = null;
     $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 $transfer = function (TableSessionService $service): void {
     if (! $this->transferTarget) {
         $this->statusType = 'danger';
         $this->status = __('dining.errors.target_required');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 
         return;
     }
@@ -138,9 +149,11 @@ $transfer = function (TableSessionService $service): void {
         $this->transferSessionId = null;
         $this->statusType = 'success';
         $this->status = __('dining.actions.transfer');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
@@ -149,12 +162,14 @@ $startMerge = function (int $sessionId): void {
     $this->mergeTarget = '';
     $this->transferSessionId = null;
     $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 $merge = function (TableSessionService $service): void {
     if (! $this->mergeTarget) {
         $this->statusType = 'danger';
         $this->status = __('dining.errors.target_required');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 
         return;
     }
@@ -167,9 +182,11 @@ $merge = function (TableSessionService $service): void {
         $this->mergeSessionId = null;
         $this->statusType = 'success';
         $this->status = __('dining.actions.merge');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
@@ -184,7 +201,6 @@ $merge = function (TableSessionService $service): void {
         </div>
     </div>
 
-    <x-inline-alert :message="$status" :type="$statusType" />
 
     @if ($this->openingTable)
         <section class="lr-card">

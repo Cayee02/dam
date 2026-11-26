@@ -36,6 +36,10 @@ enum AuditEvent: string
     case PrecheckCreated = 'cash.precheck_created';
     case PrecheckReprinted = 'cash.precheck_reprinted';
     case SplitApplied = 'cash.split_applied';
+    case ItemCancelled = 'order.item_cancelled';
+    case ItemReturned = 'order.item_returned';
+    case RefundCompleted = 'refund.completed';
+    case StockAdjusted = 'inventory.adjusted';
 
     public function label(): string
     {

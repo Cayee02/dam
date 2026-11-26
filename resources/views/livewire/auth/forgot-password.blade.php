@@ -14,10 +14,12 @@ layout('layouts.guest');
 state([
     'email' => '',
     'status' => '',
+    'statusType' => 'info',
 ]);
 
 $sendResetLink = function (AuditLogger $audit): void {
     $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 
     $this->validate([
         'email' => ['required', 'email'],
@@ -48,6 +50,7 @@ $sendResetLink = function (AuditLogger $audit): void {
     }
 
     $this->status = __('auth.password_reset_sent');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 ?>
@@ -56,7 +59,6 @@ $sendResetLink = function (AuditLogger $audit): void {
     <h1 class="mb-2">{{ __('auth.forgot_title') }}</h1>
     <p>{{ __('auth.forgot_subtitle') }}</p>
 
-    <x-inline-alert :message="$status" type="info" />
 
     <form class="lr-auth__form" wire:submit="sendResetLink">
         <div class="mb-4">

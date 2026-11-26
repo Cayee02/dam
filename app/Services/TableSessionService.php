@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\RestaurantProfile;
 use App\Models\TableSession;
 use App\Models\User;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -214,8 +215,11 @@ class TableSessionService
 
         $order = $session->activeOrders()->with('items')->first();
 
-        if ($order && $order->items->contains(fn ($item) => ! $item->status->isCancelled())) {
-            throw new RuntimeException(__('dining.errors.has_items'));
+        if ($order
+            && $order->items->contains(fn ($item) => ! $item->status->isCancelled())
+            && BigDecimal::of($order->balance())->compareTo(BigDecimal::zero()) > 0
+        ) {
+            throw new RuntimeException(__('dining.errors.has_balance'));
         }
 
         $name = $session->table->name;

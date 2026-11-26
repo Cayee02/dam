@@ -33,6 +33,10 @@ state([
     'base_currency' => fn () => $profile()->base_currency->value,
     'default_locale' => fn () => $profile()->default_locale,
     'timezone' => fn () => $profile()->timezone,
+    'inventory_enabled' => fn () => $profile()->inventory_enabled,
+    'toast_enabled' => fn () => $profile()->toast_enabled,
+    'toast_position' => fn () => $profile()->toast_position,
+    'toast_duration' => fn () => $profile()->toast_duration,
     'logo' => null,
     'remove_logo' => false,
 ]);
@@ -58,6 +62,10 @@ $save = function (AuditLogger $audit) use ($profile) {
         'base_currency' => ['required', 'in:'.$currencyValues],
         'default_locale' => ['required', 'in:'.$localeValues],
         'timezone' => ['required', 'timezone'],
+        'inventory_enabled' => ['boolean'],
+        'toast_enabled' => ['boolean'],
+        'toast_position' => ['required', 'in:top-right,top-left,bottom-right,bottom-left'],
+        'toast_duration' => ['required', 'integer', 'min:1500', 'max:12000'],
         'logo' => ['nullable', 'image', 'mimes:'.$mimes, 'max:'.config('restaurant.uploads.logo_max_kb', 2048)],
     ], [], [
         'commercial_name' => __('common.commercial_name'),
@@ -87,6 +95,10 @@ $save = function (AuditLogger $audit) use ($profile) {
         'base_currency' => $current->base_currency->value,
         'default_locale' => $current->default_locale,
         'timezone' => $current->timezone,
+        'inventory_enabled' => $current->inventory_enabled,
+        'toast_enabled' => $current->toast_enabled,
+        'toast_position' => $current->toast_position,
+        'toast_duration' => $current->toast_duration,
         'logo_path' => $current->logo_path,
     ];
 
@@ -121,6 +133,10 @@ $save = function (AuditLogger $audit) use ($profile) {
         'base_currency' => $validated['base_currency'],
         'default_locale' => $validated['default_locale'],
         'timezone' => $validated['timezone'],
+        'inventory_enabled' => (bool) $validated['inventory_enabled'],
+        'toast_enabled' => (bool) $validated['toast_enabled'],
+        'toast_position' => $validated['toast_position'],
+        'toast_duration' => (int) $validated['toast_duration'],
         'logo_path' => $logoPath,
     ];
 
@@ -339,6 +355,56 @@ $save = function (AuditLogger $audit) use ($profile) {
                     </select>
                     <div class="form-text">{{ __('settings.timezone_help') }}</div>
                     @error('timezone') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                </div>
+            </div>
+        </section>
+
+        <section class="lr-form-section">
+            <div class="lr-form-section__header">
+                <span class="lr-form-section__icon"><i class="bi bi-box-seam"></i></span>
+                <div>
+                    <h3>{{ __('navigation.inventory') }}</h3>
+                    <p>{{ __('inventory.enabled_hint') }}</p>
+                </div>
+            </div>
+            <div class="form-check form-switch mt-3">
+                <input id="inventory-enabled" class="form-check-input" type="checkbox" role="switch" wire:model="inventory_enabled">
+                <label class="form-check-label" for="inventory-enabled">{{ __('inventory.title') }}</label>
+            </div>
+            <p class="form-text mb-0">{{ __('inventory.negative_allowed') }}</p>
+        </section>
+
+        <section class="lr-form-section">
+            <div class="lr-form-section__header">
+                <span class="lr-form-section__icon"><i class="bi bi-bell"></i></span>
+                <div>
+                    <h3>{{ __('settings.toasts.title') }}</h3>
+                    <p>{{ __('settings.toasts.hint') }}</p>
+                </div>
+            </div>
+            <div class="lr-form-grid">
+                <div>
+                    <label class="form-label" for="toast-position">{{ __('settings.toasts.position') }}</label>
+                    <select id="toast-position" wire:model="toast_position" class="form-select @error('toast_position') is-invalid @enderror">
+                        <option value="top-right">{{ __('settings.toasts.top_right') }}</option>
+                        <option value="top-left">{{ __('settings.toasts.top_left') }}</option>
+                        <option value="bottom-right">{{ __('settings.toasts.bottom_right') }}</option>
+                        <option value="bottom-left">{{ __('settings.toasts.bottom_left') }}</option>
+                    </select>
+                    @error('toast_position') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                </div>
+                <div>
+                    <label class="form-label" for="toast-duration">{{ __('settings.toasts.duration') }}</label>
+                    <input id="toast-duration" type="number" min="1500" max="12000" step="500" wire:model="toast_duration"
+                        class="form-control @error('toast_duration') is-invalid @enderror">
+                    @error('toast_duration') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                </div>
+                <div>
+                    <label class="form-label">{{ __('settings.toasts.enabled') }}</label>
+                    <div class="form-check form-switch mt-2">
+                        <input id="toast-enabled" class="form-check-input" type="checkbox" role="switch" wire:model="toast_enabled">
+                        <label class="form-check-label" for="toast-enabled">{{ __('settings.toasts.enabled') }}</label>
+                    </div>
                 </div>
             </div>
         </section>

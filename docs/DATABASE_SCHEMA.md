@@ -20,6 +20,10 @@ Diseñar para una sola instalación/restaurante. No agregar `tenant_id` a tablas
 - `payments`: pagos con método, moneda recibida, tasa, importe base, referencia, vuelto, comensal y clave de idempotencia.
 - `prechecks`: precuentas con numeración, reimpresiones y auditoría.
 - `order_splits`, `orders.split_mode`, `order_items.assigned_to`: división de cuenta y asignación de artículos a comensales.
+- `order_events`: historial por pedido de altas, cancelaciones, devoluciones, reembolsos y stock.
+- `refunds`: devoluciones con pago original, artículo, importe, motivo, estado y aprobación.
+- `stock_movements`: entradas/salidas con cantidad, stock resultante, motivo y referencia polimórfica.
+- `order_items` campos de cancelación/devolución; `restaurant_profiles.inventory_enabled`.
 - `password_reset_tokens`, `sessions`, `cache`, `jobs` y `failed_jobs`: infraestructura estándar de Laravel.
 
 No existen tablas `tenants`, `tenant_*`, `memberships` ni `platform_users`.

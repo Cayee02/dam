@@ -48,6 +48,7 @@ $edit = function (int $id): void {
     $this->is_active = $area->is_active;
     $this->editingId = $area->id;
     $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     $this->showForm = true;
 };
 
@@ -55,6 +56,7 @@ $cancelEdit = function (): void {
     $this->showForm = false;
     $this->editingId = null;
     $this->status = '';
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 $clearFilters = function (): void {
@@ -96,6 +98,7 @@ $save = function (AuditLogger $audit) {
     });
 
     $this->status = $creating ? __('dining.areas.created') : __('dining.areas.updated');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     $this->statusType = 'success';
     $this->showForm = false;
     $this->editingId = null;
@@ -107,6 +110,7 @@ $delete = function (int $id, AuditLogger $audit): void {
     if ($area->tables()->exists()) {
         $this->statusType = 'danger';
         $this->status = __('dining.errors.target_required');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 
         return;
     }
@@ -118,6 +122,7 @@ $delete = function (int $id, AuditLogger $audit): void {
 
     $this->statusType = 'success';
     $this->status = __('settings.saved');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
 ?>
@@ -134,7 +139,6 @@ $delete = function (int $id, AuditLogger $audit): void {
         </button>
     </div>
 
-    <x-inline-alert :message="$status" :type="$statusType" />
 
     @if ($showForm)
         <section class="lr-card mb-4">

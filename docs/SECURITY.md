@@ -19,5 +19,13 @@ Instalación individual con base de datos propia. No hay aislamiento entre tenan
 - Backups cifrados cuando sea posible y pruebas de restauración.
 - Mantener dependencias actualizadas.
 
+## Offline / PWA
+
+- El service worker solo cachea recursos estáticos; no guarda páginas privadas ni respuestas con datos de pedidos, pagos o caja.
+- Los pagos, cierres de caja y envíos a cocina requieren conexión en el MVP.
+- Los borradores locales se guardan solo en IndexedDB del dispositivo y se marcan como NO enviados al servidor.
+- No se sincronizan automáticamente para evitar duplicar comandas o cobros.
+- No se almacenan tarjetas, CVV, tokens ni secretos en IndexedDB.
+
 ## Instalación
 El instalador debe protegerse contra uso repetido. No dejar credenciales por defecto. El primer administrador debe crear contraseña segura.

@@ -29,10 +29,12 @@ $openSession = function (CashSessionService $service): void {
         $service->open(auth()->user(), $this->opening);
         $this->statusType = 'success';
         $this->status = __('cash.dashboard.session_opened');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
         $this->reset(['notes']);
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
@@ -49,6 +51,7 @@ $closeSession = function (CashSessionService $service) {
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     }
 };
 
@@ -66,7 +69,6 @@ $closeSession = function (CashSessionService $service) {
         </a>
     </div>
 
-    <x-inline-alert :message="$status" :type="$statusType" />
 
     @if (! $this->session)
         <section class="lr-card">

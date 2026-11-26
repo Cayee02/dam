@@ -24,4 +24,15 @@ return [
     'preview' => 'Vista previa',
     'preview_hint' => 'Así se verá la marca en el panel.',
     'audit_hint' => 'Los cambios se guardan en el servidor y quedan registrados en la auditoría.',
+    'toasts' => [
+        'title' => 'Notificaciones',
+        'hint' => 'Mensajes breves en una esquina, sin interrumpir la operación táctil.',
+        'enabled' => 'Mostrar notificaciones',
+        'position' => 'Ubicación',
+        'duration' => 'Duración (milisegundos)',
+        'top_right' => 'Arriba a la derecha',
+        'top_left' => 'Arriba a la izquierda',
+        'bottom_right' => 'Abajo a la derecha',
+        'bottom_left' => 'Abajo a la izquierda',
+    ],
 ];
