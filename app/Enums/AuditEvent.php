@@ -16,6 +16,7 @@ enum AuditEvent: string
     case UserActivated = 'user.activated';
     case UserDeactivated = 'user.deactivated';
     case UserPasswordReset = 'user.password_reset';
+    case CatalogChanged = 'catalog.changed';
 
     public function label(): string
     {

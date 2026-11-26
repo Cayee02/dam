@@ -7,6 +7,10 @@ Diseñar para una sola instalación/restaurante. No agregar `tenant_id` a tablas
 - `users`: nombre, correo único, contraseña hasheada, rol (`admin`, `manager`, `cashier`, `waiter`, `kitchen`), estado activo, último acceso y `remember_token`.
 - `restaurant_profiles`: fila única de configuración white label (nombre comercial, razón social, RUC, contacto, logo, colores, moneda base, idioma predeterminado y zona horaria).
 - `audit_logs`: evento, actor, entidad afectada, valores anteriores/nuevos, IP, user agent y fecha. Solo lectura desde la aplicación.
+- `translations`: tabla polimórfica única con `translatable_type`, `translatable_id`, `locale`, `key` y `value`; evita cinco tablas paralelas y mantiene fallback por idioma.
+- `categories`, `products`, `modifier_groups`, `modifiers` y `modifier_group_product`: catálogo con imágenes, precios DECIMAL y adicionales.
+- `exchange_rates`: pares de monedas con tasa DECIMAL(18,8), vigencia y usuario que la registró.
+- `payment_methods`: métodos configurables con tipo, referencia opcional, icono, orden y estado.
 - `password_reset_tokens`, `sessions`, `cache`, `jobs` y `failed_jobs`: infraestructura estándar de Laravel.
 
 No existen tablas `tenants`, `tenant_*`, `memberships` ni `platform_users`.

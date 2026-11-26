@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'title' => 'Configuración',
+    'subtitle' => 'Personaliza la identidad, el contacto, la marca y la localización de esta instalación.',
+    'saved' => 'Configuración guardada correctamente.',
+    'identity' => 'Identidad del restaurante',
+    'identity_hint' => 'Nombre comercial y datos legales que se mostrarán en la aplicación y en documentos internos.',
+    'contact' => 'Datos de contacto',
+    'contact_hint' => 'Información operativa para el equipo y los comprobantes internos.',
+    'branding' => 'Marca y colores',
+    'branding_hint' => 'El white label se aplica al panel, al login y a los futuros documentos imprimibles.',
+    'localization' => 'Idioma y moneda',
+    'localization_hint' => 'Define el idioma inicial, la moneda base y la zona horaria de la instalación.',
+    'logo_help' => 'PNG, JPG o WebP. Máximo 2 MB. Se recomienda un logo cuadrado o horizontal con fondo transparente.',
+    'logo_remove' => 'Quitar logo',
+    'logo_current' => 'Logo actual',
+    'logo_change' => 'Cambiar logo',
+    'logo_none' => 'Sin logo',
+    'colors_hint' => 'Usa colores con buen contraste. El color primario se aplica a botones y acentos.',
+    'currency_help' => 'La moneda base se usa para reportes y totales generales. Los pagos multimoneda se configuran en la Fase 02/05.',
+    'locale_help' => 'Idioma inicial para nuevos usuarios y visitantes. Cada usuario puede cambiarlo desde la barra superior.',
+    'timezone_help' => 'Se usa para mostrar fechas y horas de la operación.',
+    'preview' => 'Vista previa',
+    'preview_hint' => 'Así se verá la marca en el panel.',
+    'audit_hint' => 'Los cambios se guardan en el servidor y quedan registrados en la auditoría.',
+];

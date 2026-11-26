@@ -37,6 +37,9 @@ npm run build
 
 # 7. Primer administrador (no hay credenciales por defecto)
 php artisan app:create-admin
+
+# 8. Opcional en desarrollo: catálogo coreano de ejemplo
+php artisan db:seed --class=DemoCatalogSeeder
 ```
 
 Para desarrollo con recarga de assets:

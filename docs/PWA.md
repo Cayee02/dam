@@ -26,3 +26,7 @@ No almacenar tarjetas, CVV, tokens sensibles ni certificados. Validar en servido
 
 ## Instalación
 Documentar instalación en Android/Chrome y navegadores compatibles de iPad. La disponibilidad de impresión y capacidades PWA depende del navegador y dispositivo.
+
+## Estado
+
+La PWA no está implementada en la Fase 01. El layout ya incluye meta tags de viewport, `theme-color` y colores dynamic branding; el manifest, el service worker y el comportamiento offline se implementan en la Fase 07.

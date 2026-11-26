@@ -14,7 +14,7 @@ Leo Restaurant es una **aplicación web de instalación individual**, desplegada
 
 ## 2. Antes de modificar
 
-1. Leer `README.md`, `ROADMAP.md`, `docs/PROJECT_VISION.md`, `docs/ARCHITECTURE.md`, `docs/BUSINESS_RULES.md`, `docs/STATE_MACHINES.md`, `docs/OPEN_QUESTIONS.md` y la fase activa en `ai/PHASES/`.
+1. Leer `README.md`, `ROADMAP.md`, `docs/PROJECT_VISION.md`, `docs/ARCHITECTURE.md`, `docs/BUSINESS_RULES.md`, `docs/STATE_MACHINES.md`, `docs/OPEN_QUESTIONS.md`, `ai/ACTIVE_PHASE.md` y la fase activa en `ai/PHASES/`.
 2. Inspeccionar el código existente.
 3. Identificar modelos, servicios, componentes, rutas y pruebas afectadas.
 4. Presentar un plan breve antes de cambios grandes.

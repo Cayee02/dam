@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'title' => 'Exchange rates',
+    'subtitle' => 'Manual rates per currency pair. The rate used by each operation is stored.',
+    'missing' => 'No rate configured to convert from :from to :to.',
+    'new' => 'New rate',
+    'edit' => 'Edit rate',
+    'created' => 'Rate created successfully.',
+    'updated' => 'Rate updated successfully.',
+    'empty' => 'No rates have been recorded.',
+    'empty_hint' => 'Add at least one rate to convert between currencies.',
+    'rate_help' => 'How many units of the target currency equal one unit of the source currency.',
+    'effective_help' => 'The most recent rate effective on or before this date is used.',
+    'base_hint' => 'The base currency is set in Settings. Inverse rates are calculated automatically when the opposite rate exists.',
+    'delete_confirm' => 'Delete the :from → :to rate dated :date?',
+    'converter' => 'Conversion tester',
+    'converter_hint' => 'Calculates without saving. It does not affect orders or payments.',
+    'amount' => 'Amount',
+    'from' => 'From',
+    'to' => 'To',
+    'result' => 'Result',
+    'calculate' => 'Calculate',
+    'no_result' => 'Enter an amount and calculate.',
+    'fields' => [
+        'from' => 'Source currency',
+        'to' => 'Target currency',
+        'rate' => 'Rate',
+        'effective_at' => 'Effective from',
+        'note' => 'Note',
+    ],
+];

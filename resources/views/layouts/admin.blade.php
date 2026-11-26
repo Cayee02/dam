@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="{{ $restaurant->primary_color }}">
+    <meta name="description" content="{{ $restaurant->commercial_name }} — {{ __('auth.brand_subtitle') }}">
+
+    <title>{{ $restaurant->commercial_name }} · {{ __('navigation.dashboard') }}</title>
+
+    @php
+        $hex = fn (?string $color, string $fallback): string => is_string($color) && preg_match('/^#[0-9a-fA-F]{6}$/', $color)
+            ? $color
+            : $fallback;
+        $primary = $hex($restaurant->primary_color, config('restaurant.branding.primary_color'));
+        $secondary = $hex($restaurant->secondary_color, config('restaurant.branding.secondary_color'));
+        $accent = $hex($restaurant->accent_color, config('restaurant.branding.accent_color'));
+    @endphp
+
+    <style>
+        :root {
+            --lr-primary: {{ $primary }};
+            --lr-primary-dark: color-mix(in srgb, {{ $primary }} 78%, #000);
+            --lr-primary-soft: color-mix(in srgb, {{ $primary }} 11%, #fff);
+            --lr-secondary: {{ $secondary }};
+            --lr-secondary-soft: color-mix(in srgb, {{ $secondary }} 12%, #fff);
+            --lr-accent: {{ $accent }};
+            --lr-accent-soft: color-mix(in srgb, {{ $accent }} 13%, #fff);
+        }
+    </style>
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+
+<body class="lr-app">
+    <a class="lr-skip-link" href="#main-content">{{ __('common.skip_to_content') }}</a>
+
+    <div class="lr-shell">
+        <aside class="lr-sidebar" data-lr-sidebar aria-label="{{ __('navigation.administration') }}">
+            <a class="lr-sidebar__brand" href="{{ route('dashboard') }}" wire:navigate>
+                <span class="lr-sidebar__logo">
+                    @if ($restaurant->logoUrl())
+                        <img src="{{ $restaurant->logoUrl() }}" alt="{{ $restaurant->commercial_name }}">
+                    @else
+                        {{ $restaurant->initials() }}
+                    @endif
+                </span>
+                <span class="min-w-0">
+                    <span class="lr-sidebar__name">{{ $restaurant->commercial_name }}</span>
+                    <span class="lr-sidebar__tagline">{{ $restaurant->tagline ?: __('auth.brand_feature_languages') }}</span>
+                </span>
+            </a>
+
+            <nav class="lr-sidebar__nav">
+                <span class="lr-nav-label">{{ __('navigation.dashboard') }}</span>
+
+                <a href="{{ route('dashboard') }}"
+                    class="lr-nav-link {{ request()->routeIs('dashboard') ? 'is-active' : '' }}">
+                    <i class="bi bi-grid-1x2"></i>
+                    <span>{{ __('navigation.dashboard') }}</span>
+                </a>
+
+                <span class="lr-nav-label">{{ __('navigation.operation') }}</span>
+
+                <span class="lr-nav-link is-disabled" aria-disabled="true">
+                    <i class="bi bi-grid-3x3"></i>
+                    <span>{{ __('navigation.tables') }}</span>
+                    <span class="badge">{{ __('navigation.phase_3') }}</span>
+                </span>
+                @can('manage-catalog')
+                    <a href="{{ route('catalog.products.index') }}"
+                        class="lr-nav-link {{ request()->routeIs('catalog.products.*') ? 'is-active' : '' }}">
+                        <i class="bi bi-bag"></i>
+                        <span>{{ __('navigation.products') }}</span>
+                    </a>
+                    <a href="{{ route('catalog.categories.index') }}"
+                        class="lr-nav-link {{ request()->routeIs('catalog.categories.*') ? 'is-active' : '' }}">
+                        <i class="bi bi-tags"></i>
+                        <span>{{ __('navigation.categories') }}</span>
+                    </a>
+                    <a href="{{ route('catalog.modifier-groups.index') }}"
+                        class="lr-nav-link {{ request()->routeIs('catalog.modifier-groups.*') ? 'is-active' : '' }}">
+                        <i class="bi bi-list-check"></i>
+                        <span>{{ __('navigation.modifier_groups') }}</span>
+                    </a>
+                    <a href="{{ route('catalog.modifiers.index') }}"
+                        class="lr-nav-link {{ request()->routeIs('catalog.modifiers.*') ? 'is-active' : '' }}">
+                        <i class="bi bi-plus-square"></i>
+                        <span>{{ __('navigation.modifiers') }}</span>
+                    </a>
+                @endcan
+
+                <a href="{{ route('catalog.preview') }}"
+                    class="lr-nav-link {{ request()->routeIs('catalog.preview') ? 'is-active' : '' }}">
+                    <i class="bi bi-grid-1x2-fill"></i>
+                    <span>{{ __('navigation.preview') }}</span>
+                </a>
+                <span class="lr-nav-link is-disabled" aria-disabled="true">
+                    <i class="bi bi-receipt"></i>
+                    <span>{{ __('navigation.orders') }}</span>
+                    <span class="badge">{{ __('navigation.phase_4') }}</span>
+                </span>
+                <span class="lr-nav-link is-disabled" aria-disabled="true">
+                    <i class="bi bi-fire"></i>
+                    <span>{{ __('navigation.kitchen') }}</span>
+                    <span class="badge">{{ __('navigation.phase_4') }}</span>
+                </span>
+                <span class="lr-nav-link is-disabled" aria-disabled="true">
+                    <i class="bi bi-cash-coin"></i>
+                    <span>{{ __('navigation.cash') }}</span>
+                    <span class="badge">{{ __('navigation.phase_5') }}</span>
+                </span>
+                <span class="lr-nav-link is-disabled" aria-disabled="true">
+                    <i class="bi bi-bar-chart"></i>
+                    <span>{{ __('navigation.reports') }}</span>
+                    <span class="badge">{{ __('navigation.phase_8') }}</span>
+                </span>
+
+                <span class="lr-nav-label">{{ __('navigation.administration') }}</span>
+
+                @can('manage-users')
+                    <a href="{{ route('users.index') }}"
+                        class="lr-nav-link {{ request()->routeIs('users.*') ? 'is-active' : '' }}">
+                        <i class="bi bi-people"></i>
+                        <span>{{ __('navigation.users') }}</span>
+                    </a>
+                @endcan
+
+                @can('manage-settings')
+                    <a href="{{ route('settings.edit') }}"
+                        class="lr-nav-link {{ request()->routeIs('settings.*') ? 'is-active' : '' }}">
+                        <i class="bi bi-gear"></i>
+                        <span>{{ __('navigation.settings') }}</span>
+                    </a>
+                @endcan
+
+                @can('manage-settings')
+                    <a href="{{ route('settings.payment-methods') }}"
+                        class="lr-nav-link {{ request()->routeIs('settings.payment-methods') ? 'is-active' : '' }}">
+                        <i class="bi bi-credit-card-2-front"></i>
+                        <span>{{ __('navigation.payment_methods') }}</span>
+                    </a>
+                    <a href="{{ route('settings.exchange-rates') }}"
+                        class="lr-nav-link {{ request()->routeIs('settings.exchange-rates') ? 'is-active' : '' }}">
+                        <i class="bi bi-arrow-left-right"></i>
+                        <span>{{ __('navigation.exchange_rates') }}</span>
+                    </a>
+                @endcan
+
+                @can('view-audit')
+                    <a href="{{ route('audit.index') }}"
+                        class="lr-nav-link {{ request()->routeIs('audit.*') ? 'is-active' : '' }}">
+                        <i class="bi bi-shield-check"></i>
+                        <span>{{ __('navigation.audit') }}</span>
+                    </a>
+                @endcan
+            </nav>
+
+            <div class="lr-sidebar__footer">
+                <p class="fw-semibold text-white">{{ auth()->user()->name }}</p>
+                <p>
+                    <span class="lr-badge {{ auth()->user()->role->badgeClass() }}">
+                        {{ auth()->user()->role->label() }}
+                    </span>
+                </p>
+                <p class="mt-2">{{ __('common.version') }} {{ config('app.version') }}</p>
+            </div>
+        </aside>
+
+        <div class="lr-backdrop" data-lr-backdrop></div>
+
+        <div class="lr-main">
+            <header class="lr-topbar">
+                <button type="button" class="lr-icon-btn lr-sidebar-toggle" data-lr-sidebar-toggle
+                    aria-label="{{ __('navigation.dashboard') }}" aria-controls="lr-sidebar" aria-expanded="false">
+                    <i class="bi bi-list"></i>
+                </button>
+
+                @php
+                    $section = match (true) {
+                        request()->routeIs('catalog.preview') => __('navigation.preview'),
+                        request()->routeIs('catalog.*') => __('navigation.catalog'),
+                        request()->routeIs('settings.payment-methods') => __('navigation.payment_methods'),
+                        request()->routeIs('settings.exchange-rates') => __('navigation.exchange_rates'),
+                        request()->routeIs('settings.*') => __('navigation.settings'),
+                        request()->routeIs('users.*') => __('navigation.users'),
+                        request()->routeIs('audit.*') => __('navigation.audit'),
+                        request()->routeIs('profile.*') => __('common.profile'),
+                        default => __('navigation.dashboard'),
+                    };
+                @endphp
+
+                <div class="lr-topbar__title">
+                    <h1>{{ $section }}</h1>
+                    <p>{{ $restaurant->commercial_name }} · {{ __('dashboard.eyebrow') }}</p>
+                </div>
+
+                <div class="lr-topbar__actions">
+                    <div class="dropdown">
+                        <button class="lr-icon-btn dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                            aria-expanded="false" aria-label="{{ __('common.language') }}">
+                            <i class="bi bi-globe2"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            @foreach (config('restaurant.locales') as $code => $locale)
+                                <li>
+                                    <a class="dropdown-item {{ app()->getLocale() === $code ? 'active fw-bold' : '' }}"
+                                        href="{{ route('locale.update', $code) }}">
+                                        <span class="fw-bold">{{ $locale['short'] }}</span>
+                                        {{ $locale['native'] }}
+                                        @if (app()->getLocale() === $code)
+                                            <i class="bi bi-check2 ms-auto"></i>
+                                        @endif
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+
+                    <div class="dropdown">
+                        <button class="lr-user-chip dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                            aria-expanded="false">
+                            <span class="lr-avatar lr-avatar--sm lr-avatar--brand">{{ auth()->user()->initials() }}</span>
+                            <span>
+                                <span class="lr-user-chip__name">{{ auth()->user()->name }}</span>
+                                <span class="lr-user-chip__role">{{ auth()->user()->role->label() }}</span>
+                            </span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="{{ route('profile.edit') }}">
+                                    <i class="bi bi-person-circle"></i> {{ __('common.profile') }}
+                                </a>
+                            </li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li>
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <button type="submit" class="dropdown-item text-danger">
+                                        <i class="bi bi-box-arrow-right"></i> {{ __('common.logout') }}
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+
+            <main id="main-content" class="lr-content">
+                <x-flash />
+                {{ $slot }}
+            </main>
+        </div>
+    </div>
+</body>
+
+</html>

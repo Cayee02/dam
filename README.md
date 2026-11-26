@@ -1,17 +1,18 @@
 # Leo Restaurant
 
-**Sistema web de gestión para restaurantes, con POS táctil, pedidos, cocina, caja y facturación.**  
+**Sistema web de gestión para restaurantes, con POS táctil, pedidos, cocina, caja y facturación.**
 Producto instalable de Leo Systems.
 
-- Versión documental: 2.0.0
+- Versión: 2.2.0 (Fases 00, 01 y 02 implementadas)
 - Enfoque: aplicación web de instalación individual
 - Despliegue: dominio o subdominio propio del restaurante
-- Idiomas: español, inglés y coreano
-- Monedas: PYG (Gs), USD ($), BRL (R$)
+- Idiomas de interfaz: español, inglés y coreano
+- Monedas base: PYG (Gs), USD ($), BRL (R$)
+- Estado: base funcional de instalación, branding, usuarios, roles y auditoría lista; operación de mesas/POS en fases siguientes
 
 ## 1. Qué estamos construyendo
 
-Leo Restaurant es un sistema práctico para administrar la operación diaria de un restaurante. Se instala una vez en un servidor/hosting y se accede mediante su propio dominio, por ejemplo `restaurante.com.py`.
+Leo Restaurant es un sistema práctico para administrar la operación diaria de un restaurante de cocina coreana/asiática, o de cualquier negocio que configure su propia marca. Se instala una vez en un servidor/hosting y se accede mediante su dominio, por ejemplo `restaurante.com.py`.
 
 **No es un SaaS ni una plataforma multi-tenant.** Cada instalación corresponde a un restaurante o negocio, tiene su propia base de datos, usuarios, configuración y archivos. No se construirá un panel central para administrar restaurantes clientes, planes, suscripciones ni tenants.
 
@@ -23,94 +24,130 @@ El sistema debe ser fácil de aprender, rápido y especialmente cómodo en panta
 - **Cajero:** administra caja, precuentas, cobros, pagos mixtos, devoluciones autorizadas y cierres.
 - **Mozo:** abre mesas, registra ocupantes, agrega productos, observaciones y adicionales, y consulta el estado.
 - **Cocina:** recibe comandas y actualiza preparación desde una pantalla dedicada.
-- **Gerente (opcional):** consulta reportes y autoriza acciones según permisos.
+- **Gerente (opcional):** consulta reportes y auditoría; puede autorizar acciones según permisos.
 
-Los permisos deben ser simples y comprensibles. No crear un sistema de roles excesivamente granular en el MVP.
+Los permisos son simples. No se construye un sistema de roles excesivamente granular en el MVP.
 
 ## 3. Funciones principales
 
-1. Panel administrativo con sidebar sencillo y responsive.
-2. POS táctil: mesas, ocupantes, categorías, productos y ticket de la mesa.
-3. Catálogo con fotos, precios, descripciones, adicionales y observaciones.
-4. Stock, cantidad y costo opcionales por producto.
-5. Comandas incrementales a cocina al enviar nuevos artículos.
-6. Vista KDS de cocina y opción de impresión según estación.
-7. Precuenta imprimible en caja; claramente identificada como no fiscal.
-8. Pagos configurables: efectivo, tarjeta, PIX, transferencia y otros.
-9. Pagos combinados, pagos parciales y división de cuenta por ocupante o producto.
-10. Devoluciones/cancelaciones con motivo y permisos.
-11. Mesas y capacidad configurables; abrir, trasladar y unir mesas.
-12. Idiomas ES/EN/KO y monedas PYG/USD/BRL.
-13. Personalización de nombre, logo, colores y datos del restaurante.
-14. PWA instalable; modo offline limitado a consulta y borradores.
-15. Integración SIFEN/e-Kuatia como módulo fiscal posterior y validado.
+1. Panel administrativo con sidebar responsive y estados claros.
+2. Autenticación segura, recuperación de contraseña y usuario inactivo sin acceso.
+3. White label: nombre, logo, colores, datos comerciales, idioma, moneda base y zona horaria.
+4. Usuarios con roles fijos: Administrador, Gerente, Cajero, Mozo y Cocina.
+5. Auditoría de accesos, cambios de configuración y cambios de usuarios.
+6. Interfaz ES/EN/KO con selector de idioma por sesión.
+7. Monedas PYG/USD/BRL con formato decimal seguro (sin float).
+8. Catálogo con categorías, productos con foto, traducciones ES/EN/KO, adicionales y stock opcional.
+9. Tasas de cambio configurables y conversor; precios por producto en su moneda.
+10. Métodos de pago gestionables: efectivo, tarjeta, PIX, transferencia y otros.
+11. Vista previa del catálogo con tarjetas grandes, nombre y precio.
+12. Arquitectura preparada para mesas, POS, comandas, pagos, devoluciones y PWA.
 
-## 4. Stack propuesto
+## 4. Stack
 
-- Backend: PHP + Laravel 13.
+- Backend: PHP 8.3+ y Laravel 13.
 - Interfaz: Livewire 4 + Volt.
-- Estilos: Bootstrap 5 y componentes propios.
+- Estilos: Bootstrap 5 + tokens propios con CSS variables.
 - Base de datos: MySQL 8/InnoDB.
-- PWA: Web App Manifest, Service Worker e IndexedDB.
-- Tiempo real: polling eficiente o broadcasting si el despliegue lo permite; no hacer Redis/Reverb obligatorios para iniciar.
-- Pruebas: Pest o PHPUnit.
-- Impresión: impresión del navegador como primera opción; impresión de red/bridge local como mejora opcional después de validar hardware real.
+- Impresión: navegador/KDS en fases posteriores.
+- Pruebas: PHPUnit.
+- Assets: Vite.
 
 Usar un **monolito modular sencillo**. No introducir microservicios, Kubernetes, Redis obligatorio ni infraestructura compleja para el MVP.
 
-## 5. Principios de producto
+## 5. Estado del proyecto
 
-- La pantalla de pedidos debe ser táctil: botones grandes, alto contraste, texto legible y pocas acciones.
-- La pantalla POS debe mostrar el ticket de la mesa a la izquierda y el catálogo a la derecha en escritorio/tablet horizontal; en pantallas estrechas usar pestañas o paneles apilados.
-- Cada artículo agregado debe mostrar hora, cantidad, observación, adicionales y estado.
-- Los artículos enviados a cocina no se eliminan: se cancelan/devolucionan con motivo.
-- Los pedidos se guardan en el servidor; la interfaz debe confirmar claramente cuándo se guardó y cuándo se envió a cocina.
+### Completado
+
+- **Fase 00 — Definición funcional y base:** flujos, estados, roles, reglas y decisiones documentadas. Implementación directa sin prototipo separado (ADR-0003).
+- **Fase 01 — Instalación, configuración y usuarios:**
+  - Laravel 13 instalado en la raíz del proyecto.
+  - MySQL como base de desarrollo (`leo_restaurant_v2`).
+  - Perfil único del restaurante con logo, colores, idioma, moneda y zona horaria.
+  - Autenticación, recuperación de contraseña, cierre de sesión y bloqueo de usuarios inactivos.
+  - Roles con enum y Gates de Laravel.
+  - Panel con sidebar responsive y páginas de Inicio, Configuración, Usuarios, Auditoría y Mi perfil.
+  - Auditoría de acciones sensibles.
+  - Traducciones ES/EN/KO de la interfaz.
+  - 33 pruebas automatizadas en verde.
+- **Fase 02 — Catálogo, idiomas, monedas y métodos de pago:**
+  - Categorías con orden, visibilidad y traducciones.
+  - Productos con foto, precio por moneda, descripción, adicionales, costo y stock opcional.
+  - Grupos de adicionales con mínimo/máximo y opciones con ajuste de precio.
+  - Traducción ES/EN/KO de catálogo con fallback al idioma base.
+  - Tasas de cambio por par de monedas, conversión inversa y probador de conversión.
+  - Métodos de pago seedados y gestionables.
+  - Vista previa visual del catálogo.
+  - 59 pruebas automatizadas en verde.
+
+### En curso / siguientes fases
+
+- Fase 03: salones, mesas, ocupantes y POS táctil.
+- Fase 04: comandas incrementales, KDS e impresión.
+- Fase 05: precuenta, caja, pagos mixtos y división de cuentas.
+- Fase 06: cancelaciones, devoluciones e inventario básico.
+- Fase 07: PWA instalable y offline limitado.
+- Fase 08: reportes y módulo fiscal SIFEN validado.
+- Fase 09: pruebas reales, instalación y lanzamiento.
+
+El detalle está en `ROADMAP.md` y `ai/PHASES/`.
+
+## 6. Instalación rápida (local)
+
+Requisitos: PHP 8.3+, Composer, MySQL 8, Node 20+.
+
+```powershell
+composer install
+copy .env.example .env
+php artisan key:generate
+# Crear base de datos vacía y configurar DB_* en .env
+php artisan migrate --seed
+php artisan storage:link
+npm install
+npm run build
+php artisan app:create-admin
+# Opcional solo en desarrollo: datos de ejemplo coreanos
+php artisan db:seed --class=DemoCatalogSeeder
+php artisan serve
+```
+
+Guía completa: `docs/INSTALLATION.md`. Los datos de ejemplo no se cargan en producción.
+
+> No existen credenciales por defecto en el código. En este entorno de desarrollo se creó el usuario `admin@leorestaurant.local` con contraseña temporal `Admin2026!Korea`. Cámbiala desde **Mi perfil** o vuelve a crear el administrador en producción.
+
+## 7. Principios de producto
+
+- La pantalla de pedidos será táctil: botones grandes, alto contraste, texto legible y pocas acciones.
+- El POS mostrará el ticket de la mesa a la izquierda y el catálogo a la derecha en escritorio/tablet horizontal.
+- Cada artículo agregado mostrará hora, cantidad, observación, adicionales y estado.
+- Los artículos enviados a cocina no se eliminan: se cancelan o devuelven con motivo.
 - Los precios, impuestos, moneda y nombre del producto se guardan como snapshot al registrar la línea.
 - Los importes usan DECIMAL, nunca float.
 - Una precuenta no es una factura ni un documento fiscal.
-- Las funciones opcionales deben permanecer ocultas o desactivadas si el restaurante no las utiliza.
+- Las funciones opcionales permanecen ocultas o desactivadas si el restaurante no las utiliza.
 
-## 6. Instalación y dominio
+## 8. Seguridad
 
-El producto debe poder desplegarse en un hosting compatible con Laravel o VPS:
+- Autenticación nativa de Laravel, hash de contraseñas, CSRF, rate limit de login y recuperación.
+- Autorización por roles en servidor mediante Gates; la interfaz nunca sustituye la validación.
+- Usuarios inactivos se desconectan automáticamente.
+- Auditoría de accesos, configuración y usuarios sin registrar contraseñas ni secretos.
+- Subida de logo validada por MIME real y tamaño máximo.
+- HTTPS, backups y credenciales fiscales fuera del repositorio en producción.
 
-1. Crear base de datos propia para esa instalación.
-2. Configurar `.env`, dominio, HTTPS, zona horaria y correo.
-3. Ejecutar migraciones y seeders iniciales.
-4. Crear el primer usuario administrador mediante instalador seguro o comando Artisan.
-5. Configurar almacenamiento, backups y cron/queue si se usan.
-6. Acceder desde navegador e instalar como PWA en tablets compatibles.
+## 9. SIFEN
 
-No incluir datos de clientes de otros restaurantes ni compartir base de datos entre instalaciones.
+La integración fiscal debe investigarse con documentación oficial vigente de DNIT y validación de un profesional tributario. No inventar XML, CDC, firma, endpoints, numeración ni estados. Mantener el módulo fiscal desacoplado de pedidos y caja. No habilitar producción sin homologación y pruebas. Fuentes iniciales en `docs/SIFEN_SOURCES.md`.
 
-## 7. Alcance del MVP
+## 10. Cómo trabajar con IA
 
-Prioridad de desarrollo:
-1. Configuración inicial, usuarios y permisos simples.
-2. Productos, categorías, idiomas y monedas.
-3. Salones, mesas y ocupantes.
-4. POS táctil y pedidos.
-5. Comandas/cocina e impresión.
-6. Precuenta, caja, pagos mixtos y división.
-7. Cancelaciones y devoluciones.
-8. PWA instalable y offline limitado.
-9. Reportes básicos.
-10. SIFEN/e-Kuatia después de investigar y validar los requisitos oficiales.
-
-Fuera del MVP: delivery de terceros, marketplace, multi-tenant, suscripciones SaaS, contabilidad completa, CRM avanzado, compras complejas y automatizaciones de marketing.
-
-## 8. SIFEN
-
-La integración fiscal debe investigarse con documentación oficial vigente de DNIT y validación de un profesional tributario. No inventar XML, CDC, firma, endpoints, numeración ni estados. Mantener el módulo fiscal desacoplado de pedidos y caja. No habilitar producción sin homologación y pruebas.
-
-## 9. Cómo trabajar con IA
-
-1. Leer `AGENTS.md`, `README.md`, `ROADMAP.md` y `docs/PROJECT_VISION.md`.
-2. Leer la fase activa en `ai/PHASES/`.
+1. Leer `AGENTS.md`, `README.md`, `ROADMAP.md` y la documentación indicada en AGENTS.
+2. Confirmar la fase activa en `ai/PHASES/` y `ai/ACTIVE_PHASE.md`.
 3. Inspeccionar el código antes de modificarlo.
-4. Implementar solo la tarea aprobada.
-5. Probar en desktop, tablet y pantalla táctil.
-6. Actualizar documentación y roadmap.
-7. No agregar complejidad ni dependencias sin justificar su valor para el restaurante.
+4. Implementar solo la tarea aprobada, sin prototipos paralelos.
+5. Ejecutar pruebas y revisar logs.
+6. Verificar desktop, tablet y pantalla táctil.
+7. Actualizar documentación y roadmap.
+8. No agregar complejidad ni dependencias sin justificar su valor para el restaurante.
 
 Código y marca pertenecen a Leo Systems, sujetos a licencias de dependencias de terceros.

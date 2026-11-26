@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'title' => 'Tasas de cambio',
+    'subtitle' => 'Tasas manuales por par de monedas. Se guarda la tasa vigente usada en cada operación.',
+    'missing' => 'No hay tasa configurada para convertir de :from a :to.',
+    'new' => 'Nueva tasa',
+    'edit' => 'Editar tasa',
+    'created' => 'Tasa creada correctamente.',
+    'updated' => 'Tasa actualizada correctamente.',
+    'empty' => 'No hay tasas registradas.',
+    'empty_hint' => 'Carga al menos una tasa para convertir entre monedas.',
+    'rate_help' => 'Cuántas unidades de la moneda destino equivale 1 unidad de la moneda origen.',
+    'effective_help' => 'Se usa la tasa vigente más reciente hasta esta fecha.',
+    'base_hint' => 'La moneda base se define en Configuración. Las tasas inversas se calculan automáticamente si existe la tasa opuesta.',
+    'delete_confirm' => '¿Eliminar la tasa :from → :to del :date?',
+    'converter' => 'Probador de conversión',
+    'converter_hint' => 'Calcula sin guardar. No afecta pedidos ni pagos.',
+    'amount' => 'Importe',
+    'from' => 'Desde',
+    'to' => 'Hasta',
+    'result' => 'Resultado',
+    'calculate' => 'Calcular',
+    'no_result' => 'Ingresa un importe y calcula.',
+    'fields' => [
+        'from' => 'Moneda origen',
+        'to' => 'Moneda destino',
+        'rate' => 'Tasa',
+        'effective_at' => 'Vigente desde',
+        'note' => 'Nota',
+    ],
+];

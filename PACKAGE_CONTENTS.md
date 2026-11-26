@@ -9,6 +9,10 @@ Documentación del sistema web instalable de instalación individual:
 - Impresión, PWA, devoluciones y seguridad.
 - SIFEN/e-Kuatia como módulo posterior.
 - Guías de diseño táctil.
+- Máquinas de estado y preguntas abiertas.
+- Guía de catálogo, precios y métodos de pago.
+- Guía de instalación y estado activo del proyecto.
+- Decisiones técnicas (ADR-0001 a ADR-0005).
 - Roadmap y fases de desarrollo.
 
 No es una plataforma SaaS y no implementa multi-tenancy.

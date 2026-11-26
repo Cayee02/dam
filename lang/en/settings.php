@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'title' => 'Settings',
+    'subtitle' => 'Customize the identity, contact details, branding and localization of this installation.',
+    'saved' => 'Settings saved successfully.',
+    'identity' => 'Restaurant identity',
+    'identity_hint' => 'Commercial name and legal details shown in the application and internal documents.',
+    'contact' => 'Contact details',
+    'contact_hint' => 'Operational information for the team and internal receipts.',
+    'branding' => 'Branding and colors',
+    'branding_hint' => 'White-label branding applies to the panel, login and future printable documents.',
+    'localization' => 'Language and currency',
+    'localization_hint' => 'Set the default language, base currency and time zone for this installation.',
+    'logo_help' => 'PNG, JPG or WebP. Maximum 2 MB. A square or horizontal logo with transparent background is recommended.',
+    'logo_remove' => 'Remove logo',
+    'logo_current' => 'Current logo',
+    'logo_change' => 'Change logo',
+    'logo_none' => 'No logo',
+    'colors_hint' => 'Use colors with good contrast. The primary color is used for buttons and accents.',
+    'currency_help' => 'The base currency is used for reports and general totals. Multi-currency payments are configured in Phase 02/05.',
+    'locale_help' => 'Default language for new users and visitors. Each user can change it from the top bar.',
+    'timezone_help' => 'Used to display operation dates and times.',
+    'preview' => 'Preview',
+    'preview_hint' => 'This is how the brand will look in the panel.',
+    'audit_hint' => 'Changes are saved on the server and recorded in the audit log.',
+];

@@ -1,7 +1,47 @@
 <?php
 
+use App\Http\Controllers\Auth\LogoutController;
+use App\Http\Controllers\LocaleController;
 use Illuminate\Support\Facades\Route;
+use Livewire\Volt\Volt;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::get('/locale/{locale}', LocaleController::class)->name('locale.update');
+
+Route::middleware('guest')->group(function () {
+    Volt::route('/login', 'auth.login')->name('login');
+    Volt::route('/forgot-password', 'auth.forgot-password')->name('password.request');
+    Volt::route('/reset-password/{token}', 'auth.reset-password')->name('password.reset');
+});
+
+Route::post('/logout', LogoutController::class)
+    ->middleware('auth')
+    ->name('logout');
+
+Route::middleware(['auth', 'can:access-admin'])->group(function () {
+    Volt::route('/', 'dashboard')->name('dashboard');
+
+    Volt::route('/profile', 'profile.edit')->name('profile.edit');
+
+    Volt::route('/catalog/preview', 'catalog.preview')->name('catalog.preview');
+
+    Route::middleware('can:manage-catalog')->group(function () {
+        Volt::route('/catalog/products', 'catalog.products')->name('catalog.products.index');
+        Volt::route('/catalog/categories', 'catalog.categories')->name('catalog.categories.index');
+        Volt::route('/catalog/modifier-groups', 'catalog.modifier-groups')->name('catalog.modifier-groups.index');
+        Volt::route('/catalog/modifiers', 'catalog.modifiers')->name('catalog.modifiers.index');
+    });
+
+    Route::middleware('can:manage-settings')->group(function () {
+        Volt::route('/settings', 'admin.settings')->name('settings.edit');
+        Volt::route('/settings/payment-methods', 'settings.payment-methods')->name('settings.payment-methods');
+        Volt::route('/settings/exchange-rates', 'settings.exchange-rates')->name('settings.exchange-rates');
+    });
+
+    Route::middleware('can:manage-users')->group(function () {
+        Volt::route('/users', 'admin.users')->name('users.index');
+    });
+
+    Route::middleware('can:view-audit')->group(function () {
+        Volt::route('/audit', 'admin.audit')->name('audit.index');
+    });
 });

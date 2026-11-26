@@ -1,5 +1,7 @@
 # Estrategia de pruebas
 
+Estado Fase 02: 59 pruebas automatizadas (Unit y Feature) ejecutadas con `php artisan test`, 178 aserciones, 0 fallos. Las pruebas de hardware, impresión y tablet real siguen pendientes de las fases correspondientes.
+
 ## Pirámide
 1. Unit tests: reglas de dinero, estados, redondeo, permisos y transiciones.
 2. Feature tests: endpoints, Livewire, transacciones y autorización.

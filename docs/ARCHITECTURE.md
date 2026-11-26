@@ -33,7 +33,9 @@ Los módulos comparten la misma aplicación y base de datos. No separar en micro
 - Tiempo real opcional: polling o broadcasting según el hosting.
 - Pruebas Pest/PHPUnit.
 
-Verificar versiones y compatibilidad oficial antes de instalar dependencias.
+Versiones instaladas en la Fase 01: Laravel 13.44, Livewire 4.4, Volt 1.11, Bootstrap 5.3, Vite 8, PHP 8.3 y MySQL 8.4. Verificar siempre compatibilidad oficial antes de actualizar dependencias.
+
+Estructura actual: módulos lógicos en `app/Models`, `app/Enums`, `app/Services`, `app/Http/Middleware`, `app/Console/Commands` y componentes Volt en `resources/views/livewire`. No hay capas abstractas innecesarias ni tenants.
 
 ## 4. Despliegue
 

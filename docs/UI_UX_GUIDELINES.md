@@ -50,3 +50,10 @@ En tablet vertical:
 - Confirmar acciones destructivas.
 - Feedback visible para guardado, envío, error de red e impresión.
 - Probar con tablet real en orientación horizontal y vertical.
+
+## Vista previa del catálogo (Fase 02)
+
+- Las tarjetas de producto usan foto, categoría, nombre, descripción corta y precio visible.
+- Los chips de categoría tienen al menos 48 px de alto y filtran con un toque.
+- La grilla se adapta a tablet horizontal, vertical y móvil sin comprimir botones.
+- Esta vista es comercial: no permite crear pedidos; esa acción llega con el POS de la Fase 03.

@@ -10,5 +10,6 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         RestaurantProfile::current();
+        $this->call(PaymentMethodSeeder::class);
     }
 }

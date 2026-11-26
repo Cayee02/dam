@@ -44,7 +44,7 @@ enum Currency: string
     public function format(string|int $amount, ?string $locale = null): string
     {
         $locale = $locale ?: app()->getLocale();
-        $rounded = BigDecimal::of($amount)->toScale($this->decimals(), RoundingMode::HALF_UP);
+        $rounded = BigDecimal::of($amount)->toScale($this->decimals(), RoundingMode::HalfUp);
         $negative = $rounded->isNegative();
         $absolute = $rounded->abs()->__toString();
 
