@@ -1,4 +1,4 @@
-# ROADMAP — Leo Restaurant 2.2
+# ROADMAP — Leo Restaurant 2.4
 
 ## Objetivo
 
@@ -9,15 +9,17 @@ Entregar un sistema web de instalación individual, desplegable en el dominio pr
 - Fase 00: completada (definición funcional y decisiones, sin prototipo separado).
 - Fase 01: completada (instalación, branding, autenticación, roles, sidebar y auditoría).
 - Fase 02: completada (catálogo, traducciones, adicionales, tasas y métodos de pago).
-- Fase 03: siguiente fase a implementar.
+- Fase 03: completada (salones, mesas, sesiones y POS táctil).
+- Fase 04: completada (comandas incrementales, estaciones, KDS e impresión).
+- Fase 05: siguiente fase a implementar.
 
 ## Fases
 
 - [x] 00 — Definición funcional y base del proyecto (sin prototipo separado)
 - [x] 01 — Instalación, configuración, usuarios y permisos
 - [x] 02 — Catálogo, idiomas, monedas y métodos de pago
-- [ ] 03 — Salones, mesas y POS táctil
-- [ ] 04 — Pedidos, comandas y cocina
+- [x] 03 — Salones, mesas y POS táctil
+- [x] 04 — Pedidos, comandas y cocina
 - [ ] 05 — Caja, precuentas, pagos y división de cuentas
 - [ ] 06 — Cancelaciones, devoluciones e inventario básico
 - [ ] 07 — PWA y offline limitado
@@ -64,32 +66,31 @@ Salida: una instalación nueva puede configurarse y utilizarse desde el panel de
 
 Salida: alta y edición sencilla desde panel, catálogo visual validado y cálculos probados. El POS táctil se implementa en la Fase 03.
 
-## Fase 03 — Mesas y POS táctil
+## Fase 03 — Mesas y POS táctil (completada)
 
-- Salones/áreas y mesas configurables.
-- Capacidad por mesa y cantidad de ocupantes al abrir.
-- Estados visuales libre/ocupada/cuenta solicitada.
-- Abrir, trasladar y unir mesas con confirmación.
-- POS táctil de dos paneles.
-- Ticket persistente con hora por artículo.
-- Búsqueda rápida y categorías visibles.
-- Botones grandes y mínimo de pasos.
-- Validación táctil real en tablet horizontal y vertical.
+- [x] Salones/áreas y mesas configurables con capacidad y disponibilidad.
+- [x] Sesiones de mesa con ocupantes y estados libre/ocupada/cuenta solicitada.
+- [x] Apertura, traslado y unión de mesas con confirmación y auditoría.
+- [x] Pedidos y líneas con snapshot de nombre, precio, moneda y adicionales, con hora por artículo.
+- [x] POS táctil de dos paneles: ticket a la izquierda y catálogo a la derecha.
+- [x] Categorías, búsqueda rápida, tarjetas grandes y adicionales/observaciones.
+- [x] Adaptación a tablet vertical con pestañas Ticket/Productos.
+- [x] 79 pruebas automatizadas en verde.
 
-Salida: mozo abre mesa, define ocupantes y carga productos con fluidez en tablet.
+Salida: el mozo abre mesa, define ocupantes y carga productos con fluidez en tablet. El envío a cocina y la impresión se habilitan en la Fase 04.
 
-## Fase 04 — Pedidos y cocina
+## Fase 04 — Pedidos y cocina (completada)
 
-- Guardado de cada línea y hora.
-- Envío incremental a cocina.
-- Estaciones configurables (cocina, bar, postres).
-- KDS simple con columnas Pendiente/Preparando/Listo.
-- Impresión de comandas por estación.
-- Reimpresión identificada.
-- Notificaciones visuales de nuevos pedidos.
-- Manejo de error de impresora sin perder pedido.
+- [x] Guardado de cada línea y hora (Fase 03).
+- [x] Envío incremental: solo líneas nuevas, agrupadas por estación.
+- [x] Estaciones configurables (Cocina, Bar, Postres) con papel 58/80 mm e impresión opcional.
+- [x] Numeración consecutiva de comandas por pedido y estación.
+- [x] KDS con columnas Pendiente/Preparando/Listo y badge de comandas nuevas.
+- [x] Impresión térmica desde el navegador y marcación de COPIA/REIMPRESIÓN.
+- [x] Reimpresión auditada y registro de fallo de impresión sin perder el pedido.
+- [x] 95 pruebas automatizadas en verde.
 
-Salida: al agregar otro plato se imprime/visualiza solo la nueva comanda; pedidos previos no se duplican.
+Salida: al agregar otro plato se crea solo una comanda nueva; las anteriores no se duplican. KDS mantiene el pedido aunque falle la impresora.
 
 ## Fase 05 — Caja y pagos
 

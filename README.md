@@ -3,12 +3,12 @@
 **Sistema web de gestión para restaurantes, con POS táctil, pedidos, cocina, caja y facturación.**
 Producto instalable de Leo Systems.
 
-- Versión: 2.2.0 (Fases 00, 01 y 02 implementadas)
+- Versión: 2.4.0 (Fases 00 a 04 implementadas)
 - Enfoque: aplicación web de instalación individual
 - Despliegue: dominio o subdominio propio del restaurante
 - Idiomas de interfaz: español, inglés y coreano
 - Monedas base: PYG (Gs), USD ($), BRL (R$)
-- Estado: base funcional de instalación, branding, usuarios, roles y auditoría lista; operación de mesas/POS en fases siguientes
+- Estado: instalación, branding, usuarios, catálogo, POS táctil y cocina/KDS funcionando; caja y pagos en fases siguientes
 
 ## 1. Qué estamos construyendo
 
@@ -41,7 +41,12 @@ Los permisos son simples. No se construye un sistema de roles excesivamente gran
 9. Tasas de cambio configurables y conversor; precios por producto en su moneda.
 10. Métodos de pago gestionables: efectivo, tarjeta, PIX, transferencia y otros.
 11. Vista previa del catálogo con tarjetas grandes, nombre y precio.
-12. Arquitectura preparada para mesas, POS, comandas, pagos, devoluciones y PWA.
+12. Salones, mesas, capacidad, ocupantes y estados libre/ocupada/cuenta solicitada.
+13. POS táctil de dos paneles: ticket a la izquierda y catálogo a la derecha, con adicionales y observaciones.
+14. Apertura, traslado y unión de mesas con auditoría y una sola sesión activa por mesa.
+15. Comandas incrementales por estación con KDS y colas Pendiente/Preparando/Listo.
+16. Impresión térmica desde navegador con reimpresión marcada como COPIA y fallback visual en KDS.
+17. Arquitectura preparada para caja, pagos, devoluciones y PWA.
 
 ## 4. Stack
 
@@ -79,11 +84,24 @@ Usar un **monolito modular sencillo**. No introducir microservicios, Kubernetes,
   - Métodos de pago seedados y gestionables.
   - Vista previa visual del catálogo.
   - 59 pruebas automatizadas en verde.
+- **Fase 03 — Mesas y POS táctil:**
+  - Salones y mesas con capacidad, orden y disponibilidad.
+  - Sesiones de mesa con ocupantes y estado libre/ocupada/cuenta solicitada.
+  - Apertura, traslado y unión de mesas con transacciones y auditoría.
+  - Pedidos y líneas con snapshot de producto, precio, moneda y adicionales, registrados por hora.
+  - POS de dos paneles con ticket persistente, categorías, búsqueda, adicionales y observaciones rápidas.
+  - Adaptación a tablet horizontal y vertical con pestañas Ticket/Productos.
+  - 79 pruebas automatizadas en verde.
+- **Fase 04 — Pedidos y cocina:**
+  - Estaciones configurables (Cocina, Bar, Postres) con impresión opcional y papel 58/80 mm.
+  - Envío incremental: solo artículos nuevos, una comanda por estación y numeración consecutiva.
+  - KDS con columnas Pendiente/Preparando/Listo, filtro por estación y badge de comandas nuevas.
+  - Impresión térmica desde el navegador, reimpresión marcada como COPIA y registro de fallos sin perder el pedido.
+  - Botón "Enviar a cocina" habilitado en el POS; estados de línea sincronizados con KDS.
+  - 95 pruebas automatizadas en verde.
 
 ### En curso / siguientes fases
 
-- Fase 03: salones, mesas, ocupantes y POS táctil.
-- Fase 04: comandas incrementales, KDS e impresión.
 - Fase 05: precuenta, caja, pagos mixtos y división de cuentas.
 - Fase 06: cancelaciones, devoluciones e inventario básico.
 - Fase 07: PWA instalable y offline limitado.
@@ -108,6 +126,7 @@ npm run build
 php artisan app:create-admin
 # Opcional solo en desarrollo: datos de ejemplo coreanos
 php artisan db:seed --class=DemoCatalogSeeder
+php artisan db:seed --class=DemoDiningSeeder
 php artisan serve
 ```
 

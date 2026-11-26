@@ -56,4 +56,22 @@ En tablet vertical:
 - Las tarjetas de producto usan foto, categoría, nombre, descripción corta y precio visible.
 - Los chips de categoría tienen al menos 48 px de alto y filtran con un toque.
 - La grilla se adapta a tablet horizontal, vertical y móvil sin comprimir botones.
-- Esta vista es comercial: no permite crear pedidos; esa acción llega con el POS de la Fase 03.
+- Esta vista es comercial: no permite crear pedidos; esa acción se realiza en el POS de la Fase 03.
+
+## POS táctil (Fase 03)
+
+- Tablet horizontal/desktop: ticket a la izquierda y catálogo a la derecha, con total siempre visible.
+- Tablet vertical/móvil: pestañas grandes Ticket/Productos; el total y la mesa se mantienen visibles.
+- Las tarjetas de producto tienen foto, nombre y precio, con botones de al menos 48 px.
+- Los productos sin adicionales se agregan con un toque; los que tienen opciones abren una hoja compacta.
+- El ticket muestra hora, cantidad, adicionales, observación y estado de cada línea.
+- "Enviar a cocina" envía solo artículos nuevos y deshabilita el botón mientras procesa para evitar duplicados.
+- Las líneas enviadas cambian de estado y dejan de ser eliminables desde el ticket.
+
+## KDS / Cocina (Fase 04)
+
+- Tres columnas amplias: Pendiente, Preparando y Listo; se actualizan con polling corto.
+- Tarjetas grandes con comanda, mesa, ocupantes, hora, artículos, adicionales y observación.
+- Badge NUEVA para comandas recientes y contador de pendientes en el encabezado.
+- Filtro por estación con chips táctiles.
+- Impresión mediante vista térmica; la interfaz indica si está pendiente, impresa o fallida, y permite reimprimir marcando la copia.

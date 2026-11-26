@@ -27,6 +27,7 @@ php artisan key:generate
 
 # 4. Esquema y datos iniciales
 php artisan migrate --seed
+# El seeder crea métodos de pago y estaciones Cocina/Bar/Postres.
 
 # 5. Archivos públicos (logo)
 php artisan storage:link
@@ -38,8 +39,9 @@ npm run build
 # 7. Primer administrador (no hay credenciales por defecto)
 php artisan app:create-admin
 
-# 8. Opcional en desarrollo: catálogo coreano de ejemplo
+# 8. Opcional en desarrollo: datos de ejemplo
 php artisan db:seed --class=DemoCatalogSeeder
+php artisan db:seed --class=DemoDiningSeeder
 ```
 
 Para desarrollo con recarga de assets:

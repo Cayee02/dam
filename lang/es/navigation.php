@@ -27,4 +27,9 @@ return [
     'preview' => 'Vista previa',
     'payment_methods' => 'Métodos de pago',
     'exchange_rates' => 'Tasas de cambio',
+    'pos' => 'Pedidos táctiles',
+    'dining' => 'Salones y mesas',
+    'areas' => 'Salones',
+    'kitchen' => 'Cocina',
+    'stations' => 'Estaciones',
 ];

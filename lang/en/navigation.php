@@ -27,4 +27,9 @@ return [
     'preview' => 'Preview',
     'payment_methods' => 'Payment methods',
     'exchange_rates' => 'Exchange rates',
+    'pos' => 'Touch POS',
+    'dining' => 'Areas and tables',
+    'areas' => 'Areas',
+    'kitchen' => 'Kitchen',
+    'stations' => 'Stations',
 ];

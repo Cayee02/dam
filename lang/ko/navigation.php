@@ -27,4 +27,9 @@ return [
     'preview' => '미리보기',
     'payment_methods' => '결제 수단',
     'exchange_rates' => '환율',
+    'pos' => '터치 주문',
+    'dining' => '홀 및 테이블',
+    'areas' => '홀',
+    'kitchen' => '주방',
+    'stations' => '스테이션',
 ];

@@ -23,3 +23,12 @@ La impresión silenciosa no es universal en navegadores. No afirmar que el ticke
 
 ## Futuro opcional
 Evaluar agente local Leo Print Bridge o impresión de red tras probar modelos de impresoras, sistema operativo y entorno real del restaurante. Documentar autenticación y cola segura antes de implementarlo.
+
+## Implementado en Fase 04
+
+- Vista térmica HTML/CSS para papel de 58/80 mm por estación.
+- Botón que abre el diálogo de impresión del navegador; no se promete impresión silenciosa.
+- Reimpresión auditada con cabecera COPIA/REIMPRESIÓN y contador.
+- Confirmación manual de impresión o registro de fallo (`print_status`), sin alterar el estado de cocina ni el pedido.
+- KDS permanece como fuente visual y respaldo si la impresora falla.
+- Pendiente: probar modelos reales, drivers y ancho de papel en el restaurante.

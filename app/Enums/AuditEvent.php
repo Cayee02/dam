@@ -17,6 +17,19 @@ enum AuditEvent: string
     case UserDeactivated = 'user.deactivated';
     case UserPasswordReset = 'user.password_reset';
     case CatalogChanged = 'catalog.changed';
+    case TableOpened = 'dining.table_opened';
+    case TableClosed = 'dining.table_closed';
+    case TableTransferred = 'dining.table_transferred';
+    case TableMerged = 'dining.table_merged';
+    case BillRequested = 'dining.bill_requested';
+    case BillRequestCancelled = 'dining.bill_request_cancelled';
+    case OrderItemAdded = 'order.item_added';
+    case OrderItemRemoved = 'order.item_removed';
+    case KitchenTicketCreated = 'kitchen.ticket_created';
+    case KitchenTicketStatusChanged = 'kitchen.ticket_status_changed';
+    case KitchenTicketReprinted = 'kitchen.ticket_reprinted';
+    case KitchenPrintConfirmed = 'kitchen.print_confirmed';
+    case KitchenPrintFailed = 'kitchen.print_failed';
 
     public function label(): string
     {

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LogoutController;
+use App\Http\Controllers\Kitchen\KitchenTicketPrintController;
 use App\Http\Controllers\LocaleController;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
@@ -21,6 +22,27 @@ Route::middleware(['auth', 'can:access-admin'])->group(function () {
     Volt::route('/', 'dashboard')->name('dashboard');
 
     Volt::route('/profile', 'profile.edit')->name('profile.edit');
+
+    Route::redirect('/pos', '/pos/tables');
+
+    Route::middleware('can:operate-pos')->group(function () {
+        Volt::route('/pos/tables', 'pos.tables')->name('pos.tables');
+        Volt::route('/pos/session/{tableSession}', 'pos.session')->name('pos.session');
+    });
+
+    Route::middleware('can:view-kitchen')->group(function () {
+        Volt::route('/kitchen', 'kitchen.board')->name('kitchen.board');
+        Route::get('/kitchen/tickets/{kitchenTicket}/print', KitchenTicketPrintController::class)->name('kitchen.ticket.print');
+    });
+
+    Route::middleware('can:manage-settings')->group(function () {
+        Volt::route('/kitchen/stations', 'kitchen.stations')->name('kitchen.stations.index');
+    });
+
+    Route::middleware('can:manage-dining')->group(function () {
+        Volt::route('/dining/areas', 'dining.areas')->name('dining.areas.index');
+        Volt::route('/dining/tables', 'dining.tables')->name('dining.tables.index');
+    });
 
     Volt::route('/catalog/preview', 'catalog.preview')->name('catalog.preview');
 

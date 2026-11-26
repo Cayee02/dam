@@ -11,5 +11,6 @@ class DatabaseSeeder extends Seeder
     {
         RestaurantProfile::current();
         $this->call(PaymentMethodSeeder::class);
+        $this->call(KitchenStationSeeder::class);
     }
 }

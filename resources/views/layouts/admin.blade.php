@@ -64,11 +64,13 @@
 
                 <span class="lr-nav-label">{{ __('navigation.operation') }}</span>
 
-                <span class="lr-nav-link is-disabled" aria-disabled="true">
-                    <i class="bi bi-grid-3x3"></i>
-                    <span>{{ __('navigation.tables') }}</span>
-                    <span class="badge">{{ __('navigation.phase_3') }}</span>
-                </span>
+                @can('operate-pos')
+                    <a href="{{ route('pos.tables') }}"
+                        class="lr-nav-link {{ request()->routeIs('pos.*') ? 'is-active' : '' }}">
+                        <i class="bi bi-grid-3x3"></i>
+                        <span>{{ __('navigation.pos') }}</span>
+                    </a>
+                @endcan
                 @can('manage-catalog')
                     <a href="{{ route('catalog.products.index') }}"
                         class="lr-nav-link {{ request()->routeIs('catalog.products.*') ? 'is-active' : '' }}">
@@ -102,11 +104,13 @@
                     <span>{{ __('navigation.orders') }}</span>
                     <span class="badge">{{ __('navigation.phase_4') }}</span>
                 </span>
-                <span class="lr-nav-link is-disabled" aria-disabled="true">
-                    <i class="bi bi-fire"></i>
-                    <span>{{ __('navigation.kitchen') }}</span>
-                    <span class="badge">{{ __('navigation.phase_4') }}</span>
-                </span>
+                @can('view-kitchen')
+                    <a href="{{ route('kitchen.board') }}"
+                        class="lr-nav-link {{ request()->routeIs('kitchen.board') ? 'is-active' : '' }}">
+                        <i class="bi bi-fire"></i>
+                        <span>{{ __('navigation.kitchen') }}</span>
+                    </a>
+                @endcan
                 <span class="lr-nav-link is-disabled" aria-disabled="true">
                     <i class="bi bi-cash-coin"></i>
                     <span>{{ __('navigation.cash') }}</span>
@@ -136,7 +140,25 @@
                     </a>
                 @endcan
 
+                @can('manage-dining')
+                    <a href="{{ route('dining.areas.index') }}"
+                        class="lr-nav-link {{ request()->routeIs('dining.areas.*') ? 'is-active' : '' }}">
+                        <i class="bi bi-grid-3x3"></i>
+                        <span>{{ __('navigation.dining') }}</span>
+                    </a>
+                    <a href="{{ route('dining.tables.index') }}"
+                        class="lr-nav-link {{ request()->routeIs('dining.tables.*') ? 'is-active' : '' }}">
+                        <i class="bi bi-layout-three-columns"></i>
+                        <span>{{ __('navigation.tables') }}</span>
+                    </a>
+                @endcan
+
                 @can('manage-settings')
+                    <a href="{{ route('kitchen.stations.index') }}"
+                        class="lr-nav-link {{ request()->routeIs('kitchen.stations.*') ? 'is-active' : '' }}">
+                        <i class="bi bi-hdd-stack"></i>
+                        <span>{{ __('navigation.stations') }}</span>
+                    </a>
                     <a href="{{ route('settings.payment-methods') }}"
                         class="lr-nav-link {{ request()->routeIs('settings.payment-methods') ? 'is-active' : '' }}">
                         <i class="bi bi-credit-card-2-front"></i>
@@ -180,6 +202,9 @@
 
                 @php
                     $section = match (true) {
+                        request()->routeIs('pos.*') => __('navigation.pos'),
+                        request()->routeIs('dining.*') => __('navigation.dining'),
+                        request()->routeIs('kitchen.*') => __('navigation.kitchen'),
                         request()->routeIs('catalog.preview') => __('navigation.preview'),
                         request()->routeIs('catalog.*') => __('navigation.catalog'),
                         request()->routeIs('settings.payment-methods') => __('navigation.payment_methods'),

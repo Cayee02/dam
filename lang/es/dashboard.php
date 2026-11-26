@@ -27,6 +27,10 @@ return [
         'products_hint' => 'Disponibles para el catálogo.',
         'categories' => 'Categorías activas',
         'categories_hint' => 'Secciones visibles del menú.',
+        'tables' => 'Mesas activas',
+        'tables_hint' => 'Listas para usar en el POS.',
+        'sessions' => 'Sesiones abiertas',
+        'sessions_hint' => 'Mesas atendidas en este momento.',
     ],
     'phases' => [
         '00' => 'Fase 00 — Definición',
@@ -50,6 +54,7 @@ return [
         'logo' => 'Cargar logo y colores de marca',
         'currency' => 'Definir moneda base e idioma',
         'catalog' => 'Cargar categorías y productos',
+        'tables' => 'Configurar salones y mesas',
         'users' => 'Crear usuarios para el equipo',
         'audit' => 'Revisar la auditoría',
     ],

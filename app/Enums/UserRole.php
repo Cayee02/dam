@@ -67,6 +67,11 @@ enum UserRole: string
 
     public function canViewKitchen(): bool
     {
+        return in_array($this, [self::Admin, self::Manager, self::Kitchen, self::Waiter], true);
+    }
+
+    public function canManageKitchen(): bool
+    {
         return in_array($this, [self::Admin, self::Manager, self::Kitchen], true);
     }
 

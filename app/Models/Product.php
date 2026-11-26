@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'category_id',
+    'kitchen_station_id',
     'name',
     'description',
     'price',
@@ -52,6 +53,14 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /**
+     * @return BelongsTo<KitchenStation, $this>
+     */
+    public function kitchenStation(): BelongsTo
+    {
+        return $this->belongsTo(KitchenStation::class);
     }
 
     /**

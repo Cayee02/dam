@@ -11,6 +11,7 @@ Documentación del sistema web instalable de instalación individual:
 - Guías de diseño táctil.
 - Máquinas de estado y preguntas abiertas.
 - Guía de catálogo, precios y métodos de pago.
+- Guía de mesas, sesiones y POS táctil.
 - Guía de instalación y estado activo del proyecto.
 - Decisiones técnicas (ADR-0001 a ADR-0005).
 - Roadmap y fases de desarrollo.

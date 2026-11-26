@@ -31,6 +31,25 @@ return [
         'catalog' => [
             'changed' => '카탈로그 업데이트',
         ],
+        'dining' => [
+            'table_opened' => '테이블 열기',
+            'table_closed' => '테이블 닫기',
+            'table_transferred' => '테이블 이동',
+            'table_merged' => '테이블 합치기',
+            'bill_requested' => '계산서 요청',
+            'bill_request_cancelled' => '계산서 요청 취소',
+        ],
+        'order' => [
+            'item_added' => '주문 항목 추가',
+            'item_removed' => '주문 항목 제거',
+        ],
+        'kitchen' => [
+            'ticket_created' => '주방 주문서 전송',
+            'ticket_status_changed' => '주문서 상태 변경',
+            'ticket_reprinted' => '주문서 재인쇄',
+            'print_confirmed' => '인쇄 확인',
+            'print_failed' => '인쇄 실패 기록',
+        ],
         'user' => [
             'created' => '사용자 생성',
             'updated' => '사용자 수정',

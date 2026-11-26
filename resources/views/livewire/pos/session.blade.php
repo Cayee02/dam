@@ -1,0 +1,522 @@
+<?php
+
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\TableSession;
+use App\Services\KitchenService;
+use App\Services\PosOrderService;
+use App\Services\TableSessionService;
+use Illuminate\Support\Facades\Redirect;
+use function Livewire\Volt\{computed, layout, state};
+
+layout('layouts.pos');
+
+state([
+    'sessionId' => fn () => request()->route('tableSession'),
+    'category' => '',
+    'search' => '',
+    'activePanel' => 'catalog',
+    'selectedProductId' => null,
+    'showOptions' => false,
+    'quantity' => '1',
+    'observation' => '',
+    'selectedModifiers' => [],
+    'status' => '',
+    'statusType' => 'success',
+    'transferTarget' => '',
+    'mergeTarget' => '',
+]);
+
+$session = computed(function () {
+    return TableSession::query()
+        ->with(['table', 'opener', 'activeOrders.items.modifiers'])
+        ->find($this->sessionId);
+});
+
+$order = computed(fn () => $this->session?->activeOrders->first());
+
+$categories = computed(fn () => Category::query()
+    ->with('translations')
+    ->where('is_active', true)
+    ->orderBy('sort_order')
+    ->orderBy('name')
+    ->get());
+
+$products = computed(function () {
+    return Product::query()
+        ->with(['category', 'translations', 'modifierGroups.translations'])
+        ->where('is_available', true)
+        ->when($this->category !== '', fn ($query) => $query->where('category_id', $this->category))
+        ->when($this->search !== '', fn ($query) => $query->where('name', 'like', '%'.$this->search.'%'))
+        ->orderBy('sort_order')
+        ->orderBy('name')
+        ->get();
+});
+
+$product = computed(fn () => $this->selectedProductId
+    ? Product::query()->with(['translations', 'modifierGroups.modifiers.translations'])->find($this->selectedProductId)
+    : null);
+
+$switchPanel = function (string $panel): void {
+    $this->activePanel = in_array($panel, ['ticket', 'catalog'], true) ? $panel : 'catalog';
+};
+
+$chooseProduct = function (int $id) {
+    $this->selectedProductId = $id;
+    $this->quantity = '1';
+    $this->observation = '';
+    $this->selectedModifiers = [];
+    $this->status = '';
+
+    if (! $this->product?->modifierGroups->isNotEmpty()) {
+        return $this->addItem(app(PosOrderService::class));
+    }
+
+    $this->showOptions = true;
+};
+
+$closeOptions = function (): void {
+    $this->showOptions = false;
+    $this->selectedProductId = null;
+    $this->selectedModifiers = [];
+};
+
+$toggleModifier = function (int $groupId, int $modifierId): void {
+    $group = $this->product?->modifierGroups->firstWhere('id', $groupId);
+
+    if (! $group) {
+        return;
+    }
+
+    $selected = $this->selectedModifiers[$groupId] ?? [];
+
+    if (in_array($modifierId, $selected, true)) {
+        $selected = array_values(array_filter($selected, fn ($id) => (int) $id !== $modifierId));
+    } elseif (count($selected) < $group->max_selections) {
+        $selected[] = $modifierId;
+    } else {
+        $this->statusType = 'danger';
+        $this->status = __('pos.max_modifiers', [
+            'max' => $group->max_selections,
+            'group' => $group->translate('name', app()->getLocale()),
+        ]);
+
+        return;
+    }
+
+    $this->selectedModifiers[$groupId] = $selected;
+    $this->status = '';
+};
+
+$addQuickNote = function (string $key): void {
+    $note = __('pos.quick_notes_list.'.$key);
+
+    if ($note === 'pos.quick_notes_list.'.$key) {
+        return;
+    }
+
+    $this->observation = trim($this->observation.' '.trim($note));
+};
+
+$addItem = function (PosOrderService $service) {
+    if (! $this->order) {
+        $this->statusType = 'danger';
+        $this->status = __('pos.errors.session_required');
+
+        return;
+    }
+
+    try {
+        $service->addItem(
+            $this->order,
+            $this->product,
+            $this->quantity,
+            collect($this->selectedModifiers)->flatten()->all(),
+            $this->observation,
+            auth()->user(),
+            app()->getLocale(),
+        );
+
+        $this->statusType = 'success';
+        $this->status = __('pos.add').': '.$this->product->translate('name', app()->getLocale());
+        $this->closeOptions();
+    } catch (\RuntimeException $exception) {
+        $this->statusType = 'danger';
+        $this->status = $exception->getMessage();
+    }
+};
+
+$removeItem = function (int $id, PosOrderService $service): void {
+    $item = $this->order?->items->firstWhere('id', $id);
+
+    if (! $item) {
+        return;
+    }
+
+    try {
+        $service->removeItem($item, auth()->user());
+        $this->statusType = 'success';
+        $this->status = __('pos.remove_item');
+    } catch (\RuntimeException $exception) {
+        $this->statusType = 'danger';
+        $this->status = $exception->getMessage();
+    }
+};
+
+$sendToKitchen = function (KitchenService $service): void {
+    if (! $this->order) {
+        $this->statusType = 'danger';
+        $this->status = __('pos.errors.session_required');
+
+        return;
+    }
+
+    try {
+        $count = $service->send($this->order, auth()->user());
+        $this->statusType = 'success';
+        $this->status = __('kitchen.sent_message', ['count' => $count]);
+    } catch (\RuntimeException $exception) {
+        $this->statusType = 'danger';
+        $this->status = $exception->getMessage();
+    }
+};
+
+$requestBill = function (TableSessionService $service): void {
+    try {
+        $service->requestBill($this->session, auth()->user());
+        $this->statusType = 'success';
+        $this->status = __('dining.actions.request_bill');
+    } catch (\RuntimeException $exception) {
+        $this->statusType = 'danger';
+        $this->status = $exception->getMessage();
+    }
+};
+
+$cancelBill = function (TableSessionService $service): void {
+    try {
+        $service->cancelBillRequest($this->session, auth()->user());
+        $this->statusType = 'success';
+        $this->status = __('dining.actions.cancel_bill');
+    } catch (\RuntimeException $exception) {
+        $this->statusType = 'danger';
+        $this->status = $exception->getMessage();
+    }
+};
+
+$closeTable = function (TableSessionService $service) {
+    try {
+        $service->close($this->session, auth()->user());
+
+        return Redirect::route('pos.tables')->with('status', __('dining.session_status.closed'));
+    } catch (\RuntimeException $exception) {
+        $this->statusType = 'danger';
+        $this->status = $exception->getMessage();
+    }
+};
+
+$transferTable = function (TableSessionService $service): void {
+    if (! $this->transferTarget) {
+        $this->statusType = 'danger';
+        $this->status = __('dining.errors.target_required');
+
+        return;
+    }
+
+    try {
+        $service->transfer($this->session, \App\Models\DiningTable::query()->findOrFail($this->transferTarget), auth()->user());
+        $this->statusType = 'success';
+        $this->status = __('dining.actions.transfer');
+    } catch (\RuntimeException $exception) {
+        $this->statusType = 'danger';
+        $this->status = $exception->getMessage();
+    }
+};
+
+$mergeTable = function (TableSessionService $service): void {
+    if (! $this->mergeTarget) {
+        $this->statusType = 'danger';
+        $this->status = __('dining.errors.target_required');
+
+        return;
+    }
+
+    try {
+        $service->merge($this->session, TableSession::query()->findOrFail($this->mergeTarget), auth()->user());
+        $this->statusType = 'success';
+        $this->status = __('dining.actions.merge');
+    } catch (\RuntimeException $exception) {
+        $this->statusType = 'danger';
+        $this->status = $exception->getMessage();
+    }
+};
+
+?>
+
+<div>
+@if (! $this->session)
+    <div class="lr-empty">
+        <span class="lr-empty__icon"><i class="bi bi-grid-3x3"></i></span>
+        <h3>{{ __('pos.errors.session_required') }}</h3>
+        <a class="btn btn-primary btn-lg mt-3" href="{{ route('pos.tables') }}">{{ __('pos.tables_title') }}</a>
+    </div>
+@else
+    @php
+        $activeSession = $this->session;
+        $activeOrder = $this->order;
+        $tableStatus = $activeSession->table->status();
+    @endphp
+
+    <div class="lr-pos-tabs">
+        <button type="button" class="btn {{ $activePanel === 'ticket' ? 'btn-primary' : 'btn-soft' }}"
+            wire:click="switchPanel('ticket')">
+            <i class="bi bi-receipt"></i> {{ __('pos.ticket') }}
+            @if ($activeOrder && $activeOrder->items->isNotEmpty())
+                <span class="badge bg-light text-dark">{{ $activeOrder->items->count() }}</span>
+            @endif
+        </button>
+        <button type="button" class="btn {{ $activePanel === 'catalog' ? 'btn-primary' : 'btn-soft' }}"
+            wire:click="switchPanel('catalog')">
+            <i class="bi bi-bag"></i> {{ __('pos.catalog') }}
+        </button>
+    </div>
+
+    <x-inline-alert :message="$status" :type="$statusType" />
+
+    <div class="lr-pos-layout">
+        <section class="lr-pos-panel {{ $activePanel === 'ticket' ? '' : 'is-hidden' }}">
+            <div class="lr-pos-panel__header">
+                <div>
+                    <h2><i class="bi bi-receipt"></i> {{ __('pos.ticket') }}</h2>
+                    <p>
+                        {{ __('pos.table') }} {{ $activeSession->table->name }} ·
+                        {{ $activeSession->guest_count }} {{ __('pos.guests') }} ·
+                        <span class="lr-badge {{ $tableStatus->badgeClass() }}">{{ $tableStatus->label() }}</span>
+                    </p>
+                </div>
+                <span class="lr-badge lr-badge--waiter">{{ $activeSession->opener?->name }}</span>
+            </div>
+
+            <div class="lr-pos-panel__body" wire:poll.15s>
+                @if (! $activeOrder || $activeOrder->items->isEmpty())
+                    <div class="lr-empty">
+                        <span class="lr-empty__icon"><i class="bi bi-receipt"></i></span>
+                        <h3>{{ __('pos.empty_ticket') }}</h3>
+                        <p>{{ __('pos.empty_ticket_hint') }}</p>
+                    </div>
+                @else
+                    @foreach ($activeOrder->items->sortBy('added_at') as $item)
+                        <div class="lr-ticket-line" wire:key="ticket-item-{{ $item->id }}">
+                            <div class="lr-ticket-line__top">
+                                <div class="lr-ticket-line__name">{{ $item->quantity }} × {{ $item->product_name }}</div>
+                                <div class="lr-ticket-line__total">{{ $item->formattedTotal(app()->getLocale()) }}</div>
+                            </div>
+                            <div class="lr-ticket-line__meta">
+                                <span><i class="bi bi-clock"></i> {{ $item->added_at->translatedFormat('H:i') }}</span>
+                                <span class="lr-badge {{ $item->status->badgeClass() }}">{{ $item->status->label() }}</span>
+                                <span>{{ $item->unit_price }} {{ $item->currency->value }}</span>
+                            </div>
+                            @if ($item->modifiers->isNotEmpty())
+                                <div class="lr-ticket-line__meta mt-2">
+                                    @foreach ($item->modifiers as $modifier)
+                                        <span class="lr-badge">
+                                            <i class="bi bi-plus"></i> {{ $modifier->modifier_name }}
+                                        </span>
+                                    @endforeach
+                                </div>
+                            @endif
+                            @if ($item->observation)
+                                <div class="lr-ticket-line__note"><i class="bi bi-chat-left-text"></i> {{ $item->observation }}</div>
+                            @endif
+                            @if ($item->status->isDraft())
+                                <div class="mt-2">
+                                    <button type="button" class="btn btn-outline-danger btn-sm"
+                                        wire:click="removeItem({{ $item->id }})"
+                                        wire:confirm="{{ __('pos.remove_confirm', ['name' => $item->product_name]) }}">
+                                        <i class="bi bi-trash"></i> {{ __('pos.remove_item') }}
+                                    </button>
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                @endif
+            </div>
+
+            <div class="lr-pos-panel__footer d-grid gap-2">
+                <div class="d-flex align-items-center justify-content-between">
+                    <span class="fw-bold">{{ __('pos.total') }}</span>
+                    <strong class="fs-4">{{ $activeOrder?->formattedTotal(app()->getLocale()) ?? '—' }}</strong>
+                </div>
+
+                <button type="button" class="btn btn-primary btn-lg" wire:click="sendToKitchen" wire:loading.attr="disabled">
+                    <span wire:loading.remove><i class="bi bi-printer"></i> {{ __('pos.send_kitchen') }}</span>
+                    <span wire:loading>{{ __('common.loading') }}</span>
+                </button>
+
+                <div class="lr-inline">
+                    @if ($activeSession->status === \App\Enums\TableSessionStatus::BillRequested)
+                        <button type="button" class="btn btn-soft flex-fill" wire:click="cancelBill">
+                            {{ __('dining.actions.cancel_bill') }}
+                        </button>
+                    @else
+                        <button type="button" class="btn btn-soft flex-fill" wire:click="requestBill">
+                            <i class="bi bi-receipt"></i> {{ __('pos.request_bill') }}
+                        </button>
+                    @endif
+                    <button type="button" class="btn btn-outline-danger flex-fill" wire:click="closeTable"
+                        wire:confirm="{{ __('dining.confirm.close', ['name' => $activeSession->table->name]) }}">
+                        {{ __('pos.close_session') }}
+                    </button>
+                </div>
+
+                <div class="lr-inline">
+                    <select class="form-select form-select-sm" wire:model="transferTarget" aria-label="{{ __('dining.actions.transfer') }}">
+                        <option value="">{{ __('dining.actions.transfer') }}…</option>
+                        @foreach (\App\Models\DiningTable::query()->where('is_active', true)->where('id', '!=', $activeSession->dining_table_id)->orderBy('name')->get() as $candidate)
+                            @if (! $candidate->activeSession()->exists())
+                                <option value="{{ $candidate->id }}">{{ $candidate->name }}</option>
+                            @endif
+                        @endforeach
+                    </select>
+                    <button type="button" class="btn btn-soft btn-sm" wire:click="transferTable">{{ __('common.confirm') }}</button>
+                </div>
+
+                <div class="lr-inline">
+                    <select class="form-select form-select-sm" wire:model="mergeTarget" aria-label="{{ __('dining.actions.merge') }}">
+                        <option value="">{{ __('dining.actions.merge') }}…</option>
+                        @foreach (\App\Models\TableSession::query()->whereIn('status', ['open', 'bill_requested'])->where('id', '!=', $activeSession->id)->with('table')->get() as $candidate)
+                            <option value="{{ $candidate->id }}">{{ $candidate->table?->name }} ({{ $candidate->guest_count }})</option>
+                        @endforeach
+                    </select>
+                    <button type="button" class="btn btn-soft btn-sm" wire:click="mergeTable">{{ __('common.confirm') }}</button>
+                </div>
+
+                <p class="lr-text-small lr-text-muted mb-0">{{ __('pos.session_notice') }}</p>
+            </div>
+        </section>
+
+        <section class="lr-pos-panel {{ $activePanel === 'catalog' ? '' : 'is-hidden' }}">
+            <div class="lr-pos-panel__header">
+                <div>
+                    <h2><i class="bi bi-bag"></i> {{ __('pos.catalog') }}</h2>
+                    <p>{{ $this->products->count() }} {{ __('pos.items') }}</p>
+                </div>
+                <input type="search" wire:model.live.debounce.300ms="search" class="form-control"
+                    style="max-width: 240px" placeholder="{{ __('pos.search_placeholder') }}">
+            </div>
+
+            <div class="lr-pos-panel__body">
+                <div class="lr-category-chips mb-3">
+                    <button type="button" class="lr-chip {{ $category === '' ? 'is-active' : '' }}" wire:click="$set('category', '')">
+                        {{ __('pos.all') }}
+                    </button>
+                    @foreach ($this->categories as $cat)
+                        <button type="button" class="lr-chip {{ (string) $category === (string) $cat->id ? 'is-active' : '' }}"
+                            wire:click="$set('category', '{{ $cat->id }}')">
+                            {{ $cat->translate('name', app()->getLocale()) }}
+                        </button>
+                    @endforeach
+                </div>
+
+                @if ($this->products->isEmpty())
+                    <div class="lr-empty">
+                        <span class="lr-empty__icon"><i class="bi bi-bag"></i></span>
+                        <h3>{{ __('pos.no_products') }}</h3>
+                    </div>
+                @else
+                    <div class="lr-pos-product-grid">
+                        @foreach ($this->products as $catalogProduct)
+                            <button type="button" class="lr-pos-product-card" wire:click="chooseProduct({{ $catalogProduct->id }})"
+                                wire:key="pos-product-{{ $catalogProduct->id }}">
+                                <span class="lr-pos-product-card__image">
+                                    @if ($catalogProduct->imageUrl())
+                                        <img src="{{ $catalogProduct->imageUrl() }}" alt="{{ $catalogProduct->translate('name', app()->getLocale()) }}" loading="lazy">
+                                    @else
+                                        <i class="bi bi-image"></i><br>{{ __('pos.no_image') }}
+                                    @endif
+                                </span>
+                                <span class="lr-pos-product-card__name">{{ $catalogProduct->translate('name', app()->getLocale()) }}</span>
+                                <span class="lr-pos-product-card__price">{{ $catalogProduct->formattedPrice(null, app()->getLocale()) }}</span>
+                                @if ($catalogProduct->modifierGroups->isNotEmpty())
+                                    <span class="lr-badge"><i class="bi bi-plus-square"></i> {{ $catalogProduct->modifierGroups->count() }}</span>
+                                @endif
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
+            @if ($showOptions && $this->product)
+                @php $selectedProduct = $this->product; @endphp
+                <div class="lr-pos-options" wire:key="options-{{ $selectedProduct->id }}">
+                    <div class="lr-pos-options__sheet">
+                        <div class="lr-pos-options__header">
+                            <div>
+                                <h3>{{ $selectedProduct->translate('name', app()->getLocale()) }}</h3>
+                                <p class="lr-text-muted lr-text-small mb-0">
+                                    {{ $selectedProduct->formattedPrice(null, app()->getLocale()) }}
+                                </p>
+                            </div>
+                            <button type="button" class="lr-icon-btn" wire:click="closeOptions" aria-label="{{ __('common.close') }}">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+
+                        @foreach ($selectedProduct->modifierGroups as $group)
+                            <div class="lr-pos-option-group">
+                                <span class="lr-pos-option-group__title">
+                                    {{ $group->translate('name', app()->getLocale()) }}
+                                    @if ($group->is_required)
+                                        <span class="text-danger">*</span>
+                                    @endif
+                                </span>
+                                <div>
+                                    @foreach ($group->modifiers->where('is_available', true) as $modifier)
+                                        @php
+                                            $selected = in_array($modifier->id, $selectedModifiers[$group->id] ?? [], true);
+                                        @endphp
+                                        <button type="button" class="lr-pos-option {{ $selected ? 'is-selected' : '' }}"
+                                            wire:click="toggleModifier({{ $group->id }}, {{ $modifier->id }})">
+                                            <i class="bi {{ $selected ? 'bi-check2-circle' : 'bi-circle' }}"></i>
+                                            {{ $modifier->translate('name', app()->getLocale()) }}
+                                            @if ($modifier->price_adjustment !== '0.0000')
+                                                <span class="lr-text-small">+{{ \App\Enums\Currency::from($selectedProduct->currency->value)->format($modifier->price_adjustment, app()->getLocale()) }}</span>
+                                            @endif
+                                        </button>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
+
+                        <div class="lr-pos-option-group">
+                            <span class="lr-pos-option-group__title">{{ __('pos.quantity') }}</span>
+                            <div class="lr-pos-stepper">
+                                <button type="button" class="btn btn-soft"
+                                    wire:click="$set('quantity', '{{ max(1, (int) $quantity - 1) }}')">−</button>
+                                <span class="lr-pos-stepper__value">{{ $quantity }}</span>
+                                <button type="button" class="btn btn-soft"
+                                    wire:click="$set('quantity', '{{ (int) $quantity + 1 }}')">+</button>
+                            </div>
+                        </div>
+
+                        <div class="lr-pos-option-group">
+                            <span class="lr-pos-option-group__title">{{ __('pos.quick_notes') }}</span>
+                            @foreach (['no_onion', 'no_spicy', 'extra_spicy', 'sauce_apart', 'no_ice'] as $noteKey)
+                                <button type="button" class="lr-pos-option" wire:click="addQuickNote('{{ $noteKey }}')">
+                                    {{ __('pos.quick_notes_list.'.$noteKey) }}
+                                </button>
+                            @endforeach
+                            <textarea class="form-control mt-2" wire:model="observation" rows="2"
+                                placeholder="{{ __('pos.observation_placeholder') }}"></textarea>
+                        </div>
+
+                        <button type="button" class="btn btn-primary btn-lg w-100" wire:click="addItem">
+                            <i class="bi bi-plus-lg"></i> {{ __('pos.add') }}
+                            {{ $selectedProduct->formattedPrice(null, app()->getLocale()) }}
+                        </button>
+                    </div>
+                </div>
+            @endif
+        </section>
+    </div>
+@endif
+</div>

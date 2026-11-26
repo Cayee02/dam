@@ -31,6 +31,25 @@ return [
         'catalog' => [
             'changed' => 'Catálogo actualizado',
         ],
+        'dining' => [
+            'table_opened' => 'Mesa abierta',
+            'table_closed' => 'Mesa cerrada',
+            'table_transferred' => 'Mesa trasladada',
+            'table_merged' => 'Mesas unidas',
+            'bill_requested' => 'Precuenta solicitada',
+            'bill_request_cancelled' => 'Solicitud de precuenta cancelada',
+        ],
+        'order' => [
+            'item_added' => 'Artículo agregado al pedido',
+            'item_removed' => 'Artículo quitado del pedido',
+        ],
+        'kitchen' => [
+            'ticket_created' => 'Comanda enviada a cocina',
+            'ticket_status_changed' => 'Estado de comanda actualizado',
+            'ticket_reprinted' => 'Comanda reimpresa',
+            'print_confirmed' => 'Impresión confirmada',
+            'print_failed' => 'Fallo de impresión registrado',
+        ],
         'user' => [
             'created' => 'Usuario creado',
             'updated' => 'Usuario actualizado',

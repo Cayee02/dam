@@ -2,6 +2,8 @@
 
 Este documento fija los estados mínimos y las transiciones permitidas. El objetivo es evitar estados inventados en controladores o componentes y mantener la operación auditable.
 
+Implementación actual: Fase 03 usa `open`, `bill_requested` y `closed` para sesiones; `open` para pedidos; y `draft` para líneas. Los estados de cocina, pago y devolución se activan en fases posteriores.
+
 Convenciones:
 
 - Los estados se guardan como enums estables en código, no como textos dispersos.

@@ -26,10 +26,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-settings', fn ($user) => $user->is_active && $user->role->canManageSettings());
         Gate::define('manage-users', fn ($user) => $user->is_active && $user->role->canManageUsers());
         Gate::define('manage-catalog', fn ($user) => $user->is_active && $user->role->canManageSettings());
+        Gate::define('manage-dining', fn ($user) => $user->is_active && $user->role->canManageSettings());
         Gate::define('view-audit', fn ($user) => $user->is_active && $user->role->canViewAudit());
         Gate::define('operate-pos', fn ($user) => $user->is_active && $user->role->canOperatePos());
         Gate::define('charge', fn ($user) => $user->is_active && $user->role->canCharge());
         Gate::define('view-kitchen', fn ($user) => $user->is_active && $user->role->canViewKitchen());
+        Gate::define('manage-kitchen', fn ($user) => $user->is_active && $user->role->canManageKitchen());
 
         View::composer('layouts.*', function ($view): void {
             $view->with('restaurant', RestaurantProfile::current());

@@ -2,7 +2,9 @@
 
 use App\Models\AuditLog;
 use App\Models\Category;
+use App\Models\DiningTable;
 use App\Models\Product;
+use App\Models\TableSession;
 use App\Models\RestaurantProfile;
 use App\Models\User;
 use function Livewire\Volt\{layout, with};
@@ -15,6 +17,8 @@ with(fn (): array => [
     'auditCount' => AuditLog::count(),
     'activeProducts' => Product::query()->where('is_available', true)->count(),
     'activeCategories' => Category::query()->where('is_active', true)->count(),
+    'activeTables' => DiningTable::query()->where('is_active', true)->count(),
+    'activeSessions' => TableSession::query()->whereIn('status', ['open', 'bill_requested'])->count(),
     'phpVersion' => PHP_VERSION,
     'laravelVersion' => app()->version(),
     'databaseName' => config('database.connections.'.config('database.default').'.database'),
@@ -110,6 +114,26 @@ with(fn (): array => [
                 </div>
             </div>
         </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="lr-stat">
+                <span class="lr-stat__icon is-accent"><i class="bi bi-grid-3x3"></i></span>
+                <div>
+                    <p class="lr-stat__label">{{ __('dashboard.stats.tables') }}</p>
+                    <p class="lr-stat__value">{{ $activeTables }}</p>
+                    <p class="lr-stat__hint">{{ __('dashboard.stats.tables_hint') }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="lr-stat">
+                <span class="lr-stat__icon is-info"><i class="bi bi-person-fill"></i></span>
+                <div>
+                    <p class="lr-stat__label">{{ __('dashboard.stats.sessions') }}</p>
+                    <p class="lr-stat__value">{{ $activeSessions }}</p>
+                    <p class="lr-stat__hint">{{ __('dashboard.stats.sessions_hint') }}</p>
+                </div>
+            </div>
+        </div>
     </section>
 
     <section class="row g-3">
@@ -149,6 +173,10 @@ with(fn (): array => [
                         <li class="{{ $activeProducts > 0 ? '' : 'is-pending' }}">
                             <i class="bi {{ $activeProducts > 0 ? 'bi-check-circle-fill' : 'bi-circle' }}"></i>
                             <span>{{ __('dashboard.checklist.catalog') }}</span>
+                        </li>
+                        <li class="{{ $activeTables > 0 ? '' : 'is-pending' }}">
+                            <i class="bi {{ $activeTables > 0 ? 'bi-check-circle-fill' : 'bi-circle' }}"></i>
+                            <span>{{ __('dashboard.checklist.tables') }}</span>
                         </li>
                         <li class="{{ $activeUsers > 1 ? '' : 'is-pending' }}">
                             <i class="bi {{ $activeUsers > 1 ? 'bi-check-circle-fill' : 'bi-circle' }}"></i>
@@ -213,12 +241,12 @@ with(fn (): array => [
         <div class="lr-card__body">
             <ul class="lr-roadmap row g-2 row-cols-1 row-cols-xl-2">
                 @foreach (['00', '01', '02', '03', '04', '05', '06', '07', '08', '09'] as $phase)
-                    <li class="col {{ in_array($phase, ['00', '01', '02'], true) ? 'is-done' : ($phase === '03' ? 'is-active' : '') }}">
+                    <li class="col {{ in_array($phase, ['00', '01', '02', '03'], true) ? 'is-done' : ($phase === '04' ? 'is-active' : '') }}">
                         <span class="lr-roadmap__num">{{ $phase }}</span>
                         <span class="lr-roadmap__body">
                             <strong>{{ __('dashboard.phases.'.$phase) }}</strong>
                             <span>
-                                {{ __('dashboard.phase_status.'.(in_array($phase, ['00', '01', '02'], true) ? 'completed' : ($phase === '03' ? 'active' : 'planned'))) }}
+                                {{ __('dashboard.phase_status.'.(in_array($phase, ['00', '01', '02', '03'], true) ? 'completed' : ($phase === '04' ? 'active' : 'planned'))) }}
                             </span>
                         </span>
                     </li>

@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.4.0 — 2026-11-26
+- Fase 04 completada: estaciones de cocina, comandas incrementales, KDS e impresión.
+- Envío a cocina desde el POS con una comanda por estación y numeración consecutiva.
+- Protección contra duplicados: solo líneas `draft` se envían; reintentos sin artículos nuevos fallan con mensaje claro.
+- KDS con columnas Pendiente/Preparando/Listo, filtro por estación y badge de comandas nuevas.
+- Vista de impresión térmica 58/80 mm con marca COPIA/REIMPRESIÓN y confirmación manual o registro de fallo.
+- Reimpresión y fallos de impresión auditados; el pedido permanece visible en KDS.
+- Seed de estaciones Cocina, Bar y Postres; productos de ejemplo asignados a su estación.
+- Pruebas ampliadas a 95 casos, 291 aserciones, 0 fallos.
+
+## 2.3.0 — 2026-11-26
+- Fase 03 completada: salones, mesas, sesiones con ocupantes y POS táctil de dos paneles.
+- Apertura, traslado y unión de mesas con transacciones, una sola sesión activa y auditoría.
+- Pedidos y líneas con snapshots de producto, precio, moneda y adicionales, registrados por hora.
+- Ticket persistente con categorías, búsqueda, adicionales, observaciones rápidas y cantidades.
+- Layout táctil dedicado con pestañas Ticket/Productos en tablet vertical y móvil.
+- Botón "Enviar a cocina" visible pero deshabilitado y marcado como Fase 04.
+- Seed opcional `DemoDiningSeeder` con 2 salones y 12 mesas de ejemplo.
+- Pruebas ampliadas a 79 casos, 239 aserciones, 0 fallos.
+
 ## 2.2.0 — 2026-11-26
 - Fase 02 completada: catálogo con categorías, productos con foto, adicionales y stock/costo opcionales.
 - Traducciones ES/EN/KO de categorías, productos, grupos y opciones con fallback al idioma base.

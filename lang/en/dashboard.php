@@ -27,6 +27,10 @@ return [
         'products_hint' => 'Available in the catalog.',
         'categories' => 'Active categories',
         'categories_hint' => 'Visible menu sections.',
+        'tables' => 'Active tables',
+        'tables_hint' => 'Ready for the POS.',
+        'sessions' => 'Open sessions',
+        'sessions_hint' => 'Tables currently in service.',
     ],
     'phases' => [
         '00' => 'Phase 00 — Definition',
@@ -50,6 +54,7 @@ return [
         'logo' => 'Upload logo and brand colors',
         'currency' => 'Set base currency and language',
         'catalog' => 'Add categories and products',
+        'tables' => 'Configure dining areas and tables',
         'users' => 'Create accounts for the team',
         'audit' => 'Review the audit log',
     ],

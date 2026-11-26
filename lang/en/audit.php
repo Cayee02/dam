@@ -31,6 +31,25 @@ return [
         'catalog' => [
             'changed' => 'Catalog updated',
         ],
+        'dining' => [
+            'table_opened' => 'Table opened',
+            'table_closed' => 'Table closed',
+            'table_transferred' => 'Table transferred',
+            'table_merged' => 'Tables merged',
+            'bill_requested' => 'Bill requested',
+            'bill_request_cancelled' => 'Bill request cancelled',
+        ],
+        'order' => [
+            'item_added' => 'Item added to order',
+            'item_removed' => 'Item removed from order',
+        ],
+        'kitchen' => [
+            'ticket_created' => 'Kitchen ticket sent',
+            'ticket_status_changed' => 'Kitchen ticket status updated',
+            'ticket_reprinted' => 'Kitchen ticket reprinted',
+            'print_confirmed' => 'Print confirmed',
+            'print_failed' => 'Print failure recorded',
+        ],
         'user' => [
             'created' => 'User created',
             'updated' => 'User updated',

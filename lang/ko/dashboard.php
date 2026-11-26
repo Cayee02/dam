@@ -27,6 +27,10 @@ return [
         'products_hint' => '카탈로그에 표시되는 상품입니다.',
         'categories' => '활성 카테고리',
         'categories_hint' => '메뉴에 표시되는 섹션입니다.',
+        'tables' => '활성 테이블',
+        'tables_hint' => 'POS에서 사용할 수 있는 테이블입니다.',
+        'sessions' => '진행 중인 세션',
+        'sessions_hint' => '현재 운영 중인 테이블입니다.',
     ],
     'phases' => [
         '00' => '00단계 — 정의',
@@ -50,6 +54,7 @@ return [
         'logo' => '로고 및 브랜드 색상 업로드',
         'currency' => '기본 통화 및 언어 설정',
         'catalog' => '카테고리와 상품 등록',
+        'tables' => '홀과 테이블 설정',
         'users' => '팀 계정 생성',
         'audit' => '감사 로그 확인',
     ],
