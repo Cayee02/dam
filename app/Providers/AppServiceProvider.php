@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Providers;
+
+use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\SetLocale;
+use App\Models\RestaurantProfile;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        //
+    }
+
+    public function boot(): void
+    {
+        Paginator::useBootstrapFive();
+
+        Gate::define('access-admin', fn ($user) => $user->is_active && $user->role->canAccessPanel());
+        Gate::define('manage-settings', fn ($user) => $user->is_active && $user->role->canManageSettings());
+        Gate::define('manage-users', fn ($user) => $user->is_active && $user->role->canManageUsers());
+        Gate::define('view-audit', fn ($user) => $user->is_active && $user->role->canViewAudit());
+        Gate::define('operate-pos', fn ($user) => $user->is_active && $user->role->canOperatePos());
+        Gate::define('charge', fn ($user) => $user->is_active && $user->role->canCharge());
+        Gate::define('view-kitchen', fn ($user) => $user->is_active && $user->role->canViewKitchen());
+
+        View::composer('layouts.*', function ($view): void {
+            $view->with('restaurant', RestaurantProfile::current());
+        });
+
+        Livewire::addPersistentMiddleware([
+            SetLocale::class,
+            EnsureUserIsActive::class,
+        ]);
+    }
+}

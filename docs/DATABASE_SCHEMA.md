@@ -1,0 +1,37 @@
+# Esquema de base de datos — guía inicial
+
+Diseñar para una sola instalación/restaurante. No agregar `tenant_id` a tablas.
+
+## Implementado en Fase 01
+
+- `users`: nombre, correo único, contraseña hasheada, rol (`admin`, `manager`, `cashier`, `waiter`, `kitchen`), estado activo, último acceso y `remember_token`.
+- `restaurant_profiles`: fila única de configuración white label (nombre comercial, razón social, RUC, contacto, logo, colores, moneda base, idioma predeterminado y zona horaria).
+- `audit_logs`: evento, actor, entidad afectada, valores anteriores/nuevos, IP, user agent y fecha. Solo lectura desde la aplicación.
+- `password_reset_tokens`, `sessions`, `cache`, `jobs` y `failed_jobs`: infraestructura estándar de Laravel.
+
+No existen tablas `tenants`, `tenant_*`, `memberships` ni `platform_users`.
+
+## Tablas principales sugeridas para fases posteriores
+
+- `users`, `roles`, `permissions`, `role_user` (o solución equivalente simple).
+- `settings`, `restaurant_profiles`.
+- `languages`, `currencies`, `exchange_rates`.
+- `categories`, `products`, `product_translations`, `product_images`.
+- `modifier_groups`, `modifiers`, `product_modifier_group`.
+- `dining_areas`, `dining_tables`, `table_sessions`.
+- `orders`, `order_items`, `order_item_modifiers`, `order_events`.
+- `kitchen_stations`, `kitchen_tickets`, `kitchen_ticket_items`.
+- `payment_methods`, `cash_registers`, `cash_sessions`, `payments`, `refunds`.
+- `stock_movements` (opcional).
+- `audit_logs`.
+- Tablas fiscales aisladas para SIFEN cuando se implemente.
+
+## Reglas
+- PK bigint o ULID/UUID según convenga; no complicar sin motivo.
+- Importes DECIMAL(18,4) o precisión definida por moneda/regla.
+- Cantidades DECIMAL para productos fraccionables.
+- Guardar snapshots en líneas de pedido.
+- Índices en estados, fechas, mesa, pedido y método de pago.
+- Foreign keys e integridad referencial.
+- No crear tablas `tenants` ni campos `tenant_id`.
+- Confirmar relaciones y migraciones con pruebas antes de expandir el esquema.
