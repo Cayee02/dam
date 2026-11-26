@@ -111,11 +111,13 @@
                         <span>{{ __('navigation.kitchen') }}</span>
                     </a>
                 @endcan
-                <span class="lr-nav-link is-disabled" aria-disabled="true">
-                    <i class="bi bi-cash-coin"></i>
-                    <span>{{ __('navigation.cash') }}</span>
-                    <span class="badge">{{ __('navigation.phase_5') }}</span>
-                </span>
+                @can('charge')
+                    <a href="{{ route('cash.index') }}"
+                        class="lr-nav-link {{ request()->routeIs('cash.*') ? 'is-active' : '' }}">
+                        <i class="bi bi-cash-coin"></i>
+                        <span>{{ __('navigation.cash') }}</span>
+                    </a>
+                @endcan
                 <span class="lr-nav-link is-disabled" aria-disabled="true">
                     <i class="bi bi-bar-chart"></i>
                     <span>{{ __('navigation.reports') }}</span>
@@ -205,6 +207,7 @@
                         request()->routeIs('pos.*') => __('navigation.pos'),
                         request()->routeIs('dining.*') => __('navigation.dining'),
                         request()->routeIs('kitchen.*') => __('navigation.kitchen'),
+                        request()->routeIs('cash.*') => __('navigation.cash'),
                         request()->routeIs('catalog.preview') => __('navigation.preview'),
                         request()->routeIs('catalog.*') => __('navigation.catalog'),
                         request()->routeIs('settings.payment-methods') => __('navigation.payment_methods'),

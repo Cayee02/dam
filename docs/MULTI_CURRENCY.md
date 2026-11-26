@@ -20,4 +20,5 @@ Usar DECIMAL, nunca float. Confirmar reglas de decimales y redondeo por moneda a
 - En la Fase 02 se implementan tasas manuales por par en `exchange_rates`, con vigencia y conversión inversa automática.
 - Cada producto guarda la moneda en que se expresa su precio; la vista previa la formatea con el idioma activo.
 - El servicio `CurrencyService` convierte con `BigDecimal` y redondeo `HalfUp`, sin float.
-- La moneda recibida y la moneda del pedido se implementan en la Fase 05.
+- En la Fase 05 cada pago guarda moneda recibida, tasa aplicada e importe convertido a la moneda del pedido.
+- El vuelto se calcula en la moneda recibida; la conciliación del saldo usa siempre la moneda del pedido con DECIMAL.

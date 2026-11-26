@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.5.0 — 2026-11-26
+- Fase 05 completada: turnos de caja, precuenta, pagos y división de cuentas.
+- Arqueo de caja por PYG/USD/BRL con fondo inicial, contado y diferencia.
+- Pagos mixtos y parciales con moneda recibida, tasa aplicada, importe base y vuelto.
+- Idempotencia por pago para impedir duplicados por doble clic o reintento.
+- Bloqueo del pedido durante el cobro para rechazar pagos que superen el saldo.
+- Precuenta térmica no fiscal y comprobante interno de pago imprimibles.
+- División por ocupante, producto o importe manual con reparto de sobrantes y saldo por comensal.
+- Enlace de caja desde el ticket del POS para roles autorizados.
+- Pruebas ampliadas a 113 casos, 340 aserciones, 0 fallos.
+
 ## 2.4.0 — 2026-11-26
 - Fase 04 completada: estaciones de cocina, comandas incrementales, KDS e impresión.
 - Envío a cocina desde el POS con una comanda por estación y numeración consecutiva.

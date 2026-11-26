@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'unit_price',
     'currency',
     'observation',
+    'assigned_to',
     'status',
     'added_by',
     'added_at',
@@ -39,6 +40,7 @@ class OrderItem extends Model
             'unit_price' => 'decimal:4',
             'currency' => Currency::class,
             'status' => OrderItemStatus::class,
+            'assigned_to' => 'integer',
             'added_at' => 'datetime',
         ];
     }

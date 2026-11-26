@@ -30,6 +30,12 @@ enum AuditEvent: string
     case KitchenTicketReprinted = 'kitchen.ticket_reprinted';
     case KitchenPrintConfirmed = 'kitchen.print_confirmed';
     case KitchenPrintFailed = 'kitchen.print_failed';
+    case CashSessionOpened = 'cash.session_opened';
+    case CashSessionClosed = 'cash.session_closed';
+    case PaymentConfirmed = 'cash.payment_confirmed';
+    case PrecheckCreated = 'cash.precheck_created';
+    case PrecheckReprinted = 'cash.precheck_reprinted';
+    case SplitApplied = 'cash.split_applied';
 
     public function label(): string
     {

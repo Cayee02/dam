@@ -8,3 +8,5 @@
 - Ajustar stock solo si el restaurante utiliza inventario y la política del producto lo permite.
 - Las devoluciones sensibles requieren autorización de Administrador/Gerente/Cajero autorizado.
 - Todo movimiento debe aparecer en historial y reportes.
+
+Estado: las devoluciones y reembolsos se implementan en la Fase 06. En Fase 05 solo se registran pagos; aún no existe documento de reembolso.

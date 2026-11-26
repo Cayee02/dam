@@ -1,4 +1,4 @@
-# ROADMAP — Leo Restaurant 2.4
+# ROADMAP — Leo Restaurant 2.5
 
 ## Objetivo
 
@@ -11,7 +11,8 @@ Entregar un sistema web de instalación individual, desplegable en el dominio pr
 - Fase 02: completada (catálogo, traducciones, adicionales, tasas y métodos de pago).
 - Fase 03: completada (salones, mesas, sesiones y POS táctil).
 - Fase 04: completada (comandas incrementales, estaciones, KDS e impresión).
-- Fase 05: siguiente fase a implementar.
+- Fase 05: completada (caja, precuenta, pagos mixtos y división).
+- Fase 06: siguiente fase a implementar.
 
 ## Fases
 
@@ -20,7 +21,7 @@ Entregar un sistema web de instalación individual, desplegable en el dominio pr
 - [x] 02 — Catálogo, idiomas, monedas y métodos de pago
 - [x] 03 — Salones, mesas y POS táctil
 - [x] 04 — Pedidos, comandas y cocina
-- [ ] 05 — Caja, precuentas, pagos y división de cuentas
+- [x] 05 — Caja, precuentas, pagos y división de cuentas
 - [ ] 06 — Cancelaciones, devoluciones e inventario básico
 - [ ] 07 — PWA y offline limitado
 - [ ] 08 — Reportes y módulo fiscal SIFEN
@@ -92,16 +93,16 @@ Salida: el mozo abre mesa, define ocupantes y carga productos con fluidez en tab
 
 Salida: al agregar otro plato se crea solo una comanda nueva; las anteriores no se duplican. KDS mantiene el pedido aunque falle la impresora.
 
-## Fase 05 — Caja y pagos
+## Fase 05 — Caja y pagos (completada)
 
-- Abrir/cerrar turno de caja.
-- Precuenta imprimible no fiscal.
-- Métodos configurables: efectivo, tarjeta, PIX, transferencia y otros.
-- Pagos mixtos y parciales.
-- Pago en distintas monedas con tasa registrada.
-- División por ocupante, por producto o importe manual.
-- Saldo pendiente visible.
-- Comprobante interno de pago.
+- [x] Turnos de caja con fondo inicial y arqueo por moneda.
+- [x] Precuenta imprimible no fiscal y comprobante interno de pago.
+- [x] Métodos configurables: efectivo, tarjeta, PIX, transferencia y otros.
+- [x] Pagos mixtos y parciales con saldo visible.
+- [x] Pago en distintas monedas con tasa aplicada y vuelto.
+- [x] Clave de idempotencia para evitar cobros duplicados.
+- [x] División por ocupante, por producto o importe manual.
+- [x] 113 pruebas automatizadas en verde.
 
 Salida: caja cobra una cuenta con uno o varios medios y concilia el total correctamente.
 

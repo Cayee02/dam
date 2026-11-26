@@ -75,3 +75,11 @@ En tablet vertical:
 - Badge NUEVA para comandas recientes y contador de pendientes en el encabezado.
 - Filtro por estación con chips táctiles.
 - Impresión mediante vista térmica; la interfaz indica si está pendiente, impresa o fallida, y permite reimprimir marcando la copia.
+
+## Caja y pagos (Fase 05)
+
+- El checkout muestra siempre total, pagado y saldo en tarjetas grandes antes de cualquier acción.
+- Los métodos de pago son botones grandes con icono, nombre y tipo; el formulario aparece solo al elegir uno.
+- El efectivo calcula vuelto automáticamente y lo muestra antes de confirmar.
+- La división usa selección de modo y tablas simples con total, pagado y saldo por comensal.
+- La precuenta y el comprobante interno se imprimen desde vistas térmicas, sin prometer impresión silenciosa.

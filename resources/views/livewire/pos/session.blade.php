@@ -352,6 +352,14 @@ $mergeTable = function (TableSessionService $service): void {
                     <span wire:loading>{{ __('common.loading') }}</span>
                 </button>
 
+                @can('charge')
+                    @if ($activeOrder)
+                        <a href="{{ route('cash.checkout', $activeOrder) }}" class="btn btn-soft w-100">
+                            <i class="bi bi-cash-coin"></i> {{ __('cash.orders.checkout') }}
+                        </a>
+                    @endif
+                @endcan
+
                 <div class="lr-inline">
                     @if ($activeSession->status === \App\Enums\TableSessionStatus::BillRequested)
                         <button type="button" class="btn btn-soft flex-fill" wire:click="cancelBill">

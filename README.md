@@ -3,12 +3,12 @@
 **Sistema web de gestión para restaurantes, con POS táctil, pedidos, cocina, caja y facturación.**
 Producto instalable de Leo Systems.
 
-- Versión: 2.4.0 (Fases 00 a 04 implementadas)
+- Versión: 2.5.0 (Fases 00 a 05 implementadas)
 - Enfoque: aplicación web de instalación individual
 - Despliegue: dominio o subdominio propio del restaurante
 - Idiomas de interfaz: español, inglés y coreano
 - Monedas base: PYG (Gs), USD ($), BRL (R$)
-- Estado: instalación, branding, usuarios, catálogo, POS táctil y cocina/KDS funcionando; caja y pagos en fases siguientes
+- Estado: instalación, branding, usuarios, catálogo, POS, cocina y caja con pagos funcionando; devoluciones y PWA en fases siguientes
 
 ## 1. Qué estamos construyendo
 
@@ -46,7 +46,10 @@ Los permisos son simples. No se construye un sistema de roles excesivamente gran
 14. Apertura, traslado y unión de mesas con auditoría y una sola sesión activa por mesa.
 15. Comandas incrementales por estación con KDS y colas Pendiente/Preparando/Listo.
 16. Impresión térmica desde navegador con reimpresión marcada como COPIA y fallback visual en KDS.
-17. Arquitectura preparada para caja, pagos, devoluciones y PWA.
+17. Turnos de caja con arqueo por moneda y pagos con idempotencia.
+18. Precuenta comercial no fiscal y comprobante interno de pago.
+19. Pagos mixtos, multimoneda, vuelto y división de cuentas por comensal.
+20. Arquitectura preparada para devoluciones, inventario y PWA.
 
 ## 4. Stack
 
@@ -99,10 +102,16 @@ Usar un **monolito modular sencillo**. No introducir microservicios, Kubernetes,
   - Impresión térmica desde el navegador, reimpresión marcada como COPIA y registro de fallos sin perder el pedido.
   - Botón "Enviar a cocina" habilitado en el POS; estados de línea sincronizados con KDS.
   - 95 pruebas automatizadas en verde.
+- **Fase 05 — Caja y pagos:**
+  - Turnos de caja con fondo inicial y arqueo por PYG/USD/BRL.
+  - Precuenta imprimible no fiscal y comprobante interno de pago.
+  - Pagos mixtos y parciales con método configurable, moneda recibida, tasa aplicada y vuelto.
+  - Idempotencia para evitar cobros duplicados por reintento.
+  - División por ocupante, producto o importe manual con saldo por comensal.
+  - 113 pruebas automatizadas en verde.
 
 ### En curso / siguientes fases
 
-- Fase 05: precuenta, caja, pagos mixtos y división de cuentas.
 - Fase 06: cancelaciones, devoluciones e inventario básico.
 - Fase 07: PWA instalable y offline limitado.
 - Fase 08: reportes y módulo fiscal SIFEN validado.

@@ -43,6 +43,14 @@ return [
             'item_added' => '주문 항목 추가',
             'item_removed' => '주문 항목 제거',
         ],
+        'cash' => [
+            'session_opened' => '금전 등록 열기',
+            'session_closed' => '금전 등록 마감',
+            'payment_confirmed' => '결제 확인',
+            'precheck_created' => '예비 계산서 생성',
+            'precheck_reprinted' => '예비 계산서 재인쇄',
+            'split_applied' => '계산 분할 적용',
+        ],
         'kitchen' => [
             'ticket_created' => '주방 주문서 전송',
             'ticket_status_changed' => '주문서 상태 변경',

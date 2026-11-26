@@ -43,6 +43,14 @@ return [
             'item_added' => 'Artículo agregado al pedido',
             'item_removed' => 'Artículo quitado del pedido',
         ],
+        'cash' => [
+            'session_opened' => 'Turno de caja abierto',
+            'session_closed' => 'Turno de caja cerrado',
+            'payment_confirmed' => 'Pago confirmado',
+            'precheck_created' => 'Precuenta generada',
+            'precheck_reprinted' => 'Precuenta reimpresa',
+            'split_applied' => 'División de cuenta aplicada',
+        ],
         'kitchen' => [
             'ticket_created' => 'Comanda enviada a cocina',
             'ticket_status_changed' => 'Estado de comanda actualizado',

@@ -16,6 +16,10 @@ Diseñar para una sola instalación/restaurante. No agregar `tenant_id` a tablas
 - `orders`, `order_items`, `order_item_modifiers`: pedido de la sesión y líneas con snapshots de producto, precio, moneda, adicionales, observación y hora.
 - `kitchen_stations`, `kitchen_tickets`, `kitchen_ticket_items`: estaciones, comandas incrementales y líneas enviadas con snapshot de adicionales.
 - `products.kitchen_station_id`: estación de preparación de cada producto (nullable; usa la estación por defecto si falta).
+- `cash_sessions`, `cash_session_currencies`: turnos con fondo inicial, contado y diferencia por moneda.
+- `payments`: pagos con método, moneda recibida, tasa, importe base, referencia, vuelto, comensal y clave de idempotencia.
+- `prechecks`: precuentas con numeración, reimpresiones y auditoría.
+- `order_splits`, `orders.split_mode`, `order_items.assigned_to`: división de cuenta y asignación de artículos a comensales.
 - `password_reset_tokens`, `sessions`, `cache`, `jobs` y `failed_jobs`: infraestructura estándar de Laravel.
 
 No existen tablas `tenants`, `tenant_*`, `memberships` ni `platform_users`.

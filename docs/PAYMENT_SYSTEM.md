@@ -23,3 +23,14 @@ Apertura, movimientos, pagos, devoluciones y cierre por turno. Arqueo y diferenc
 
 ## Integridad
 No duplicar pagos por doble clic/reintento. Los pagos se guardan en transacción. La precuenta es documento comercial no fiscal.
+
+## Implementado en Fase 05
+
+- Los cobros se registran solo dentro de un turno de caja abierto.
+- Cada pago conserva moneda recibida, tasa aplicada, importe convertido a la moneda del pedido, referencia, cajero y fecha.
+- Se admiten efectivo, tarjeta, PIX, transferencia y otros desde los métodos configurados; la transferencia requiere referencia.
+- El vuelto se calcula en la moneda recibida; el importe base usa DECIMAL y redondeo `HalfUp`.
+- Una clave de idempotencia única evita duplicar pagos por doble clic o reintento.
+- El pedido se bloquea durante el cobro: un pago que supera el saldo se rechaza.
+- La división puede ser por ocupante, por producto o por importe manual; los sobrantes se reparten con decimales.
+- Los reembolsos y devoluciones se implementan en la Fase 06.

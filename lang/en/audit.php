@@ -43,6 +43,14 @@ return [
             'item_added' => 'Item added to order',
             'item_removed' => 'Item removed from order',
         ],
+        'cash' => [
+            'session_opened' => 'Cash session opened',
+            'session_closed' => 'Cash session closed',
+            'payment_confirmed' => 'Payment confirmed',
+            'precheck_created' => 'Pre-check created',
+            'precheck_reprinted' => 'Pre-check reprinted',
+            'split_applied' => 'Bill split applied',
+        ],
         'kitchen' => [
             'ticket_created' => 'Kitchen ticket sent',
             'ticket_status_changed' => 'Kitchen ticket status updated',
