@@ -139,7 +139,7 @@ class CatalogManagementTest extends TestCase
             ->assertOk()
             ->assertSee('비빔밥')
             ->assertSee('메인')
-            ->assertSee('Gs. 45,000');
+            ->assertSee('Gs. 45.000');
     }
 
     public function test_waiter_cannot_manage_catalog_but_can_view_preview(): void

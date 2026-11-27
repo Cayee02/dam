@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\ReportService;
+use App\Support\Money;
 use function Livewire\Volt\{computed, layout, state};
 
 layout('layouts.admin');
@@ -49,7 +50,7 @@ $clearFilters = function (): void {
                 <span class="lr-stat__icon"><i class="bi bi-cash-stack"></i></span>
                 <div>
                     <p class="lr-stat__label">{{ __('reports.daily.gross') }}</p>
-                    <p class="lr-stat__value">{{ $this->data['gross'] }}</p>
+                    <p class="lr-stat__value">{{ Money::format($this->data['gross']) }}</p>
                 </div>
             </div>
         </div>
@@ -58,7 +59,7 @@ $clearFilters = function (): void {
                 <span class="lr-stat__icon is-secondary"><i class="bi bi-arrow-repeat"></i></span>
                 <div>
                     <p class="lr-stat__label">{{ __('reports.daily.refunds') }}</p>
-                    <p class="lr-stat__value">{{ $this->data['refunded'] }}</p>
+                    <p class="lr-stat__value">{{ Money::format($this->data['refunded']) }}</p>
                 </div>
             </div>
         </div>
@@ -67,7 +68,7 @@ $clearFilters = function (): void {
                 <span class="lr-stat__icon is-accent"><i class="bi bi-check2-circle"></i></span>
                 <div>
                     <p class="lr-stat__label">{{ __('reports.daily.net') }}</p>
-                    <p class="lr-stat__value">{{ $this->data['net'] }}</p>
+                    <p class="lr-stat__value">{{ Money::format($this->data['net']) }}</p>
                 </div>
             </div>
         </div>
@@ -105,7 +106,7 @@ $clearFilters = function (): void {
                                         <tr>
                                             <td class="fw-semibold">{{ $row['label'] }}</td>
                                             <td>{{ $row['count'] }}</td>
-                                            <td>{{ $row['total'] }}</td>
+                                            <td>{{ Money::format($row['total']) }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>

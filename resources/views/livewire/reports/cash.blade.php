@@ -2,6 +2,7 @@
 
 use App\Models\CashSession;
 use App\Services\ReportService;
+use App\Support\Money;
 use function Livewire\Volt\{computed, layout, state};
 
 layout('layouts.admin');
@@ -57,7 +58,7 @@ $sessions = computed(fn () => CashSession::query()->latest('opened_at')->get());
                     <span class="lr-stat__icon"><i class="bi bi-cash-stack"></i></span>
                     <div>
                         <p class="lr-stat__label">{{ __('reports.daily.gross') }}</p>
-                        <p class="lr-stat__value">{{ $summary['gross'] }}</p>
+                        <p class="lr-stat__value">{{ Money::format($summary['gross']) }}</p>
                     </div>
                 </div>
             </div>
@@ -66,7 +67,7 @@ $sessions = computed(fn () => CashSession::query()->latest('opened_at')->get());
                     <span class="lr-stat__icon is-secondary"><i class="bi bi-arrow-repeat"></i></span>
                     <div>
                         <p class="lr-stat__label">{{ __('reports.daily.refunds') }}</p>
-                        <p class="lr-stat__value">{{ $summary['refunded'] }}</p>
+                        <p class="lr-stat__value">{{ Money::format($summary['refunded']) }}</p>
                     </div>
                 </div>
             </div>
@@ -75,7 +76,7 @@ $sessions = computed(fn () => CashSession::query()->latest('opened_at')->get());
                     <span class="lr-stat__icon is-accent"><i class="bi bi-check2-circle"></i></span>
                     <div>
                         <p class="lr-stat__label">{{ __('reports.cash.net') }}</p>
-                        <p class="lr-stat__value">{{ $summary['net'] }}</p>
+                        <p class="lr-stat__value">{{ Money::format($summary['net']) }}</p>
                     </div>
                 </div>
             </div>

@@ -78,6 +78,9 @@ return [
         'balance_zero' => '계산이 완료되었습니다.',
         'no_items' => '결제할 항목이 없습니다.',
         'method_selected' => '선택한 수단',
+        'cash_hint' => '각 통화로 받은 현금을 입력하세요. 잔액에 Gs., USD, BRL 순서로 적용됩니다.',
+        'cash_equivalent' => '동일 잔액',
+        'cash_received' => '받은 현금 :currency',
     ],
     'split' => [
         'title' => '계산 분할',

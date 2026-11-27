@@ -78,6 +78,9 @@ return [
         'balance_zero' => 'The bill is fully paid.',
         'no_items' => 'This table has no items to charge.',
         'method_selected' => 'Selected method',
+        'cash_hint' => 'Enter the cash received in each currency. It is applied to the balance in PYG, USD and BRL order.',
+        'cash_equivalent' => 'Equivalent balance',
+        'cash_received' => 'Cash received :currency',
     ],
     'split' => [
         'title' => 'Split the bill',

@@ -2,7 +2,7 @@
 
 @section('content')
 @php
-    $grouped = collect($docs)->groupBy('group');
+    $grouped = collect($docs)->groupBy('group', true);
 @endphp
 
 <div class="lr-docs" data-lr-docs>

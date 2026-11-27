@@ -1,5 +1,61 @@
 # Changelog
 
+## 2.9.10 — 2026-11-27
+- Reemplazado el preloader oscuro animado por una pantalla clara y minimalista: logo, nombre del restaurante y una barra de progreso fina.
+- Duración reducida de 1100 ms a 700 ms, con transición de salida más rápida.
+- Actualizada la prueba del layout que verificaba el texto anterior del preloader.
+
+## 2.9.9 — 2026-11-27
+- Botón **Cobrar** del POS abre un modal de cobro rápido sin salir de la mesa (solo roles con permiso `charge`: administrador, gerente y cajero).
+- El modal reutiliza `PaymentService`, admite efectivo en Gs./US$/R$ y avisa al POS al registrar el pago para refrescar el ticket y el saldo.
+- Tras registrar un pago aparece **Imprimir comprobante**, que abre el comprobante de pago en una pestaña nueva.
+- La factura fiscal y la impresión automática quedan documentadas como configuración futura; no se activa SIFEN sin homologación.
+- Nuevas pruebas de apertura, permisos y cobro desde el modal.
+
+## 2.9.8 — 2026-11-27
+- Rediseñado el bloque **Saldo equivalente** del checkout: tres tarjetas con código de moneda, nombre y valor, destacando la moneda base del pedido.
+- Los campos de efectivo ahora muestran solo el nombre de la moneda (`Guaraní paraguayo (Gs.)`, `Dólar estadounidense ($)`, `Real brasileño (R$)`), sin el prefijo “Efectivo recibido”.
+
+## 2.9.7 — 2026-11-27
+- Rediseñada `/settings/exchange-rates`: dos tarjetas principales para cargar **Dólar → Guaraní** y **Real → Guaraní**, con vista previa en vivo (100 unidades y tasa inversa) y la cotización vigente.
+- El formulario general y el probador de conversión quedan en un panel **Otras monedas y conversiones**, cerrado por defecto.
+- Las cotizaciones rápidas guardan la tasa con su fecha, usuario y auditoría, y evitan duplicados por moneda y fecha.
+- Actualizado el manual de monedas y añadida prueba de las dos tarjetas.
+
+## 2.9.6 — 2026-11-27
+- El cobro en efectivo muestra tres campos simultáneos (Gs., US$ y R$) sin necesidad de seleccionar la moneda primero.
+- `PaymentService::confirmCashBundle()` registra las tres monedas en una transacción, guarda cada tasa, aplica el saldo en orden PYG → USD → BRL y calcula el vuelto por moneda.
+- El saldo pendiente y su equivalente en las tres monedas se muestran en el checkout.
+- El importe a pagar ya no aparece como `958000.0000`: se muestra formateado (`Gs. 958.000`) y los importes de entrada se limpian de ceros sobrantes.
+- El saldo se refresca en la misma petición tras registrar un pago.
+- Nueva prueba de cobro multi-moneda.
+
+## 2.9.5 — 2026-11-27
+- Corregido el ticket que no reflejaba el artículo recién agregado hasta recargar o agregar otro: se invalidan las propiedades computadas `session` y `order` tras cada cambio.
+- Aplica también a cancelaciones, envío a cocina, traslado, unión y pedido/cancelación de cuenta.
+- Añadida prueba de regresión que comprueba que el artículo aparece en la misma petición.
+
+## 2.9.4 — 2026-11-27
+- Corregido el listener global de notificaciones: ahora se enlaza aunque Livewire ya esté inicializado y después de navegaciones `wire:navigate`.
+- Confirmación inmediata al agregar un producto desde el POS, con deduplicación para no mostrar dos avisos del mismo artículo.
+- Optimizado el alta de productos: menos consultas al catálogo, reutilización del producto ya cargado y cálculo de precios sin consultas innecesarias de adicionales.
+- Sondeo del ticket reducido de 15 a 30 segundos y limitado a pestañas visibles.
+- Líneas del ticket y cuerpo del panel compactados para caber más artículos en tablet.
+- Prueba de regresión que verifica el aviso al agregar un producto.
+
+## 2.9.3 — 2026-11-27
+- Reemplazada globalmente la paginación por defecto de Livewire (Tailwind) por una vista propia con iconos Bootstrap, sin SVG desproporcionados.
+- Texto de paginación traducido al español, inglés y coreano: “Mostrando 1–12 de 74 resultados”.
+- Botones de paginación de al menos 44 px y estilo coherente con el resto del panel.
+- Añadida prueba de regresión para listas paginadas.
+
+## 2.9.2 — 2026-11-27
+- Formato de cantidades global sin ceros decimales sobrantes (`1.0000` → `1`) en ticket, cocina, caja, inventario, reportes, impresión y CSV.
+- Formato monetario fijo en toda la app: miles con punto y decimales con coma (`Gs. 1.000`, `$ 1,00`, `R$ 1,00`), independientemente del idioma de la interfaz.
+- Importes de reportes que antes se mostraban crudos ahora usan el formato de moneda base.
+- Corregido el índice de `/docs`: conserva los slugs y ya no genera enlaces `/docs/0` que daban 404.
+- Pruebas ampliadas a 161 casos.
+
 ## 2.9.1 — 2026-11-27
 - Compactado el pie del ticket del POS: traslado, unión, borradores y avisos quedan dentro de un panel desplegable **Acciones**.
 - Añadida una barra resumen fija en tablet con mesa, ocupantes, cantidad, último artículo y total, siempre visible al cargar productos.

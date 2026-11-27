@@ -4,6 +4,7 @@ use App\Enums\KitchenTicketStatus;
 use App\Models\KitchenStation;
 use App\Models\KitchenTicket;
 use App\Services\KitchenService;
+use App\Support\Quantity;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Redirect;
 use function Livewire\Volt\{computed, layout, state};
@@ -145,7 +146,7 @@ $failPrint = function (int $id, KitchenService $service): void {
                             <ul class="lr-kds-items">
                                 @foreach ($ticket->items as $item)
                                     <li>
-                                        <strong>{{ $item->quantity }} × {{ $item->product_name }}</strong>
+                                        <strong>{{ Quantity::format($item->quantity) }} × {{ $item->product_name }}</strong>
                                         @if ($item->orderItem?->status->isCancelled())
                                             <span class="lr-badge lr-badge--inactive">{{ __('refunds.status.cancelled') }}</span>
                                         @endif

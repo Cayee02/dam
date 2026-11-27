@@ -38,6 +38,10 @@ return [
     'remove_confirm' => '¿Quitar :name del ticket? Solo se permite antes de enviar a cocina.',
     'added_at' => 'Agregado',
     'last_added' => 'Último agregado',
+    'quick_payment' => 'Cobro rápido',
+    'quick_payment_hint' => 'Registrá el pago sin salir de la mesa.',
+    'print_receipt' => 'Imprimir comprobante',
+    'payment_registered' => 'Pago registrado correctamente.',
     'quick_notes_list' => [
         'no_onion' => 'Sin cebolla',
         'no_spicy' => 'Sin picante',

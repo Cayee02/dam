@@ -7,8 +7,11 @@ use App\Services\CancellationService;
 use App\Services\KitchenService;
 use App\Services\PosOrderService;
 use App\Services\TableSessionService;
+use App\Support\Money;
+use App\Support\Quantity;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Redirect;
-use function Livewire\Volt\{computed, layout, state};
+use function Livewire\Volt\{computed, layout, on, state};
 
 layout('layouts.pos');
 
@@ -28,6 +31,19 @@ state([
     'mergeTarget' => '',
     'cancelItemId' => null,
     'cancelReason' => '',
+    'showPaymentModal' => false,
+    'lastPaymentId' => null,
+]);
+
+on([
+    'quick-payment-completed' => function (int $paymentId) {
+        $this->refreshTicket();
+        $this->lastPaymentId = $paymentId;
+        $this->showPaymentModal = false;
+    },
+    'quick-payment-closed' => function () {
+        $this->showPaymentModal = false;
+    },
 ]);
 
 $session = computed(function () {
@@ -38,6 +54,27 @@ $session = computed(function () {
 
 $order = computed(fn () => $this->session?->activeOrders->first());
 
+// Livewire cachea las propiedades computadas durante la petición: sin esto,
+// el ticket se vuelve a dibujar con los datos de antes del cambio.
+$refreshTicket = function (): void {
+    unset($this->session, $this->order);
+};
+
+$openPaymentModal = function (): void {
+    Gate::authorize('charge');
+
+    if (! $this->order) {
+        return;
+    }
+
+    $this->lastPaymentId = null;
+    $this->showPaymentModal = true;
+};
+
+$closePaymentFromBackdrop = function (): void {
+    $this->showPaymentModal = false;
+};
+
 $categories = computed(fn () => Category::query()
     ->with('translations')
     ->where('is_active', true)
@@ -47,7 +84,7 @@ $categories = computed(fn () => Category::query()
 
 $products = computed(function () {
     return Product::query()
-        ->with(['category', 'translations', 'modifierGroups.translations'])
+        ->with(['translations', 'modifierGroups'])
         ->where('is_available', true)
         ->when($this->category !== '', fn ($query) => $query->where('category_id', $this->category))
         ->when($this->search !== '', fn ($query) => $query->where('name', 'like', '%'.$this->search.'%'))
@@ -56,9 +93,22 @@ $products = computed(function () {
         ->get();
 });
 
-$product = computed(fn () => $this->selectedProductId
-    ? Product::query()->with(['translations', 'modifierGroups.modifiers.translations'])->find($this->selectedProductId)
-    : null);
+$product = computed(function () {
+    if (! $this->selectedProductId) {
+        return null;
+    }
+
+    // Los productos sin adicionales ya vienen en el catálogo: evita otra consulta.
+    $cached = $this->products->firstWhere('id', $this->selectedProductId);
+
+    if ($cached?->modifierGroups->isEmpty()) {
+        return $cached;
+    }
+
+    return Product::query()
+        ->with(['translations', 'modifierGroups.modifiers.translations'])
+        ->find($this->selectedProductId);
+});
 
 $switchPanel = function (string $panel): void {
     $this->activePanel = in_array($panel, ['ticket', 'catalog'], true) ? $panel : 'catalog';
@@ -144,6 +194,7 @@ $addItem = function (PosOrderService $service) {
             app()->getLocale(),
         );
 
+        $this->refreshTicket();
         $this->statusType = 'success';
         $this->status = __('pos.add').': '.$this->product->translate('name', app()->getLocale());
         if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
@@ -164,6 +215,7 @@ $removeItem = function (int $id, CancellationService $service): void {
 
     try {
         $service->cancel($item, $this->cancelReason, auth()->user());
+        $this->refreshTicket();
         $this->statusType = 'success';
         $this->status = __('refunds.cancelled');
         if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
@@ -229,6 +281,7 @@ $sendToKitchen = function (KitchenService $service): void {
 
     try {
         $count = $service->send($this->order, auth()->user());
+        $this->refreshTicket();
         $this->statusType = 'success';
         $this->status = __('kitchen.sent_message', ['count' => $count]);
         if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
@@ -242,6 +295,7 @@ $sendToKitchen = function (KitchenService $service): void {
 $requestBill = function (TableSessionService $service): void {
     try {
         $service->requestBill($this->session, auth()->user());
+        $this->refreshTicket();
         $this->statusType = 'success';
         $this->status = __('dining.actions.request_bill');
         if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
@@ -255,6 +309,7 @@ $requestBill = function (TableSessionService $service): void {
 $cancelBill = function (TableSessionService $service): void {
     try {
         $service->cancelBillRequest($this->session, auth()->user());
+        $this->refreshTicket();
         $this->statusType = 'success';
         $this->status = __('dining.actions.cancel_bill');
         if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
@@ -288,6 +343,7 @@ $transferTable = function (TableSessionService $service): void {
 
     try {
         $service->transfer($this->session, \App\Models\DiningTable::query()->findOrFail($this->transferTarget), auth()->user());
+        $this->refreshTicket();
         $this->statusType = 'success';
         $this->status = __('dining.actions.transfer');
         if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
@@ -309,6 +365,7 @@ $mergeTable = function (TableSessionService $service): void {
 
     try {
         $service->merge($this->session, TableSession::query()->findOrFail($this->mergeTarget), auth()->user());
+        $this->refreshTicket();
         $this->statusType = 'success';
         $this->status = __('dining.actions.merge');
         if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
@@ -383,7 +440,7 @@ $mergeTable = function (TableSessionService $service): void {
                 <span class="lr-badge lr-badge--waiter">{{ $activeSession->opener?->name }}</span>
             </div>
 
-            <div class="lr-pos-panel__body" wire:poll.15s>
+            <div class="lr-pos-panel__body" wire:poll.visible.30s>
                 @if (! $activeOrder || $activeOrder->items->isEmpty())
                     <div class="lr-empty">
                         <span class="lr-empty__icon"><i class="bi bi-receipt"></i></span>
@@ -394,13 +451,13 @@ $mergeTable = function (TableSessionService $service): void {
                     @foreach ($activeOrder->activeItems()->sortBy('added_at') as $item)
                         <div class="lr-ticket-line" wire:key="ticket-item-{{ $item->id }}">
                             <div class="lr-ticket-line__top">
-                                <div class="lr-ticket-line__name">{{ $item->quantity }} × {{ $item->product_name }}</div>
+                                <div class="lr-ticket-line__name">{{ Quantity::format($item->quantity) }} × {{ $item->product_name }}</div>
                                 <div class="lr-ticket-line__total">{{ $item->formattedTotal(app()->getLocale()) }}</div>
                             </div>
                             <div class="lr-ticket-line__meta">
                                 <span><i class="bi bi-clock"></i> {{ $item->added_at->translatedFormat('H:i') }}</span>
                                 <span class="lr-badge {{ $item->status->badgeClass() }}">{{ $item->status->label() }}</span>
-                                <span>{{ $item->unit_price }} {{ $item->currency->value }}</span>
+                                <span>{{ Money::format($item->unit_price, $item->currency) }}</span>
                             </div>
                             @if ($item->modifiers->isNotEmpty())
                                 <div class="lr-ticket-line__meta mt-2">
@@ -458,9 +515,15 @@ $mergeTable = function (TableSessionService $service): void {
 
                 @can('charge')
                     @if ($activeOrder)
-                        <a href="{{ route('cash.checkout', $activeOrder) }}" class="btn btn-soft w-100">
+                        <button type="button" class="btn btn-soft w-100" wire:click="openPaymentModal">
                             <i class="bi bi-cash-coin"></i> {{ __('cash.orders.checkout') }}
-                        </a>
+                        </button>
+                        @if ($lastPaymentId)
+                            <a href="{{ route('cash.payment.receipt', $lastPaymentId) }}" target="_blank"
+                                class="btn btn-soft w-100">
+                                <i class="bi bi-printer"></i> {{ __('pos.print_receipt') }}
+                            </a>
+                        @endif
                     @endif
                 @endcan
 
@@ -562,7 +625,10 @@ $mergeTable = function (TableSessionService $service): void {
                     <div class="lr-pos-product-grid">
                         @foreach ($this->products as $catalogProduct)
                             <button type="button" class="lr-pos-product-card" wire:click="chooseProduct({{ $catalogProduct->id }})"
-                                wire:key="pos-product-{{ $catalogProduct->id }}">
+                                wire:key="pos-product-{{ $catalogProduct->id }}" wire:loading.attr="disabled"
+                                @if ($catalogProduct->modifierGroups->isEmpty())
+                                    data-quick-add="{{ __('pos.add').': '.$catalogProduct->translate('name', app()->getLocale()) }}"
+                                @endif>
                                 <span class="lr-pos-product-card__image">
                                     @if ($catalogProduct->imageUrl())
                                         <img src="{{ $catalogProduct->imageUrl() }}" alt="{{ $catalogProduct->translate('name', app()->getLocale()) }}" loading="lazy">
@@ -628,7 +694,7 @@ $mergeTable = function (TableSessionService $service): void {
                             <div class="lr-pos-stepper">
                                 <button type="button" class="btn btn-soft"
                                     wire:click="$set('quantity', '{{ max(1, (int) $quantity - 1) }}')">−</button>
-                                <span class="lr-pos-stepper__value">{{ $quantity }}</span>
+                                <span class="lr-pos-stepper__value">{{ Quantity::format($quantity) }}</span>
                                 <button type="button" class="btn btn-soft"
                                     wire:click="$set('quantity', '{{ (int) $quantity + 1 }}')">+</button>
                             </div>
@@ -654,5 +720,14 @@ $mergeTable = function (TableSessionService $service): void {
             @endif
         </section>
     </div>
+
+    @if ($showPaymentModal && $activeOrder)
+        <div class="lr-modal-backdrop" wire:click="closePaymentFromBackdrop">
+            <div class="lr-modal lr-modal--payment" role="dialog" aria-modal="true"
+                aria-label="{{ __('pos.quick_payment') }}" wire:click.stop>
+                @livewire('pos.quick-payment', ['orderId' => $activeOrder->id])
+            </div>
+        </div>
+    @endif
 @endif
 </div>

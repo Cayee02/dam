@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\RestaurantProfile;
 use App\Services\AuditLogger;
 use App\Services\TranslationFormService;
+use App\Support\Quantity;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\DB;
@@ -85,7 +86,7 @@ $edit = function (int $id, TranslationFormService $form): void {
     $this->price = rtrim(rtrim($product->price, '0'), '.');
     $this->currency = $product->currency->value;
     $this->cost = $product->cost ? rtrim(rtrim($product->cost, '0'), '.') : '';
-    $this->stock_quantity = $product->stock_quantity ? rtrim(rtrim($product->stock_quantity, '0'), '.') : '';
+    $this->stock_quantity = $product->stock_quantity ? Quantity::format($product->stock_quantity) : '';
     $this->unit = $product->unit ?? '';
     $this->track_inventory = $product->track_inventory;
     $this->is_available = $product->is_available;

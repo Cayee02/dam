@@ -4,6 +4,7 @@ use App\Enums\StockDirection;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Services\InventoryService;
+use App\Support\Quantity;
 use function Livewire\Volt\{computed, layout, state, usesPagination};
 
 layout('layouts.admin');
@@ -89,7 +90,7 @@ $adjust = function (InventoryService $service): void {
                             <option value="">—</option>
                             @foreach ($this->products as $product)
                                 <option value="{{ $product->id }}">
-                                    {{ $product->name }} · {{ $product->stock_quantity }} {{ $product->unit }}
+                                    {{ $product->name }} · {{ Quantity::format($product->stock_quantity) }} {{ $product->unit }}
                                 </option>
                             @endforeach
                         </select>
@@ -155,7 +156,7 @@ $adjust = function (InventoryService $service): void {
                                             {{ $movement->direction->label() }}
                                         </span>
                                     </td>
-                                    <td>{{ $movement->quantity }}</td>
+                                    <td>{{ Quantity::format($movement->quantity) }}</td>
                                     <td>{{ $movement->stock_after }}</td>
                                     <td class="lr-text-small">{{ $movement->reason }}</td>
                                     <td class="lr-text-small">{{ $movement->created_at->translatedFormat('d/m H:i') }}</td>

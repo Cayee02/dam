@@ -125,4 +125,133 @@ class PaymentService
             return ['payment' => $payment->load('method'), 'duplicate' => false];
         });
     }
+
+    /**
+     * Registra efectivo recibido en varias monedas en una sola transacción.
+     * El saldo se aplica en orden PYG, USD, BRL y el vuelto se calcula en la
+     * moneda de cada entrega. Cada moneda guarda su propia tasa.
+     *
+     * @param  array<string, string|int|null>  $amountsByCurrency
+     * @return array{payments: array<int, Payment>}
+     */
+    public function confirmCashBundle(
+        Order $order,
+        array $amountsByCurrency,
+        User $user,
+        CashSession $session,
+        string $idempotencyKey,
+    ): array {
+        $method = PaymentMethod::query()
+            ->where('type', PaymentMethodType::Cash)
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->first();
+
+        if (! $method) {
+            throw new RuntimeException(__('cash.errors.method_inactive'));
+        }
+
+        $currencyService = app(CurrencyService::class);
+        $entries = [];
+        $totalBase = BigDecimal::zero();
+
+        foreach (Currency::cases() as $currency) {
+            $raw = $amountsByCurrency[$currency->value] ?? null;
+
+            if ($raw === null || trim((string) $raw) === '') {
+                continue;
+            }
+
+            $amount = BigDecimal::of((string) $raw)->toScale(4, RoundingMode::HalfUp);
+
+            if ($amount->compareTo(BigDecimal::zero()) <= 0) {
+                continue;
+            }
+
+            $rate = BigDecimal::of($currencyService->rate($currency, $order->currency));
+            $receivedBase = $amount->multipliedBy($rate)->toScale(4, RoundingMode::HalfUp);
+            $entries[] = [
+                'currency' => $currency,
+                'amount' => $amount,
+                'rate' => $rate,
+                'received_base' => $receivedBase,
+            ];
+            $totalBase = $totalBase->plus($receivedBase);
+        }
+
+        if ($entries === []) {
+            throw new RuntimeException(__('cash.errors.invalid_amount'));
+        }
+
+        return DB::transaction(function () use (
+            $order,
+            $method,
+            $session,
+            $user,
+            $entries,
+            $totalBase,
+            $idempotencyKey,
+        ): array {
+            $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $balance = BigDecimal::of($locked->balance());
+
+            if ($totalBase->compareTo($balance) > 0) {
+                throw new RuntimeException(__('cash.errors.payment_exceeds_balance'));
+            }
+
+            $remaining = $balance;
+            $payments = [];
+
+            foreach ($entries as $entry) {
+                $key = $idempotencyKey.'-'.strtolower($entry['currency']->value);
+
+                if (Payment::query()->where('idempotency_key', $key)->exists()) {
+                    continue;
+                }
+
+                $receivedBase = $entry['received_base'];
+                $appliedBase = $receivedBase->compareTo($remaining) > 0 ? $remaining : $receivedBase;
+                $appliedBase = $appliedBase->toScale(4, RoundingMode::HalfUp);
+                $appliedAmount = $appliedBase->dividedBy($entry['rate'], 12, RoundingMode::HalfUp)
+                    ->toScale(4, RoundingMode::HalfUp);
+                $change = $entry['amount']->minus($appliedAmount)->toScale(4, RoundingMode::HalfUp);
+
+                if ($change->isNegative()) {
+                    $change = BigDecimal::zero();
+                }
+
+                $payment = Payment::query()->create([
+                    'order_id' => $locked->id,
+                    'payment_method_id' => $method->id,
+                    'cash_session_id' => $session->id,
+                    'amount' => $appliedAmount->__toString(),
+                    'currency' => $entry['currency'],
+                    'exchange_rate' => $entry['rate']->toScale(8, RoundingMode::HalfUp)->__toString(),
+                    'amount_base' => $appliedBase->__toString(),
+                    'received_amount' => $entry['amount']->__toString(),
+                    'change_amount' => $change->__toString(),
+                    'status' => PaymentStatus::Confirmed,
+                    'idempotency_key' => $key,
+                    'created_by' => $user->id,
+                    'confirmed_at' => now(),
+                ]);
+
+                app(AuditLogger::class)->log(
+                    AuditEvent::PaymentConfirmed,
+                    $payment,
+                    actor: $user,
+                    description: 'Cash payment confirmed in '.$entry['currency']->value,
+                );
+
+                $payments[] = $payment;
+                $remaining = $remaining->minus($appliedBase)->toScale(4, RoundingMode::HalfUp);
+            }
+
+            if ($remaining->compareTo(BigDecimal::zero()) === 0) {
+                $locked->update(['status' => OrderStatus::Paid]);
+            }
+
+            return ['payments' => $payments];
+        });
+    }
 }

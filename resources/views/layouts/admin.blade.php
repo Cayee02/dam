@@ -207,7 +207,7 @@
                 @endcan
             </nav>
 
-            <div class="lr-sidebar__footer">
+            <!-- <div class="lr-sidebar__footer">
                 <p class="fw-semibold text-white">{{ auth()->user()->name }}</p>
                 <p>
                     <span class="lr-badge {{ auth()->user()->role->badgeClass() }}">
@@ -215,7 +215,7 @@
                     </span>
                 </p>
                 <p class="mt-2">{{ __('common.version') }} {{ config('app.version') }}</p>
-            </div>
+            </div> -->
         </aside>
 
         <div class="lr-backdrop" data-lr-backdrop></div>

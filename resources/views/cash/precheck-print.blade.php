@@ -57,7 +57,7 @@
     @foreach ($precheck->order->items as $item)
         @if (! $item->status->isCancelled())
             <div class="line">
-                <strong>{{ $item->quantity }} × {{ $item->product_name }}</strong>
+                <strong>{{ \App\Support\Quantity::format($item->quantity) }} × {{ $item->product_name }}</strong>
                 @foreach ($item->modifiers as $modifier)
                     <div class="note">+ {{ $modifier->modifier_name }}</div>
                 @endforeach

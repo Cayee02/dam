@@ -8,8 +8,10 @@ use App\Models\Order;
 use App\Models\PaymentMethod;
 use App\Models\Precheck;
 use App\Services\CashSessionService;
+use App\Services\CurrencyService;
 use App\Services\PaymentService;
 use App\Services\PrecheckService;
+use App\Support\Quantity;
 use App\Services\RefundService;
 use App\Services\SplitService;
 use Brick\Math\BigDecimal;
@@ -24,6 +26,7 @@ state([
     'methodId' => null,
     'amount' => '',
     'currency' => 'PYG',
+    'cashAmounts' => ['PYG' => '', 'USD' => '', 'BRL' => ''],
     'reference' => '',
     'receivedAmount' => '',
     'guestNumber' => '',
@@ -46,24 +49,104 @@ $order = computed(fn () => Order::query()
 
 $methods = computed(fn () => PaymentMethod::query()->active()->orderBy('sort_order')->get());
 
+$equivalents = computed(function (): array {
+    $order = $this->order;
+
+    if (! $order) {
+        return [];
+    }
+
+    $service = app(CurrencyService::class);
+    $rows = [];
+
+    foreach (Currency::cases() as $currency) {
+        try {
+            $value = $currency->format(
+                $service->convert($order->balance(), $order->currency, $currency),
+                app()->getLocale(),
+            );
+        } catch (\RuntimeException $exception) {
+            $value = '—';
+        }
+
+        $rows[] = [
+            'code' => $currency->value,
+            'label' => $currency->label(),
+            'symbol' => $currency->symbol(),
+            'value' => $value,
+            'is_base' => $currency === $order->currency,
+        ];
+    }
+
+    return $rows;
+});
+
 $selectedMethod = computed(fn () => $this->methodId
     ? PaymentMethod::query()->find($this->methodId)
     : null);
+
+$refreshOrder = function (): void {
+    unset($this->order);
+};
 
 $selectMethod = function (int $id): void {
     $method = PaymentMethod::query()->findOrFail($id);
 
     $this->methodId = $method->id;
-    $this->amount = $this->order?->balance() ?? '';
+    $this->amount = $this->order ? Quantity::format($this->order->balance()) : '';
     $this->currency = $this->order?->currency->value ?? 'PYG';
+    $this->cashAmounts = ['PYG' => '', 'USD' => '', 'BRL' => ''];
     $this->reference = '';
     $this->receivedAmount = '';
     $this->status = '';
         if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
+$addCashPayment = function (PaymentService $service, CashSessionService $cash): void {
+    if (! $this->order) {
+        return;
+    }
+
+    $this->validate([
+        'cashAmounts.PYG' => ['nullable', 'numeric', 'min:0'],
+        'cashAmounts.USD' => ['nullable', 'numeric', 'min:0'],
+        'cashAmounts.BRL' => ['nullable', 'numeric', 'min:0'],
+        'guestNumber' => ['nullable', 'integer', 'min:1'],
+    ]);
+
+    try {
+        $result = $service->confirmCashBundle(
+            $this->order,
+            $this->cashAmounts,
+            auth()->user(),
+            $cash->requireOpen(),
+            $this->idempotencyKey,
+        );
+
+        $this->refreshOrder();
+        $this->statusType = 'success';
+        $this->status = __('cash.checkout.payment_added');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
+
+        $this->cashAmounts = ['PYG' => '', 'USD' => '', 'BRL' => ''];
+        $this->idempotencyKey = (string) Str::uuid();
+    } catch (\RuntimeException $exception) {
+        $this->statusType = 'danger';
+        $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
+    }
+};
+
 $addPayment = function (PaymentService $service, CashSessionService $cash): void {
     if (! $this->order) {
+        return;
+    }
+
+    $hasCashAmounts = collect($this->cashAmounts)->contains(fn ($value) => $value !== '' && $value !== null);
+
+    if ($this->selectedMethod?->type === PaymentMethodType::Cash && $hasCashAmounts) {
+        $this->addCashPayment($service, $cash);
+
         return;
     }
 
@@ -94,6 +177,7 @@ $addPayment = function (PaymentService $service, CashSessionService $cash): void
             : __('cash.checkout.payment_added');
         if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 
+        $this->refreshOrder();
         $this->lastPaymentId = $result['payment']->id;
         $this->amount = '';
         $this->reference = '';
@@ -310,6 +394,23 @@ $refundItem = function (RefundService $service): void {
         </div>
     </section>
 
+    <div class="lr-cash-equivalents">
+        <p class="lr-cash-equivalents__title">
+            <i class="bi bi-currency-exchange"></i> {{ __('cash.checkout.cash_equivalent') }}
+        </p>
+        <div class="lr-cash-equivalents__grid">
+            @foreach ($this->equivalents as $equivalent)
+                <div class="lr-cash-equivalent {{ $equivalent['is_base'] ? 'is-base' : '' }}">
+                    <span class="lr-cash-equivalent__code">{{ $equivalent['code'] }}</span>
+                    <div>
+                        <small>{{ $equivalent['label'] }} ({{ $equivalent['symbol'] }})</small>
+                        <strong>{{ $equivalent['value'] }}</strong>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+
     @if (BigDecimal::of($activeOrder->balance())->compareTo(BigDecimal::zero()) === 0)
         <div class="lr-alert mb-4" role="status">
             <i class="bi bi-check-circle-fill mt-1"></i>
@@ -349,30 +450,47 @@ $refundItem = function (RefundService $service): void {
                         <hr class="my-4">
                         <form wire:submit="addPayment">
                             <div class="lr-form-grid">
-                                <div>
-                                    <label class="form-label" for="pay-amount">{{ __('cash.checkout.amount') }}</label>
-                                    <input id="pay-amount" type="text" inputmode="decimal" wire:model="amount"
-                                        class="form-control @error('amount') is-invalid @enderror">
-                                    @error('amount') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                                </div>
-                                <div>
-                                    <label class="form-label" for="pay-currency">{{ __('cash.checkout.currency') }}</label>
-                                    <select id="pay-currency" wire:model="currency" class="form-select">
-                                        @foreach (Currency::options() as $value => $label)
-                                            <option value="{{ $value }}">{{ $label }}</option>
+                                @if ($this->selectedMethod->type === PaymentMethodType::Cash)
+                                    <div class="lr-cash-due">
+                                        <span>{{ __('cash.checkout.amount') }}</span>
+                                        <strong>{{ $activeOrder->formattedBalance(app()->getLocale()) }}</strong>
+                                    </div>
+                                    <div class="lr-cash-grid">
+                                        @foreach (Currency::cases() as $cashCurrency)
+                                            <div>
+                                                <label class="form-label" for="cash-{{ $cashCurrency->value }}">
+                                                    {{ $cashCurrency->label() }} ({{ $cashCurrency->symbol() }})
+                                                </label>
+                                                <input id="cash-{{ $cashCurrency->value }}" type="text" inputmode="decimal"
+                                                    wire:model="cashAmounts.{{ $cashCurrency->value }}" class="form-control"
+                                                    @error('cashAmounts.'.$cashCurrency->value) is-invalid @enderror placeholder="0">
+                                                @error('cashAmounts.'.$cashCurrency->value)
+                                                    <div class="invalid-feedback">{{ $message }}</div>
+                                                @enderror
+                                            </div>
                                         @endforeach
-                                    </select>
-                                </div>
+                                    </div>
+                                    <p class="lr-text-small lr-text-muted mb-0">{{ __('cash.checkout.cash_hint') }}</p>
+                                @else
+                                    <div>
+                                        <label class="form-label" for="pay-amount">{{ __('cash.checkout.amount') }}</label>
+                                        <input id="pay-amount" type="text" inputmode="decimal" wire:model="amount"
+                                            class="form-control @error('amount') is-invalid @enderror">
+                                        @error('amount') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                    </div>
+                                    <div>
+                                        <label class="form-label" for="pay-currency">{{ __('cash.checkout.currency') }}</label>
+                                        <select id="pay-currency" wire:model="currency" class="form-select">
+                                            @foreach (Currency::options() as $value => $label)
+                                                <option value="{{ $value }}">{{ $label }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                @endif
                                 @if ($this->selectedMethod->requires_reference)
                                     <div>
                                         <label class="form-label" for="pay-reference">{{ __('cash.checkout.reference') }}</label>
                                         <input id="pay-reference" type="text" wire:model="reference" class="form-control" maxlength="120">
-                                    </div>
-                                @endif
-                                @if ($this->selectedMethod->type === PaymentMethodType::Cash)
-                                    <div>
-                                        <label class="form-label" for="pay-received">{{ __('cash.checkout.received') }}</label>
-                                        <input id="pay-received" type="text" inputmode="decimal" wire:model="receivedAmount" class="form-control">
                                     </div>
                                 @endif
                                 @if ($activeOrder->split_mode !== SplitMode::None)
@@ -432,7 +550,7 @@ $refundItem = function (RefundService $service): void {
                                     <tbody>
                                         @foreach ($activeOrder->items as $item)
                                             <tr>
-                                                <td>{{ $item->quantity }} × {{ $item->product_name }}</td>
+                                                <td>{{ Quantity::format($item->quantity) }} × {{ $item->product_name }}</td>
                                                 <td>
                                                     <select class="form-select form-select-sm" wire:model="assignments.{{ $item->id }}"
                                                         wire:change="setAssignment({{ $item->id }}, $event.target.value)">
@@ -577,7 +695,7 @@ $refundItem = function (RefundService $service): void {
                                 <tbody>
                                     @foreach ($returnable as $item)
                                         <tr wire:key="return-{{ $item->id }}">
-                                            <td>{{ $item->quantity }} × {{ $item->product_name }}</td>
+                                            <td>{{ Quantity::format($item->quantity) }} × {{ $item->product_name }}</td>
                                             <td>{{ $activeOrder->currency->format($item->lineTotal(), app()->getLocale()) }}</td>
                                             <td>
                                                 @can('refund')

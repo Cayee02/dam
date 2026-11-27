@@ -38,6 +38,10 @@ return [
     'remove_confirm' => ':name을(를) 주문서에서 제거할까요? 주방 전송 전에만 가능합니다.',
     'added_at' => '추가 시각',
     'last_added' => '마지막 추가',
+    'quick_payment' => '빠른 결제',
+    'quick_payment_hint' => '테이블을 나가지 않고 결제를 등록하세요.',
+    'print_receipt' => '영수증 인쇄',
+    'payment_registered' => '결제가 등록되었습니다.',
     'quick_notes_list' => [
         'no_onion' => '양파 빼기',
         'no_spicy' => '맵지 않게',

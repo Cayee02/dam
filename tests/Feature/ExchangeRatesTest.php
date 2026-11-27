@@ -53,6 +53,34 @@ class ExchangeRatesTest extends TestCase
             ->assertHasErrors('effective_at');
     }
 
+    public function test_quick_cards_save_dollar_and_real_rates(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        Livewire::test('settings.exchange-rates')
+            ->assertSee('lr-rate-quick', false)
+            ->assertSee('quick_usd', false)
+            ->assertSee('quick_brl', false)
+            ->set('quick_usd', '7300')
+            ->assertSee('Gs. 730.000')
+            ->assertSee('1 PYG = 0.000137')
+            ->call('saveQuick', Currency::USD->value)
+            ->assertSet('status', __('exchange_rates.quick_saved'))
+            ->set('quick_brl', '1300')
+            ->call('saveQuick', Currency::BRL->value);
+
+        $this->assertDatabaseHas('exchange_rates', [
+            'from_currency' => 'USD',
+            'to_currency' => 'PYG',
+            'rate' => '7300',
+        ]);
+        $this->assertDatabaseHas('exchange_rates', [
+            'from_currency' => 'BRL',
+            'to_currency' => 'PYG',
+            'rate' => '1300',
+        ]);
+    }
+
     public function test_converter_calculates_without_saving(): void
     {
         $this->actingAs(User::factory()->admin()->create());

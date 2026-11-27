@@ -40,10 +40,12 @@ enum Currency: string
 
     /**
      * Formatea un importe decimal sin usar float.
+     *
+     * El separador es fijo para toda la instalación (convención local): puntos
+     * para miles y coma para decimales. El idioma de la interfaz no lo cambia.
      */
     public function format(string|int $amount, ?string $locale = null): string
     {
-        $locale = $locale ?: app()->getLocale();
         $rounded = BigDecimal::of($amount)->toScale($this->decimals(), RoundingMode::HalfUp);
         $negative = $rounded->isNegative();
         $absolute = $rounded->abs()->__toString();
@@ -51,9 +53,8 @@ enum Currency: string
         [$integer, $fraction] = array_pad(explode('.', $absolute, 2), 2, '');
         $fraction = substr(str_pad($fraction, $this->decimals(), '0'), 0, $this->decimals());
 
-        $spanish = str_starts_with($locale, 'es') || str_starts_with($locale, 'pt');
-        $thousands = $spanish ? '.' : ',';
-        $decimal = $spanish ? ',' : '.';
+        $thousands = '.';
+        $decimal = ',';
 
         $integer = preg_replace('/\B(?=(\d{3})+(?!\d))/', $thousands, $integer) ?? $integer;
         $number = $this->decimals() > 0 ? $integer.$decimal.$fraction : $integer;

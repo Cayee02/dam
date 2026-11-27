@@ -86,6 +86,15 @@ window.lrToast = function lrToast(message, type = 'success') {
     }
 
     const resolvedType = TOAST_ICONS[type] ? type : 'success';
+    const dedupeKey = `${resolvedType}|${message}`;
+    const now = Date.now();
+
+    if (window.__lrLastToastKey === dedupeKey && now - (window.__lrLastToastAt || 0) < 5000) {
+        return;
+    }
+
+    window.__lrLastToastKey = dedupeKey;
+    window.__lrLastToastAt = now;
     const toast = document.createElement('div');
     toast.className = `lr-toast lr-toast--${resolvedType}`;
     toast.setAttribute('role', 'status');
@@ -119,15 +128,32 @@ window.lrToast = function lrToast(message, type = 'success') {
     window.setTimeout(remove, Number.isFinite(duration) ? duration : 4000);
 };
 
-function initToastEvents() {
-    document.addEventListener('livewire:init', () => {
-        if (typeof Livewire === 'undefined') {
-            return;
-        }
+let toastListenerBound = false;
 
-        Livewire.on('toast', (payload) => {
-            window.lrToast(payload?.message, payload?.type || 'success');
-        });
+function bindToastListener() {
+    if (toastListenerBound || typeof Livewire === 'undefined') {
+        return;
+    }
+
+    Livewire.on('toast', (payload) => {
+        window.lrToast(payload?.message, payload?.type || 'success');
+    });
+
+    toastListenerBound = true;
+}
+
+function initToastEvents() {
+    bindToastListener();
+    document.addEventListener('livewire:init', bindToastListener);
+    document.addEventListener('livewire:navigated', bindToastListener);
+
+    // Confirmación inmediata en el POS: la respuesta del servidor llega después.
+    document.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-quick-add]');
+
+        if (button) {
+            window.lrToast(button.dataset.quickAdd, 'success');
+        }
     });
 }
 
@@ -382,7 +408,7 @@ function initPreloader() {
         }
         hidden = true;
         preloader.classList.add('is-hidden');
-        window.setTimeout(() => preloader.remove(), 420);
+        window.setTimeout(() => preloader.remove(), 260);
 
         try {
             sessionStorage.setItem(key, '1');
@@ -391,7 +417,9 @@ function initPreloader() {
         }
     };
 
-    window.setTimeout(hide, 1100);
+    const duration = Number.parseInt(preloader.dataset.duration || '1100', 10);
+
+    window.setTimeout(hide, Number.isFinite(duration) ? duration : 1100);
     preloader.addEventListener('click', hide);
 }
 

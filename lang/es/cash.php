@@ -78,6 +78,9 @@ return [
         'balance_zero' => 'La cuenta está saldada.',
         'no_items' => 'La mesa no tiene artículos para cobrar.',
         'method_selected' => 'Método seleccionado',
+        'cash_hint' => 'Ingrese el efectivo recibido en cada moneda. Se aplica al saldo en orden Gs., US$ y R$.',
+        'cash_equivalent' => 'Saldo equivalente',
+        'cash_received' => 'Efectivo recibido :currency',
     ],
     'split' => [
         'title' => 'Dividir cuenta',

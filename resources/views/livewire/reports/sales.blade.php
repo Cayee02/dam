@@ -4,6 +4,8 @@ use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\ReportService;
+use App\Support\Money;
+use App\Support\Quantity;
 use function Livewire\Volt\{computed, layout, state};
 
 layout('layouts.admin');
@@ -106,7 +108,7 @@ $clearFilters = function (): void {
                 <span class="lr-stat__icon"><i class="bi bi-cash-stack"></i></span>
                 <div>
                     <p class="lr-stat__label">{{ __('reports.daily.gross') }}</p>
-                    <p class="lr-stat__value">{{ $this->data['gross'] }}</p>
+                    <p class="lr-stat__value">{{ Money::format($this->data['gross']) }}</p>
                 </div>
             </div>
         </div>
@@ -115,7 +117,7 @@ $clearFilters = function (): void {
                 <span class="lr-stat__icon is-secondary"><i class="bi bi-arrow-repeat"></i></span>
                 <div>
                     <p class="lr-stat__label">{{ __('reports.daily.refunds') }}</p>
-                    <p class="lr-stat__value">{{ $this->data['refunded'] }}</p>
+                    <p class="lr-stat__value">{{ Money::format($this->data['refunded']) }}</p>
                 </div>
             </div>
         </div>
@@ -124,7 +126,7 @@ $clearFilters = function (): void {
                 <span class="lr-stat__icon is-accent"><i class="bi bi-check2-circle"></i></span>
                 <div>
                     <p class="lr-stat__label">{{ __('reports.daily.net') }}</p>
-                    <p class="lr-stat__value">{{ $this->data['net'] }}</p>
+                    <p class="lr-stat__value">{{ Money::format($this->data['net']) }}</p>
                 </div>
             </div>
         </div>
@@ -143,7 +145,7 @@ $clearFilters = function (): void {
                                 <thead><tr><th>{{ __('reports.fields.product') }}</th><th>{{ __('reports.sales.quantity') }}</th><th>{{ __('reports.fields.amount') }}</th></tr></thead>
                                 <tbody>
                                     @foreach ($this->data['products'] as $row)
-                                        <tr><td class="fw-semibold">{{ $row['name'] }}</td><td>{{ $row['quantity'] }}</td><td>{{ $row['total'] }}</td></tr>
+                                        <tr><td class="fw-semibold">{{ $row['name'] }}</td><td>{{ Quantity::format($row['quantity']) }}</td><td>{{ Money::format($row['total']) }}</td></tr>
                                     @endforeach
                                 </tbody>
                             </table>
@@ -164,7 +166,7 @@ $clearFilters = function (): void {
                                 <thead><tr><th>{{ __('reports.fields.method') }}</th><th>{{ __('reports.fields.count') }}</th><th>{{ __('reports.fields.amount') }}</th></tr></thead>
                                 <tbody>
                                     @foreach ($this->data['methods'] as $row)
-                                        <tr><td class="fw-semibold">{{ $row['name'] }}</td><td>{{ $row['count'] }}</td><td>{{ $row['total'] }}</td></tr>
+                                        <tr><td class="fw-semibold">{{ $row['name'] }}</td><td>{{ $row['count'] }}</td><td>{{ Money::format($row['total']) }}</td></tr>
                                     @endforeach
                                 </tbody>
                             </table>
@@ -185,7 +187,7 @@ $clearFilters = function (): void {
                                 <thead><tr><th>{{ __('reports.fields.user') }}</th><th>{{ __('reports.fields.amount') }}</th></tr></thead>
                                 <tbody>
                                     @foreach ($this->data['users'] as $row)
-                                        <tr><td class="fw-semibold">{{ $row['name'] }}</td><td>{{ $row['total'] }}</td></tr>
+                                        <tr><td class="fw-semibold">{{ $row['name'] }}</td><td>{{ Money::format($row['total']) }}</td></tr>
                                     @endforeach
                                 </tbody>
                             </table>

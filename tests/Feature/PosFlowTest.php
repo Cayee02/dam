@@ -9,10 +9,14 @@ use App\Models\Category;
 use App\Models\DiningTable;
 use App\Models\Modifier;
 use App\Models\ModifierGroup;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\TableSession;
 use App\Models\User;
 use App\Services\TableSessionService;
+use Database\Seeders\PaymentMethodSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -74,6 +78,39 @@ class PosFlowTest extends TestCase
         $this->assertSame(OrderItemStatus::Draft, $item->status);
         $this->assertSame('45000.0000', $session->orders()->first()->total());
         $this->assertNotNull($item->added_at);
+    }
+
+    public function test_added_item_appears_in_the_ticket_on_the_same_request(): void
+    {
+        $waiter = User::factory()->waiter()->create();
+        $this->actingAs($waiter);
+        $session = $this->openSession($waiter);
+        $product = Product::factory()->create(['price' => '45000.0000']);
+
+        $component = Livewire::test('pos.session')
+            ->set('sessionId', $session->id);
+
+        $before = substr_count($component->html(), $product->name);
+
+        $component->call('chooseProduct', $product->id);
+
+        $this->assertGreaterThan($before, substr_count($component->html(), $product->name));
+        $this->assertSame('45000.0000', $session->orders()->first()->total());
+    }
+
+    public function test_adding_a_product_shows_confirmation_feedback(): void
+    {
+        $waiter = User::factory()->waiter()->create();
+        $this->actingAs($waiter);
+        $session = $this->openSession($waiter);
+        $product = Product::factory()->create(['price' => '45000.0000']);
+
+        Livewire::test('pos.session')
+            ->set('sessionId', $session->id)
+            ->assertSee('data-quick-add', false)
+            ->call('chooseProduct', $product->id)
+            ->assertDispatched('toast', message: __('pos.add').': '.$product->translate('name', app()->getLocale()), type: 'success')
+            ->assertSet('showOptions', false);
     }
 
     public function test_product_with_modifiers_uses_options_panel(): void
@@ -159,6 +196,60 @@ class PosFlowTest extends TestCase
             ->assertSee('비빔밥')
             ->assertSee('메인')
             ->assertSee(__('pos.ticket', [], 'ko'));
+    }
+
+    public function test_admin_can_open_quick_payment_modal_from_pos(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+        $session = $this->openSession($admin);
+
+        Livewire::test('pos.session', ['sessionId' => $session->id])
+            ->assertSet('showPaymentModal', false)
+            ->call('openPaymentModal')
+            ->assertSet('showPaymentModal', true)
+            ->assertSee('lr-quick-pay', false);
+    }
+
+    public function test_waiter_cannot_open_quick_payment_modal(): void
+    {
+        $waiter = User::factory()->waiter()->create();
+        $this->actingAs($waiter);
+        $session = $this->openSession($waiter);
+
+        Livewire::test('pos.session', ['sessionId' => $session->id])
+            ->call('openPaymentModal')
+            ->assertSet('showPaymentModal', false)
+            ->assertDontSee('lr-quick-pay', false);
+    }
+
+    public function test_quick_payment_modal_registers_cash_and_notifies_the_pos(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+        $this->seed(PaymentMethodSeeder::class);
+        $method = PaymentMethod::query()->where('code', 'efectivo')->firstOrFail();
+
+        Livewire::test('cash.index')
+            ->set('opening.PYG', '100000')
+            ->call('openSession');
+
+        $order = Order::factory()->create(['currency' => Currency::PYG, 'created_by' => $admin->id]);
+        OrderItem::factory()->create([
+            'order_id' => $order->id,
+            'quantity' => '1.0000',
+            'unit_price' => '50000',
+            'added_by' => $admin->id,
+        ]);
+
+        Livewire::test('pos.quick-payment', ['orderId' => $order->id])
+            ->call('selectMethod', $method->id)
+            ->set('cashAmounts.PYG', '50000')
+            ->call('pay')
+            ->assertDispatched('quick-payment-completed')
+            ->assertSet('status', __('pos.payment_registered'));
+
+        $this->assertSame('0.0000', $order->fresh()->balance());
     }
 
     public function test_ticket_actions_are_compact_and_mini_ticket_tracks_the_order(): void

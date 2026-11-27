@@ -25,7 +25,10 @@ class DocsTest extends TestCase
             ->assertSee('Manual de uso')
             ->assertSee('lr-docs-layout', false)
             ->assertSee('lr-sidebar', false)
-            ->assertSee('rel="stylesheet"', false);
+            ->assertSee('rel="stylesheet"', false)
+            ->assertSee(route('docs.show', 'manual'), false)
+            ->assertSee(route('docs.show', 'installation'), false)
+            ->assertDontSee(route('docs.show', '0'), false);
 
         $this->get(route('docs.show', 'guia-rapida'))
             ->assertOk()

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Currency;
 use App\Enums\OrderStatus;
 use App\Models\CashSession;
+use App\Models\ExchangeRate;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\PaymentMethod;
@@ -45,6 +46,60 @@ class CashFlowTest extends TestCase
         $this->assertSame('20000.0000', $order->fresh()->paid());
         $this->assertSame('30000.0000', $order->fresh()->balance());
         $this->assertSame($session->id, $order->payments()->first()->cash_session_id);
+    }
+
+    public function test_cash_can_be_registered_in_three_currencies_at_once(): void
+    {
+        $cashier = User::factory()->cashier()->create();
+        $this->actingAs($cashier);
+        $this->seed(PaymentMethodSeeder::class);
+        $method = PaymentMethod::query()->where('code', 'efectivo')->firstOrFail();
+
+        ExchangeRate::factory()->create([
+            'from_currency' => Currency::USD,
+            'to_currency' => Currency::PYG,
+            'rate' => '7000.00000000',
+            'effective_at' => now()->subDay(),
+        ]);
+        ExchangeRate::factory()->create([
+            'from_currency' => Currency::BRL,
+            'to_currency' => Currency::PYG,
+            'rate' => '1300.00000000',
+            'effective_at' => now()->subDay(),
+        ]);
+
+        Livewire::test('cash.index')
+            ->set('opening.PYG', '100000')
+            ->call('openSession');
+
+        $order = $this->orderWithTotal('200000', $cashier);
+
+        Livewire::test('cash.checkout')
+            ->set('orderId', $order->id)
+            ->call('selectMethod', $method->id)
+            ->assertSet('amount', '200000')
+            ->assertSee('cash-PYG', false)
+            ->assertSee('cash-USD', false)
+            ->assertSee('cash-BRL', false)
+            ->assertSee('lr-cash-equivalents', false)
+            ->assertDontSee(__('cash.checkout.received'))
+            ->set('cashAmounts.PYG', '50000')
+            ->set('cashAmounts.USD', '10')
+            ->set('cashAmounts.BRL', '20')
+            ->call('addPayment')
+            ->assertSet('status', __('cash.checkout.payment_added'));
+
+        $this->assertSame(3, $order->payments()->count());
+        $this->assertSame('146000.0000', $order->fresh()->paid());
+        $this->assertSame('54000.0000', $order->fresh()->balance());
+        $this->assertSame(
+            '7000.00000000',
+            $order->payments()->where('currency', Currency::USD)->firstOrFail()->exchange_rate,
+        );
+        $this->assertSame(
+            '1300.00000000',
+            $order->payments()->where('currency', Currency::BRL)->firstOrFail()->exchange_rate,
+        );
     }
 
     public function test_checkout_page_renders_with_single_root_element(): void

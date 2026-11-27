@@ -38,6 +38,10 @@ return [
     'remove_confirm' => 'Remove :name from the ticket? Only allowed before sending to kitchen.',
     'added_at' => 'Added',
     'last_added' => 'Last added',
+    'quick_payment' => 'Quick payment',
+    'quick_payment_hint' => 'Register the payment without leaving the table.',
+    'print_receipt' => 'Print receipt',
+    'payment_registered' => 'Payment registered successfully.',
     'quick_notes_list' => [
         'no_onion' => 'No onions',
         'no_spicy' => 'Not spicy',

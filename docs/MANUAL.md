@@ -179,7 +179,9 @@ En tablet, una barra fija muestra la mesa, los ocupantes, la cantidad de artícu
 3. Seleccionar adicionales, cantidad y observación.
 4. Pulsar **Agregar**.
 
-El ticket de la izquierda muestra cada línea con hora, cantidad, adicionales, observación y estado **Pendiente**. El total se actualiza solo.
+Aparece una notificación lateral confirmando el producto agregado. Si la tarjeta no tiene adicionales, se agrega con un toque y el aviso aparece de inmediato, sin esperar al servidor.
+
+El ticket de la izquierda muestra cada línea compacta con hora, cantidad, adicionales, observación y estado **Pendiente**. El total se actualiza solo.
 
 ### Enviar a cocina
 
@@ -199,6 +201,14 @@ En la pantalla del pedido, abrir **Acciones** al pie del ticket:
 Ese panel también contiene el aviso sobre comandas y los botones de borradores, para no ocupar espacio en la vista principal.
 
 Ambas acciones quedan auditadas.
+
+### Cobro rápido desde el POS
+
+En el ticket, el botón **Cobrar** abre un modal de cobro rápido sin salir de la mesa. Solo pueden usarlo los roles con permiso de cobro (**Administrador, Gerente y Cajero**); el mozo no lo ve.
+
+El modal muestra el saldo pendiente, los métodos de pago y, para efectivo, los tres campos por moneda (Gs., US$ y R$). Al registrar el pago, el ticket y el saldo se actualizan al instante y aparece **Imprimir comprobante**, que abre el comprobante de pago en otra pestaña.
+
+El comprobante es un recibo comercial no fiscal. La emisión de factura fiscal y la impresión automática quedan pendientes de configuración y homologación; no se activa SIFEN sin validación profesional.
 
 ### Precuenta y borradores
 
@@ -222,9 +232,9 @@ No se puede cobrar sin un turno abierto.
 1. Entrar a **Caja → Pedidos para cobrar** y elegir la mesa.
 2. Revisar total, pagado y saldo.
 3. Opcionalmente imprimir la **precuenta** (no fiscal).
-4. Tocar un método de pago. El formulario muestra importe, moneda y referencia si aplica.
-5. Para efectivo, ingresar el importe recibido; el vuelto se calcula automáticamente.
-6. Pulsar **Registrar pago**.
+4. Tocar un método de pago. Para tarjeta, transferencia u otros, el formulario muestra importe, moneda y referencia si aplica.
+5. Para **efectivo**, el formulario muestra tres campos simultáneos —**Gs., US$ y R$**— con el saldo equivalente en cada moneda. Ingresar el efectivo recibido directamente en el campo de la moneda que entrega el cliente; no hay que seleccionar la moneda primero.
+6. Pulsar **Registrar pago**. El importe se aplica al saldo en orden Gs., USD y BRL, y el vuelto se calcula en la moneda de cada entrega.
 
 Se pueden agregar varios pagos con distintos métodos y monedas. El saldo se recalcula con la tasa guardada en cada pago. Un pago duplicado por reintento no se registra dos veces.
 

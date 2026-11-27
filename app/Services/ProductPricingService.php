@@ -22,7 +22,9 @@ class ProductPricingService
             ? Modifier::query()->whereIn('id', $ids)->where('is_available', true)->with('group')->get()
             : collect();
 
-        $groups = $product->modifierGroups()->with('modifiers')->get();
+        $groups = $product->relationLoaded('modifierGroups')
+            ? $product->modifierGroups
+            : $product->modifierGroups()->with('modifiers')->get();
         $allowedGroupIds = $groups->pluck('id');
 
         foreach ($modifiers as $modifier) {

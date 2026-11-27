@@ -6,6 +6,8 @@ use App\Models\ExchangeRate;
 use App\Models\RestaurantProfile;
 use App\Services\AuditLogger;
 use App\Services\CurrencyService;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\DB;
 use function Livewire\Volt\{computed, layout, state, usesPagination};
 
@@ -26,6 +28,9 @@ state([
     'calc_from' => 'USD',
     'calc_to' => 'PYG',
     'calc_result' => '',
+    'quick_usd' => '',
+    'quick_brl' => '',
+    'quick_date' => fn () => now()->toDateString(),
     'status' => '',
     'statusType' => 'success',
 ]);
@@ -38,6 +43,46 @@ $rates = computed(function () {
         ->latest('effective_at')
         ->latest('id')
         ->paginate(12);
+});
+
+$quickCards = computed(function (): array {
+    $base = RestaurantProfile::current()->base_currency;
+    $service = app(CurrencyService::class);
+    $cards = [];
+
+    foreach ([Currency::USD, Currency::BRL] as $currency) {
+        $key = strtolower($currency->value);
+        $raw = $this->{'quick_'.$key};
+        $preview = '—';
+        $inverse = '—';
+
+        if (is_numeric($raw) && (float) $raw > 0) {
+            $rate = BigDecimal::of((string) $raw);
+            $preview = $currency->format('100', app()->getLocale()).' = '.$base->format(
+                $rate->multipliedBy('100')->toScale(2, RoundingMode::HalfUp)->__toString(),
+                app()->getLocale(),
+            );
+            $inverse = '1 '.$base->value.' = '.BigDecimal::one()
+                ->dividedBy($rate, 8, RoundingMode::HalfUp)
+                ->toScale(6, RoundingMode::HalfUp)->__toString().' '.$currency->value;
+        }
+
+        try {
+            $current = $service->rate($currency, $base);
+        } catch (\RuntimeException $exception) {
+            $current = null;
+        }
+
+        $cards[] = [
+            'currency' => $currency,
+            'key' => $key,
+            'preview' => $preview,
+            'inverse' => $inverse,
+            'current' => $current,
+        ];
+    }
+
+    return $cards;
 });
 
 $create = function (): void {
@@ -149,6 +194,62 @@ $save = function (AuditLogger $audit) {
     $this->editingId = null;
 };
 
+$saveQuick = function (string $foreign, AuditLogger $audit): void {
+    $base = RestaurantProfile::current()->base_currency;
+    $key = strtolower($foreign);
+
+    $this->validate([
+        'quick_'.$key => ['required', 'numeric', 'gt:0', 'regex:/^\d{1,12}(\.\d{1,8})?$/'],
+        'quick_date' => ['required', 'date'],
+    ], [], [
+        'quick_'.$key => __('exchange_rates.quick_value'),
+        'quick_date' => __('exchange_rates.quick_date'),
+    ]);
+
+    $exists = ExchangeRate::query()
+        ->where('from_currency', $foreign)
+        ->where('to_currency', $base->value)
+        ->whereDate('effective_at', $this->quick_date)
+        ->exists();
+
+    if ($exists) {
+        $this->addError('quick_'.$key, __('exchange_rates.quick_exists'));
+
+        return;
+    }
+
+    $rate = new ExchangeRate();
+    $rate->from_currency = Currency::from($foreign);
+    $rate->to_currency = $base;
+    $rate->rate = $this->{'quick_'.$key};
+    $rate->effective_at = $this->quick_date;
+    $rate->note = __('exchange_rates.quick_note');
+    $rate->created_by = auth()->id();
+
+    DB::transaction(function () use ($rate, $audit): void {
+        $rate->save();
+
+        $audit->log(
+            AuditEvent::CatalogChanged,
+            $rate,
+            [],
+            [
+                'from' => $rate->from_currency->value,
+                'to' => $rate->to_currency->value,
+                'rate' => $rate->rate,
+                'effective_at' => $rate->effective_at->toDateString(),
+            ],
+            description: 'Quick exchange rate created: '.$rate->from_currency->value.' → '.$rate->to_currency->value,
+        );
+    });
+
+    $this->{'quick_'.$key} = '';
+    unset($this->quickCards);
+    $this->statusType = 'success';
+    $this->status = __('exchange_rates.quick_saved');
+    if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
+};
+
 $delete = function (int $id, AuditLogger $audit): void {
     $rate = ExchangeRate::query()->findOrFail($id);
     $description = $rate->from_currency->value.' → '.$rate->to_currency->value;
@@ -204,6 +305,66 @@ $calculate = function (CurrencyService $service): void {
             <a href="{{ route('settings.edit') }}">{{ __('navigation.settings') }}</a>
         </span>
     </div>
+
+    <section class="lr-rate-quick mb-4">
+        <div class="lr-rate-quick__head">
+            <div>
+                <h3><i class="bi bi-lightning-charge-fill"></i> {{ __('exchange_rates.quick_title') }}</h3>
+                <p>{{ __('exchange_rates.quick_hint') }}</p>
+            </div>
+            <div class="lr-rate-quick__date">
+                <label class="form-label" for="quick-date">{{ __('exchange_rates.quick_date') }}</label>
+                <input id="quick-date" type="date" wire:model="quick_date"
+                    class="form-control @error('quick_date') is-invalid @enderror">
+                @error('quick_date') <div class="invalid-feedback">{{ $message }}</div> @enderror
+            </div>
+        </div>
+
+        <div class="lr-rate-quick__grid">
+            @foreach ($this->quickCards as $card)
+                <article class="lr-rate-card">
+                    <div class="lr-rate-card__head">
+                        <span class="lr-rate-card__symbol">{{ $card['currency']->symbol() }}</span>
+                        <div>
+                            <h4>{{ __('exchange_rates.quick_'.$card['key']) }}</h4>
+                            <p>1 {{ $card['currency']->value }} = ? {{ RestaurantProfile::current()->base_currency->value }}</p>
+                        </div>
+                    </div>
+
+                    <label class="form-label" for="quick-{{ $card['key'] }}">
+                        {{ __('exchange_rates.quick_value') }}
+                    </label>
+                    <div class="lr-rate-card__input">
+                        <input id="quick-{{ $card['key'] }}" type="text" inputmode="decimal"
+                            wire:model.live.debounce.300ms="quick_{{ $card['key'] }}"
+                            class="form-control @error('quick_'.$card['key']) is-invalid @enderror"
+                            placeholder="0000">
+                        <span>{{ RestaurantProfile::current()->base_currency->symbol() }}</span>
+                    </div>
+                    @error('quick_'.$card['key']) <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
+
+                    <div class="lr-rate-card__preview">
+                        <span><i class="bi bi-arrow-right"></i> {{ $card['preview'] }}</span>
+                        <span class="lr-text-muted">{{ $card['inverse'] }}</span>
+                    </div>
+
+                    @if ($card['current'])
+                        <span class="lr-rate-card__current">
+                            {{ __('exchange_rates.quick_current', ['rate' => $card['current']]) }}
+                        </span>
+                    @endif
+
+                    <button type="button" class="btn btn-primary btn-lg w-100"
+                        wire:click="saveQuick('{{ $card['currency']->value }}')" wire:loading.attr="disabled">
+                        <i class="bi bi-check2-circle"></i> {{ __('exchange_rates.quick_save') }}
+                    </button>
+                </article>
+            @endforeach
+        </div>
+    </section>
+
+    <details class="lr-rate-advanced">
+        <summary><i class="bi bi-sliders2"></i> {{ __('exchange_rates.quick_advanced') }}</summary>
 
     <section class="lr-card mb-4">
         <div class="lr-card__header">
@@ -308,6 +469,8 @@ $calculate = function (CurrencyService $service): void {
             </div>
         </section>
     @endif
+
+    </details>
 
     <section class="lr-card">
         <div class="lr-card__body">
