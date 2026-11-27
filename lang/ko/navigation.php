@@ -28,4 +28,6 @@ return [
     'refunds' => '반품',
     'inventory' => '재고',
     'docs' => '매뉴얼 및 가이드',
+    'sales_print' => '인쇄',
+    'printers' => '프린터 및 대기열',
 ];

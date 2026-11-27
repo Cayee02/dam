@@ -1,0 +1,235 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\PrinterDriver;
+use App\Enums\PrinterKind;
+use App\Enums\PrintJobStatus;
+use App\Models\Printer;
+use App\Models\PrintJob;
+use App\Services\Export\EscPos;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+use Throwable;
+
+class PrintService
+{
+    /**
+     * Encola el trabajo en todas las impresoras activas correspondientes.
+     * Los trabajos de red/bridge se envían de inmediato; los del navegador
+     * quedan pendientes para imprimirse desde la cola.
+     */
+    public function enqueue(
+        string $type,
+        int $referenceId,
+        array $payload,
+        PrinterKind $kind,
+        ?int $stationId = null,
+    ): int {
+        $printers = Printer::query()
+            ->where('is_active', true)
+            ->where('kind', $kind->value)
+            ->when($kind === PrinterKind::Kitchen, function ($query) use ($stationId): void {
+                $query->where(function ($query) use ($stationId): void {
+                    $query->whereNull('kitchen_station_id');
+
+                    if ($stationId) {
+                        $query->orWhere('kitchen_station_id', $stationId);
+                    }
+                });
+            })
+            ->get();
+
+        $count = 0;
+
+        foreach ($printers as $printer) {
+            $job = PrintJob::query()->create([
+                'printer_id' => $printer->id,
+                'type' => $type,
+                'reference_id' => $referenceId,
+                'payload' => $payload,
+                'status' => PrintJobStatus::Pending,
+                'created_by' => auth()->id(),
+            ]);
+
+            $count++;
+
+            if ($printer->driver !== PrinterDriver::Browser) {
+                $this->send($job);
+            }
+        }
+
+        return $count;
+    }
+
+    public function failedCountFor(string $type, int $referenceId): int
+    {
+        return PrintJob::query()
+            ->where('type', $type)
+            ->where('reference_id', $referenceId)
+            ->where('status', PrintJobStatus::Failed)
+            ->count();
+    }
+
+    public function retry(PrintJob $job): void
+    {
+        if ($job->printer->driver === PrinterDriver::Browser) {
+            return;
+        }
+
+        $this->send($job);
+    }
+
+    public function processQueue(int $limit = 50): array
+    {
+        $jobs = PrintJob::query()
+            ->with('printer')
+            ->where('status', PrintJobStatus::Pending)
+            ->limit($limit)
+            ->get();
+
+        $sent = 0;
+        $failed = 0;
+
+        foreach ($jobs as $job) {
+            if ($job->printer->driver === PrinterDriver::Browser) {
+                continue;
+            }
+
+            $this->send($job);
+            $job->fresh()->status === PrintJobStatus::Printed ? $sent++ : $failed++;
+        }
+
+        return ['processed' => $jobs->count(), 'sent' => $sent, 'failed' => $failed];
+    }
+
+    protected function send(PrintJob $job): void
+    {
+        $printer = $job->printer;
+        $width = ($printer->paper_size ?? '80') === '80' ? 48 : 32;
+        $bytes = EscPos::build($this->lines($job), $width, (int) ($printer->copies ?? 1));
+
+        try {
+            match ($printer->driver) {
+                PrinterDriver::Network => $this->sendNetwork($printer, $bytes),
+                PrinterDriver::Bridge => $this->sendBridge($printer, $bytes),
+                PrinterDriver::Browser => null,
+            };
+
+            $job->update([
+                'status' => PrintJobStatus::Printed,
+                'error' => null,
+                'attempts' => $job->attempts + 1,
+                'printed_at' => now(),
+            ]);
+        } catch (Throwable $exception) {
+            $job->update([
+                'status' => PrintJobStatus::Failed,
+                'error' => mb_strimwidth($exception->getMessage(), 0, 240, '…'),
+                'attempts' => $job->attempts + 1,
+            ]);
+        }
+    }
+
+    protected function sendNetwork(Printer $printer, string $bytes): void
+    {
+        $errno = 0;
+        $error = '';
+        $socket = @fsockopen((string) $printer->host, (int) $printer->port, $errno, $error, 2);
+
+        if (! $socket) {
+            throw new RuntimeException($error !== '' ? $error : 'No se pudo conectar con la impresora.');
+        }
+
+        try {
+            fwrite($socket, $bytes);
+        } finally {
+            fclose($socket);
+        }
+    }
+
+    protected function sendBridge(Printer $printer, string $bytes): void
+    {
+        if (! $printer->bridge_url) {
+            throw new RuntimeException('La impresora no tiene URL de bridge.');
+        }
+
+        $response = Http::timeout(4)
+            ->withToken((string) $printer->bridge_token)
+            ->post($printer->bridge_url, [
+                'printer' => $printer->name,
+                'bytes' => base64_encode($bytes),
+            ]);
+
+        if (! $response->successful()) {
+            throw new RuntimeException('El bridge respondió '.$response->status());
+        }
+    }
+
+    /**
+     * @return array<int, array{type: string, text?: string, lines?: int}>
+     */
+    protected function lines(PrintJob $job): array
+    {
+        $data = $job->payload ?? [];
+
+        if ($job->type === 'kitchen') {
+            $lines = [
+                ['type' => 'center', 'text' => ''],
+                ['type' => 'bold', 'text' => ''],
+                ['type' => 'center', 'text' => (string) ($data['code'] ?? 'COMANDA')],
+                ['type' => 'normal', 'text' => ''],
+                ['type' => 'text', 'text' => __('printers.ticket').': '.($data['code'] ?? '')],
+                ['type' => 'text', 'text' => ($data['table'] ?? '').' · '.($data['guests'] ?? '').' '.__('pos.guests')],
+                ['type' => 'text', 'text' => (string) ($data['time'] ?? '')],
+                ['type' => 'rule', 'text' => ''],
+            ];
+
+            foreach ($data['items'] ?? [] as $item) {
+                $lines[] = ['type' => 'bold', 'text' => ''];
+                $lines[] = ['type' => 'text', 'text' => ($item['quantity'] ?? '1').' x '.($item['name'] ?? '')];
+                $lines[] = ['type' => 'normal', 'text' => ''];
+
+                if (! empty($item['note'])) {
+                    $lines[] = ['type' => 'text', 'text' => '  * '.$item['note']];
+                }
+            }
+
+            $lines[] = ['type' => 'rule', 'text' => ''];
+            $lines[] = ['type' => 'text', 'text' => __('printers.kitchen_notice')];
+            $lines[] = ['type' => 'cut', 'text' => ''];
+
+            return $lines;
+        }
+
+        $lines = [
+            ['type' => 'center', 'text' => (string) ($data['restaurant'] ?? '')],
+            ['type' => 'center', 'text' => (string) ($data['address'] ?? '')],
+            ['type' => 'center', 'text' => (string) ($data['phone'] ?? '')],
+            ['type' => 'rule', 'text' => ''],
+            ['type' => 'text', 'text' => __('printers.ticket').': '.($data['payment_id'] ?? '')],
+            ['type' => 'text', 'text' => (string) ($data['date'] ?? '')],
+            ['type' => 'rule', 'text' => ''],
+            ['type' => 'text', 'text' => __('printers.method').': '.($data['method'] ?? '')],
+            ['type' => 'bold', 'text' => ''],
+            ['type' => 'double', 'text' => ''],
+            ['type' => 'text', 'text' => __('printers.total').': '.($data['amount'] ?? '')],
+            ['type' => 'size-normal', 'text' => ''],
+            ['type' => 'normal', 'text' => ''],
+            ['type' => 'rule', 'text' => ''],
+        ];
+
+        foreach ($data['equivalents'] ?? [] as $equivalent) {
+            $lines[] = ['type' => 'text', 'text' => '= '.$equivalent];
+        }
+
+        if (! empty($data['footer'])) {
+            $lines[] = ['type' => 'center', 'text' => (string) $data['footer']];
+        }
+
+        $lines[] = ['type' => 'text', 'text' => __('printers.not_fiscal')];
+        $lines[] = ['type' => 'cut', 'text' => ''];
+
+        return $lines;
+    }
+}

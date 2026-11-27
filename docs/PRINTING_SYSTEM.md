@@ -18,6 +18,44 @@ Imprimir comandas de cocina y precuentas de caja sin perder pedidos cuando falla
 - Si falla impresión, el pedido sigue guardado y visible en KDS.
 - Mostrar mensaje claro de fallo y permitir reintento manual.
 
+## Impresión de ventas configurable
+
+Desde **Configuración → Impresión de ventas** (`/settings/sales-print`) se ajusta el comprobante de cobro sin tocar código:
+
+- Papel **80 mm** (recomendado) o **58 mm**, y **1 a 3 copias**.
+- Tamaño de letra (chico/mediano/grande) e intensidad (normal/alta/máxima) para compensar tickets térmicos con trazo gris.
+- Bloques activables: logo, dirección, teléfono, código de barras, SKU, desglose de impuestos, equivalencias USD/BRL, cotizaciones del día, cajero y vendedor.
+- Mensaje de pie y política de cambios con contador de caracteres.
+- Impresión automática al confirmar la venta y **vista previa en vivo** antes de guardar.
+
+La configuración se guarda en `restaurant_profiles.sales_print_settings` y la aplica `cash/payment-receipt.blade.php`. La impresora declarada para caja y cocina es **Laimonton RP331A (80 mm, 250 mm/s)**.
+
+## Impresoras de red y cola de impresión
+
+Desde **Configuración → Impresoras y colas** (`/settings/printers`) se registran las impresoras térmicas de **caja** y **cocina**:
+
+- **Nombre, uso** (caja/cocina) y **estación** de cocina opcional.
+- **Conexión**: `Red (IP)` envía ESC/POS por TCP al puerto 9100; `Bridge local` hace POST con token a un agente; `Navegador` deja el trabajo pendiente para imprimir desde el diálogo del navegador.
+- **Papel** 80/58 mm, copias y activación.
+- Botón **Probar** y **Reintentar** para trabajos fallidos.
+
+Modelo recomendado declarado: **Laimonton RP331A, 80 mm, 250 mm/s**, una para caja y otra para cocina, con IP fija en la red del restaurante.
+
+### Flujo
+
+1. Al enviar una comanda, `KitchenService` encola un trabajo por estación. La comanda queda guardada y visible en KDS **aunque la impresora falle**.
+2. Al confirmar un pago, `PaymentService` encola el comprobante en la impresora de caja. El pago queda registrado aunque falle la impresión.
+3. Los trabajos de red/bridge se envían de inmediato con timeout corto; si fallan se marcan como **Fallido** con el error y se pueden reintentar desde la cola.
+4. `php artisan app:process-print-queue` reintenta los trabajos pendientes. Si se programa en el cron del servidor, la cola se drena sola; no requiere Redis.
+
+La vista de cocina muestra el estado de impresión de cada comanda, incluido el fallo, para que el personal sepa si debe reimprimir manualmente.
+
+### Límites de la impresión automática
+El navegador no permite impresión silenciosa universal: la opción abre el diálogo de impresión del navegador. Para envío directo sin diálogo haría falta un agente local (`Leo Print Bridge`) o impresión de red, que queda como mejora opcional y documentada, no como requisito del MVP.
+
+### SIFEN
+El bloque **QR fiscal (SIFEN)** aparece bloqueado y desactivado. No se habilita sin homologación DNIT y validación profesional; el comprobante sigue siendo **comercial no fiscal**.
+
 ## Límites
 La impresión silenciosa no es universal en navegadores. No afirmar que el ticket salió físicamente sin confirmación del dispositivo/protocolo. No hacer obligatorio un Print Bridge en MVP.
 

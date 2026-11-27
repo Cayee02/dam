@@ -6,6 +6,7 @@
 - Fase 09: software, documentación y checklist completados. Ver `ai/PHASES/PHASE_09.md`.
 - Pendiente: pruebas con tablet/impresoras reales, dominio, respaldo en servidor y piloto. Ver `docs/PRUEBAS_REALES.md`.
 - Catálogo real cargado desde `DAM MENU NOVO(A).pdf` (13 categorías, 74 platos, 62 fotos). Ver `docs/DAM_MENU_IMPORT.md`.
+- Impresión configurable: ticket de ventas e impresoras de caja/cocina por IP con cola (`docs/PRINTING_SYSTEM.md`). Pendiente de prueba real con la Laimonton RP331A y definición de IP fija.
 
 ## Antes de pasar a producción
 

@@ -64,8 +64,10 @@ return [
     ],
     'preview' => [
         'title' => 'Vista previa del catálogo',
-        'subtitle' => 'Así se verán las tarjetas en el POS táctil de la Fase 03.',
-        'notice' => 'Vista previa comercial. Todavía no se pueden crear pedidos desde aquí.',
+        'subtitle' => 'El menú del restaurante tal como se muestra en el POS táctil.',
+        'notice' => 'Vista de solo lectura. Para cargar pedidos, abrí Pedidos táctiles.',
+        'read_only' => 'Solo lectura',
+        'columns' => 'Tarjetas por fila',
         'all' => 'Todos',
         'no_products' => 'No hay productos disponibles para mostrar.',
         'no_image' => 'Sin foto',

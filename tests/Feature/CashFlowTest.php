@@ -102,6 +102,26 @@ class CashFlowTest extends TestCase
         );
     }
 
+    public function test_dashboard_shows_currency_cards_and_pending_orders(): void
+    {
+        $cashier = User::factory()->cashier()->create();
+        $this->actingAs($cashier);
+
+        Livewire::test('cash.index')
+            ->set('opening.PYG', '100000')
+            ->call('openSession');
+
+        $this->orderWithTotal('50000', $cashier);
+
+        $this->get(route('cash.index'))
+            ->assertOk()
+            ->assertSee('lr-cash-currency', false)
+            ->assertSee('lr-cash-pending__row', false)
+            ->assertSee('lr-shift-history', false)
+            ->assertSee(__('cash.dashboard.history'))
+            ->assertSee(__('cash.dashboard.expected'));
+    }
+
     public function test_checkout_page_renders_with_single_root_element(): void
     {
         $cashier = User::factory()->cashier()->create();

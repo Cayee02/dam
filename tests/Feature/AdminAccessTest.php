@@ -63,6 +63,41 @@ class AdminAccessTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_sidebar_marks_only_the_current_link_as_active(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        $printersPage = $this->get(route('settings.printers'))->assertOk();
+
+        $this->assertSame(
+            0,
+            substr_count($printersPage->getContent(), 'class="lr-nav-link is-active"'),
+        );
+
+        $this->assertSame(
+            1,
+            substr_count($this->get(route('reports.sales'))->getContent(), 'class="lr-nav-link is-active"'),
+        );
+
+        $this->get(route('settings.sales-print'))
+            ->assertOk()
+            ->assertSee(route('settings.printers'), false)
+            ->assertSee(__('navigation.printers'));
+
+        $this->get(route('reports.sales'))
+            ->assertOk()
+            ->assertSee(__('navigation.sales_print'));
+    }
+
+    public function test_login_shows_the_developer_brand_without_installation_label(): void
+    {
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee(__('auth.brand_headline'))
+            ->assertSee('https://leo-systems-py.com', false)
+            ->assertDontSee('Instalación individual');
+    }
+
     public function test_layouts_include_the_preloader(): void
     {
         $this->get(route('login'))

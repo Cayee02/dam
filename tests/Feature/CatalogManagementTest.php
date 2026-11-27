@@ -142,6 +142,22 @@ class CatalogManagementTest extends TestCase
             ->assertSee('Gs. 45.000');
     }
 
+    public function test_catalog_preview_can_change_cards_per_row(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        Product::factory()->create();
+
+        Livewire::test('catalog.preview')
+            ->assertSet('columns', 4)
+            ->assertSee('--lr-preview-cols: 4', false)
+            ->call('setColumns', 8)
+            ->assertSet('columns', 8)
+            ->assertSee('--lr-preview-cols: 8', false)
+            ->call('setColumns', 3)
+            ->assertSet('columns', 4);
+    }
+
     public function test_waiter_cannot_manage_catalog_but_can_view_preview(): void
     {
         $waiter = User::factory()->waiter()->create();

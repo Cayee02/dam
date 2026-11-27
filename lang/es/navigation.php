@@ -28,4 +28,6 @@ return [
     'refunds' => 'Devoluciones',
     'inventory' => 'Inventario',
     'docs' => 'Manual y guías',
+    'sales_print' => 'Impresiones',
+    'printers' => 'Impresoras y colas',
 ];

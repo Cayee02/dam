@@ -122,7 +122,7 @@
                 @endcan
                 @can('view-reports')
                     <a href="{{ route('reports.index') }}"
-                        class="lr-nav-link {{ request()->routeIs('reports.*') ? 'is-active' : '' }}">
+                        class="lr-nav-link {{ request()->routeIs('reports.index') ? 'is-active' : '' }}">
                         <i class="bi bi-bar-chart"></i>
                         <span>{{ __('navigation.reports') }}</span>
                     </a>
@@ -153,7 +153,7 @@
 
                 @can('manage-settings')
                     <a href="{{ route('settings.edit') }}"
-                        class="lr-nav-link {{ request()->routeIs('settings.*') ? 'is-active' : '' }}">
+                        class="lr-nav-link {{ request()->routeIs('settings.edit') ? 'is-active' : '' }}">
                         <i class="bi bi-gear"></i>
                         <span>{{ __('navigation.settings') }}</span>
                     </a>
@@ -195,6 +195,11 @@
                         class="lr-nav-link {{ request()->routeIs('settings.exchange-rates') ? 'is-active' : '' }}">
                         <i class="bi bi-arrow-left-right"></i>
                         <span>{{ __('navigation.exchange_rates') }}</span>
+                    </a>
+                    <a href="{{ route('settings.sales-print') }}"
+                        class="lr-nav-link {{ request()->routeIs('settings.sales-print') ? 'is-active' : '' }}">
+                        <i class="bi bi-printer"></i>
+                        <span>{{ __('navigation.sales_print') }}</span>
                     </a>
                 @endcan
 
@@ -239,6 +244,8 @@
                         request()->routeIs('catalog.*') => __('navigation.catalog'),
                         request()->routeIs('settings.payment-methods') => __('navigation.payment_methods'),
                         request()->routeIs('settings.exchange-rates') => __('navigation.exchange_rates'),
+                        request()->routeIs('settings.sales-print') => __('navigation.sales_print'),
+                        request()->routeIs('settings.printers') => __('navigation.printers'),
                         request()->routeIs('settings.*') => __('navigation.settings'),
                         request()->routeIs('users.*') => __('navigation.users'),
                         request()->routeIs('audit.*') => __('navigation.audit'),

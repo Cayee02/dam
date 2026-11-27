@@ -29,6 +29,7 @@ use Illuminate\Support\Str;
     'toast_enabled',
     'toast_position',
     'toast_duration',
+    'sales_print_settings',
 ])]
 class RestaurantProfile extends Model
 {
@@ -42,7 +43,58 @@ class RestaurantProfile extends Model
             'inventory_enabled' => 'boolean',
             'toast_enabled' => 'boolean',
             'toast_duration' => 'integer',
+            'sales_print_settings' => 'array',
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function salesPrintSettings(): array
+    {
+        return array_merge(self::defaultSalesPrintSettings(), $this->sales_print_settings ?? []);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function defaultSalesPrintSettings(): array
+    {
+        return [
+            'paper' => '80',
+            'copies' => 1,
+            'font_size' => 'small',
+            'intensity' => 'high',
+            'logo' => true,
+            'address' => true,
+            'phone' => true,
+            'barcode' => true,
+            'sku' => true,
+            'tax_breakdown' => true,
+            'currency_equivalents' => true,
+            'daily_rates' => false,
+            'cashier' => false,
+            'seller' => false,
+            'fiscal_qr' => false,
+            'auto_print' => true,
+            'footer_message' => '¡Gracias por su compra!',
+            'return_policy' => 'Cambios dentro de los 30 días con ticket.',
+        ];
+    }
+
+    public function printCharsPerLine(): int
+    {
+        $paper = $this->salesPrintSettings()['paper'] ?? '80';
+        $font = $this->salesPrintSettings()['font_size'] ?? 'small';
+
+        return match ($paper.'-'.$font) {
+            '80-small' => 51,
+            '80-medium' => 42,
+            '80-large' => 34,
+            '58-small' => 35,
+            '58-medium' => 29,
+            default => 24,
+        };
     }
 
     public static function current(): self

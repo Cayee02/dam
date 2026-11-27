@@ -64,8 +64,10 @@ return [
     ],
     'preview' => [
         'title' => 'Catalog preview',
-        'subtitle' => 'How cards will look in the Phase 03 touch POS.',
-        'notice' => 'Commercial preview. Orders cannot be created from here yet.',
+        'subtitle' => 'The restaurant menu as shown on the touch POS.',
+        'notice' => 'Read-only view. To create orders, open Touch Orders.',
+        'read_only' => 'Read only',
+        'columns' => 'Cards per row',
         'all' => 'All',
         'no_products' => 'No available products to display.',
         'no_image' => 'No photo',

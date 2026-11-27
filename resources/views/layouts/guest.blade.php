@@ -72,7 +72,11 @@
                 </div>
             </div>
 
-            <p class="lr-auth__brand-footer">{{ __('auth.brand_footer') }}</p>
+            <p class="lr-auth__brand-footer">
+                <a href="https://leo-systems-py.com" target="_blank" rel="noopener noreferrer">
+                    {{ __('auth.brand_footer') }} <i class="bi bi-box-arrow-up-right"></i>
+                </a>
+            </p>
         </section>
 
         <section class="lr-auth__panel">

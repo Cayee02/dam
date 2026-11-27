@@ -7,7 +7,8 @@ use App\Http\Controllers\DocsController;
 use App\Http\Controllers\Kitchen\KitchenTicketPrintController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Pwa\ManifestController;
-use App\Http\Controllers\Reports\SalesExportController;
+use App\Http\Controllers\Reports\SalesPdfExportController;
+use App\Http\Controllers\Reports\SalesXlsxExportController;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
@@ -59,7 +60,8 @@ Route::middleware(['auth', 'can:access-admin'])->group(function () {
     Route::middleware('can:view-reports')->group(function () {
         Volt::route('/reports', 'reports.index')->name('reports.index');
         Volt::route('/reports/sales', 'reports.sales')->name('reports.sales');
-        Route::get('/reports/sales/export', SalesExportController::class)->name('reports.sales.export');
+        Route::get('/reports/sales/export/xlsx', SalesXlsxExportController::class)->name('reports.sales.export.xlsx');
+        Route::get('/reports/sales/export/pdf', SalesPdfExportController::class)->name('reports.sales.export.pdf');
     });
 
     Route::middleware('can:view-cash-report')->group(function () {
@@ -88,6 +90,8 @@ Route::middleware(['auth', 'can:access-admin'])->group(function () {
         Volt::route('/settings', 'admin.settings')->name('settings.edit');
         Volt::route('/settings/payment-methods', 'settings.payment-methods')->name('settings.payment-methods');
         Volt::route('/settings/exchange-rates', 'settings.exchange-rates')->name('settings.exchange-rates');
+        Volt::route('/settings/sales-print', 'settings.sales-print')->name('settings.sales-print');
+        Volt::route('/settings/printers', 'settings.printers')->name('settings.printers');
     });
 
     Route::middleware('can:manage-users')->group(function () {

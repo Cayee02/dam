@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Cash;
 
+use App\Enums\Currency;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Models\RestaurantProfile;
+use App\Services\CurrencyService;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
@@ -16,9 +18,30 @@ class CashPaymentReceiptController extends Controller
 
         $payment->load(['method', 'order.session.table', 'creator']);
 
+        $restaurant = RestaurantProfile::current();
+        $settings = $restaurant->salesPrintSettings();
+        $service = app(CurrencyService::class);
+        $equivalents = [];
+
+        foreach ([Currency::USD, Currency::BRL] as $currency) {
+            try {
+                $equivalents[] = [
+                    'currency' => $currency,
+                    'value' => $currency->format(
+                        $service->convert($payment->amount_base, $restaurant->base_currency, $currency),
+                        app()->getLocale(),
+                    ),
+                ];
+            } catch (\RuntimeException $exception) {
+                // Sin tasa cargada no se muestra la equivalencia.
+            }
+        }
+
         return response()->view('cash.payment-receipt', [
             'payment' => $payment,
-            'restaurant' => RestaurantProfile::current(),
+            'restaurant' => $restaurant,
+            'settings' => $settings,
+            'equivalents' => $equivalents,
         ]);
     }
 }

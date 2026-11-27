@@ -1,11 +1,16 @@
 <?php
 
+use App\Enums\Currency;
 use App\Models\PaymentMethod;
 use App\Models\Product;
+use App\Models\RestaurantProfile;
 use App\Models\User;
+use App\Services\CurrencyService;
 use App\Services\ReportService;
 use App\Support\Money;
 use App\Support\Quantity;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use function Livewire\Volt\{computed, layout, state};
 
 layout('layouts.admin');
@@ -28,6 +33,80 @@ $data = computed(function () {
     ]);
 });
 
+$itemsSold = computed(function (): string {
+    $total = BigDecimal::zero();
+
+    foreach ($this->data['products'] as $row) {
+        $total = $total->plus($row['quantity']);
+    }
+
+    return Quantity::format($total->toScale(4, RoundingMode::HalfUp)->__toString());
+});
+
+$productRows = computed(function (): array {
+    $rows = $this->data['products'];
+    $max = BigDecimal::zero();
+
+    foreach ($rows as $row) {
+        $value = BigDecimal::of($row['total']);
+
+        if ($value->compareTo($max) > 0) {
+            $max = $value;
+        }
+    }
+
+    return array_map(static fn (array $row): array => [
+        ...$row,
+        'quantity_label' => Quantity::format($row['quantity']),
+        'total_label' => Money::format($row['total']),
+        'percent' => $max->isZero()
+            ? '0'
+            : BigDecimal::of($row['total'])->multipliedBy('100')->dividedBy($max, 2, RoundingMode::HalfUp)->__toString(),
+    ], $rows);
+});
+
+$methodRows = computed(function (): array {
+    $rows = $this->data['methods'];
+    $max = BigDecimal::zero();
+
+    foreach ($rows as $row) {
+        $value = BigDecimal::of($row['total']);
+
+        if ($value->compareTo($max) > 0) {
+            $max = $value;
+        }
+    }
+
+    return array_map(static fn (array $row): array => [
+        ...$row,
+        'total_label' => Money::format($row['total']),
+        'percent' => $max->isZero()
+            ? '0'
+            : BigDecimal::of($row['total'])->multipliedBy('100')->dividedBy($max, 2, RoundingMode::HalfUp)->__toString(),
+    ], $rows);
+});
+
+$equivalents = computed(function (): array {
+    $base = RestaurantProfile::current()->base_currency;
+    $service = app(CurrencyService::class);
+    $rows = [];
+
+    foreach (Currency::cases() as $currency) {
+        try {
+            $value = $currency->format(
+                $service->convert($this->data['net'], $base, $currency),
+                app()->getLocale(),
+            );
+        } catch (\RuntimeException $exception) {
+            $value = '—';
+        }
+
+        $rows[] = ['currency' => $currency, 'value' => $value];
+    }
+
+    return $rows;
+});
+
 $clearFilters = function (): void {
     $this->from = now()->startOfMonth()->toDateString();
     $this->to = now()->toDateString();
@@ -45,17 +124,25 @@ $clearFilters = function (): void {
             <h2>{{ __('reports.sales.title') }}</h2>
             <p>{{ __('reports.sales.subtitle') }}</p>
         </div>
+        <span class="lr-badge lr-badge--active">
+            {{ __('reports.sales.period') }}: {{ \Carbon\Carbon::parse($from)->translatedFormat('d M') }} – {{ \Carbon\Carbon::parse($to)->translatedFormat('d M Y') }}
+        </span>
         <div class="lr-inline">
-            <a class="btn btn-soft btn-lg" href="{{ route('reports.sales.export', ['from' => $from, 'to' => $to, 'product_id' => $product_id, 'payment_method_id' => $payment_method_id, 'user_id' => $user_id]) }}">
-                <i class="bi bi-download"></i> {{ __('reports.actions.export_csv') }}
-            </a>
+            <div class="btn-group" role="group" aria-label="{{ __('reports.actions.export') }}">
+                <a class="btn btn-soft btn-lg" href="{{ route('reports.sales.export.xlsx', ['from' => $from, 'to' => $to, 'product_id' => $product_id, 'payment_method_id' => $payment_method_id, 'user_id' => $user_id]) }}">
+                    <i class="bi bi-file-earmark-excel"></i> XLSX
+                </a>
+                <a class="btn btn-soft btn-lg" href="{{ route('reports.sales.export.pdf', ['from' => $from, 'to' => $to, 'product_id' => $product_id, 'payment_method_id' => $payment_method_id, 'user_id' => $user_id]) }}">
+                    <i class="bi bi-file-earmark-pdf"></i> PDF
+                </a>
+            </div>
             <button type="button" class="btn btn-soft btn-lg" onclick="window.print()">
                 <i class="bi bi-printer"></i> {{ __('reports.actions.print') }}
             </button>
         </div>
     </div>
 
-    <section class="lr-card mb-4">
+    <section class="lr-card lr-report-filters mb-4">
         <div class="lr-card__body">
             <div class="row g-2 align-items-end">
                 <div class="col-12 col-md-3">
@@ -102,95 +189,116 @@ $clearFilters = function (): void {
         </div>
     </section>
 
-    <section class="row g-3 mb-4">
-        <div class="col-12 col-md-4">
-            <div class="lr-stat">
-                <span class="lr-stat__icon"><i class="bi bi-cash-stack"></i></span>
-                <div>
-                    <p class="lr-stat__label">{{ __('reports.daily.gross') }}</p>
-                    <p class="lr-stat__value">{{ Money::format($this->data['gross']) }}</p>
-                </div>
+    <section class="lr-report-kpis">
+        <div class="lr-report-kpi">
+            <span class="lr-report-kpi__icon"><i class="bi bi-cash-stack"></i></span>
+            <div>
+                <small>{{ __('reports.daily.gross') }}</small>
+                <strong>{{ Money::format($this->data['gross']) }}</strong>
             </div>
         </div>
-        <div class="col-12 col-md-4">
-            <div class="lr-stat">
-                <span class="lr-stat__icon is-secondary"><i class="bi bi-arrow-repeat"></i></span>
-                <div>
-                    <p class="lr-stat__label">{{ __('reports.daily.refunds') }}</p>
-                    <p class="lr-stat__value">{{ Money::format($this->data['refunded']) }}</p>
-                </div>
+        <div class="lr-report-kpi">
+            <span class="lr-report-kpi__icon is-secondary"><i class="bi bi-arrow-repeat"></i></span>
+            <div>
+                <small>{{ __('reports.daily.refunds') }}</small>
+                <strong>{{ Money::format($this->data['refunded']) }}</strong>
             </div>
         </div>
-        <div class="col-12 col-md-4">
-            <div class="lr-stat">
-                <span class="lr-stat__icon is-accent"><i class="bi bi-check2-circle"></i></span>
-                <div>
-                    <p class="lr-stat__label">{{ __('reports.daily.net') }}</p>
-                    <p class="lr-stat__value">{{ Money::format($this->data['net']) }}</p>
-                </div>
+        <div class="lr-report-kpi is-highlight">
+            <span class="lr-report-kpi__icon is-accent"><i class="bi bi-check2-circle"></i></span>
+            <div>
+                <small>{{ __('reports.daily.net') }}</small>
+                <strong>{{ Money::format($this->data['net']) }}</strong>
+            </div>
+        </div>
+        <div class="lr-report-kpi">
+            <span class="lr-report-kpi__icon is-info"><i class="bi bi-bag-check"></i></span>
+            <div>
+                <small>{{ __('reports.sales.items_sold') }}</small>
+                <strong>{{ $this->itemsSold }}</strong>
             </div>
         </div>
     </section>
 
-    <div class="row g-4">
-        <div class="col-12 col-xl-5">
-            <section class="lr-card h-100">
-                <div class="lr-card__header"><h3>{{ __('reports.sales.products') }}</h3></div>
+    <section class="lr-report-equivalents">
+        <span><i class="bi bi-currency-exchange"></i> {{ __('reports.sales.equivalents') }}</span>
+        @foreach ($this->equivalents as $equivalent)
+            <span class="lr-report-equivalents__item">
+                <b>{{ $equivalent['currency']->value }}</b> {{ $equivalent['value'] }}
+            </span>
+        @endforeach
+    </section>
+
+    <div class="lr-report-insights">
+        <section class="lr-card">
+            <div class="lr-card__header">
+                <h3><i class="bi bi-trophy"></i> {{ __('reports.sales.top_products') }}</h3>
+                <span class="lr-badge">{{ count($this->data['products']) }}</span>
+            </div>
+            <div class="lr-card__body">
+                @if ($this->productRows === [])
+                    <p class="lr-text-muted mb-0">{{ __('reports.empty') }}</p>
+                @else
+                    <div class="lr-report-bars">
+                        @foreach ($this->productRows as $row)
+                            <div class="lr-report-bar">
+                                <div class="lr-report-bar__head">
+                                    <span>{{ $row['name'] }}</span>
+                                    <b>{{ $row['total_label'] }}</b>
+                                </div>
+                                <div class="lr-report-bar__track"><i style="width: {{ $row['percent'] }}%"></i></div>
+                                <div class="lr-report-bar__meta">
+                                    <span>{{ $row['quantity_label'] }} {{ __('reports.sales.quantity') }}</span>
+                                    <span>{{ $row['percent'] }}%</span>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        </section>
+
+        <div class="lr-report-side">
+            <section class="lr-card">
+                <div class="lr-card__header">
+                    <h3><i class="bi bi-credit-card"></i> {{ __('reports.sales.methods') }}</h3>
+                </div>
                 <div class="lr-card__body">
-                    @if ($this->data['products'] === [])
+                    @if ($this->methodRows === [])
                         <p class="lr-text-muted mb-0">{{ __('reports.empty') }}</p>
                     @else
-                        <div class="table-responsive lr-table-responsive">
-                            <table class="table lr-table align-middle">
-                                <thead><tr><th>{{ __('reports.fields.product') }}</th><th>{{ __('reports.sales.quantity') }}</th><th>{{ __('reports.fields.amount') }}</th></tr></thead>
-                                <tbody>
-                                    @foreach ($this->data['products'] as $row)
-                                        <tr><td class="fw-semibold">{{ $row['name'] }}</td><td>{{ Quantity::format($row['quantity']) }}</td><td>{{ Money::format($row['total']) }}</td></tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                        <div class="lr-report-methods">
+                            @foreach ($this->methodRows as $row)
+                                <div class="lr-report-method">
+                                    <div class="lr-report-method__top">
+                                        <span>{{ $row['name'] }}</span>
+                                        <b>{{ $row['total_label'] }}</b>
+                                    </div>
+                                    <div class="lr-report-bar__track"><i style="width: {{ $row['percent'] }}%"></i></div>
+                                    <small>{{ $row['count'] }} · {{ $row['percent'] }}%</small>
+                                </div>
+                            @endforeach
                         </div>
                     @endif
                 </div>
             </section>
-        </div>
-        <div class="col-12 col-xl-4">
-            <section class="lr-card h-100">
-                <div class="lr-card__header"><h3>{{ __('reports.sales.methods') }}</h3></div>
-                <div class="lr-card__body">
-                    @if ($this->data['methods'] === [])
-                        <p class="lr-text-muted mb-0">{{ __('reports.empty') }}</p>
-                    @else
-                        <div class="table-responsive lr-table-responsive">
-                            <table class="table lr-table align-middle">
-                                <thead><tr><th>{{ __('reports.fields.method') }}</th><th>{{ __('reports.fields.count') }}</th><th>{{ __('reports.fields.amount') }}</th></tr></thead>
-                                <tbody>
-                                    @foreach ($this->data['methods'] as $row)
-                                        <tr><td class="fw-semibold">{{ $row['name'] }}</td><td>{{ $row['count'] }}</td><td>{{ Money::format($row['total']) }}</td></tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    @endif
+
+            <section class="lr-card">
+                <div class="lr-card__header">
+                    <h3><i class="bi bi-people"></i> {{ __('reports.sales.users') }}</h3>
                 </div>
-            </section>
-        </div>
-        <div class="col-12 col-xl-3">
-            <section class="lr-card h-100">
-                <div class="lr-card__header"><h3>{{ __('reports.sales.users') }}</h3></div>
                 <div class="lr-card__body">
                     @if ($this->data['users'] === [])
                         <p class="lr-text-muted mb-0">{{ __('reports.empty') }}</p>
                     @else
-                        <div class="table-responsive lr-table-responsive">
-                            <table class="table lr-table align-middle">
-                                <thead><tr><th>{{ __('reports.fields.user') }}</th><th>{{ __('reports.fields.amount') }}</th></tr></thead>
-                                <tbody>
-                                    @foreach ($this->data['users'] as $row)
-                                        <tr><td class="fw-semibold">{{ $row['name'] }}</td><td>{{ Money::format($row['total']) }}</td></tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                        <div class="lr-report-users">
+                            @foreach ($this->data['users'] as $row)
+                                <div class="lr-report-user">
+                                    <span>{{ \Illuminate\Support\Str::initials($row['name']) }}</span>
+                                    <strong>{{ $row['name'] }}</strong>
+                                    <b>{{ Money::format($row['total']) }}</b>
+                                </div>
+                            @endforeach
                         </div>
                     @endif
                 </div>

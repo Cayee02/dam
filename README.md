@@ -3,7 +3,7 @@
 **Sistema web de gestión para restaurantes, con POS táctil, pedidos, cocina, caja y facturación.**
 Producto instalable de Leo Systems.
 
-- Versión: 2.9.10 (Fases 00 a 08 completadas; Fase 09 con software listo y validación real pendiente; menú DAM importado, POS rápido, cobro multi-moneda, cotizaciones rápidas y cobro en modal)
+- Versión: 2.11.0 (Fases 00 a 08 completadas; Fase 09 con software listo y validación real pendiente; menú DAM importado, POS rápido, cobro multi-moneda, exportación XLSX/PDF, reportes rediseñados, impresión de ventas e impresoras por IP con cola)
 - Enfoque: aplicación web de instalación individual
 - Despliegue: dominio o subdominio propio del restaurante
 - Idiomas de interfaz: español, inglés y coreano

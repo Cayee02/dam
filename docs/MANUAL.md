@@ -128,6 +128,10 @@ En **Configuración** se agrupan:
 
 En **Métodos de pago** se activan los medios y se define si requieren referencia. En **Tasas de cambio** se cargan tasas manuales por par de monedas; cada pago guarda la tasa aplicada.
 
+En **Impresión de ventas** se configura el ticket térmico: papel de 80 o 58 mm, copias, tamaño de letra, intensidad, bloques a incluir y mensajes del pie. La vista previa muestra el resultado antes de guardar y los cambios se aplican al comprobante de pago. La impresión automática abre el diálogo del navegador; la impresión silenciosa necesitaría un agente local no incluido. El QR fiscal de SIFEN permanece deshabilitado hasta homologación DNIT.
+
+En **Impresoras y colas** se registran las impresoras de caja y cocina con su IP y puerto (la recomendada es Laimonton RP331A, 80 mm). Al enviar una comanda o cobrar, se crea un trabajo de impresión. Si la impresora falla, el pedido o el pago **no se pierden**: el trabajo queda marcado como fallido y se puede reintentar desde la cola; la cocina ve el estado en cada comanda. El comando `php artisan app:process-print-queue` reintenta los pendientes.
+
 ## 7. Guía del Administrador y Gerente
 
 ### Usuarios
@@ -315,9 +319,10 @@ El comando es idempotente; `--replace` desactiva los productos que no pertenecen
 ## 13. Reportes
 
 - **Resumen diario:** bruto, devoluciones, neto, pagos y pedidos pagados.
-- **Ventas:** filtros por fecha, producto, método de pago y usuario; totales por cada dimensión.
+- **Ventas:** filtros por fecha, producto, método de pago y usuario; totales por cada dimensión, barras de participación y equivalente en las tres monedas.
 - **Resumen de caja:** fondo, contado, diferencia y neto por turno y moneda.
-- **Exportar CSV** e **Imprimir** desde navegador.
+- **Exportar:** desde **Ventas detalladas** se descarga el informe en **XLSX** (cuatro hojas: resumen, productos, métodos y usuarios) o en **PDF** (informe listo para imprimir). También está **Imprimir** desde navegador.
+- El PDF usa fuentes Helvetica/WinAnsi: es correcto para español e inglés; el texto coreano puede no representarse. El XLSX conserva UTF-8 sin problema.
 
 Administrador y Gerente ven todos los reportes; Cajero solo el resumen de caja.
 

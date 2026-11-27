@@ -8,7 +8,12 @@ layout('layouts.admin');
 
 state([
     'category' => '',
+    'columns' => 4,
 ]);
+
+$setColumns = function (int $columns): void {
+    $this->columns = in_array($columns, [4, 5, 6, 8], true) ? $columns : 4;
+};
 
 with(fn (): array => [
     'categories' => Category::query()
@@ -34,24 +39,34 @@ with(fn (): array => [
             <h2>{{ __('catalog.preview.title') }}</h2>
             <p>{{ __('catalog.preview.subtitle') }}</p>
         </div>
+        <span class="lr-badge lr-badge--active">
+            <i class="bi bi-eye"></i> {{ __('catalog.preview.read_only') }} · {{ $products->count() }}
+        </span>
     </div>
 
-    <div class="lr-alert lr-alert--info mb-4" role="note">
-        <i class="bi bi-info-circle-fill mt-1"></i>
-        <span>{{ __('catalog.preview.notice') }}</span>
-    </div>
-
-    <div class="lr-category-chips mb-4">
-        <button type="button" class="lr-chip {{ $category === '' ? 'is-active' : '' }}" wire:click="$set('category', '')">
-            {{ __('catalog.preview.all') }}
-        </button>
-        @foreach ($categories as $item)
-            <button type="button" class="lr-chip {{ (string) $category === (string) $item->id ? 'is-active' : '' }}"
-                wire:click="$set('category', '{{ $item->id }}')">
-                {{ $item->translate('name') }}
+    <section class="lr-preview-toolbar">
+        <div class="lr-category-chips">
+            <button type="button" class="lr-chip {{ $category === '' ? 'is-active' : '' }}" wire:click="$set('category', '')">
+                {{ __('catalog.preview.all') }}
             </button>
-        @endforeach
-    </div>
+            @foreach ($categories as $item)
+                <button type="button" class="lr-chip {{ (string) $category === (string) $item->id ? 'is-active' : '' }}"
+                    wire:click="$set('category', '{{ $item->id }}')">
+                    {{ $item->translate('name') }}
+                </button>
+            @endforeach
+        </div>
+
+        <div class="lr-preview-columns" aria-label="{{ __('catalog.preview.columns') }}">
+            <span>{{ __('catalog.preview.columns') }}</span>
+            @foreach ([4, 5, 6, 8] as $cols)
+                <button type="button" class="lr-preview-col {{ $columns === $cols ? 'is-active' : '' }}"
+                    wire:click="setColumns({{ $cols }})" aria-pressed="{{ $columns === $cols ? 'true' : 'false' }}">
+                    {{ $cols }}
+                </button>
+            @endforeach
+        </div>
+    </section>
 
     @if ($products->isEmpty())
         <div class="lr-empty">
@@ -60,7 +75,7 @@ with(fn (): array => [
             <p>{{ __('catalog.products.empty_hint') }}</p>
         </div>
     @else
-        <div class="lr-product-grid">
+        <div class="lr-preview-grid" style="--lr-preview-cols: {{ $columns }}">
             @foreach ($products as $product)
                 <article class="lr-product-card" wire:key="preview-{{ $product->id }}">
                     <div class="lr-product-card__image">

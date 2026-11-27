@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\AuditEvent;
 use App\Enums\KitchenTicketStatus;
 use App\Enums\OrderItemStatus;
+use App\Enums\PrinterKind;
 use App\Enums\PrintStatus;
 use App\Models\KitchenStation;
 use App\Models\KitchenTicket;
@@ -89,6 +90,33 @@ class KitchenService
                     ]);
 
                     app(InventoryService::class)->registerSale($item->refresh(), $user);
+                }
+
+                // La comanda queda registrada aunque la impresora falle.
+                $printService = app(PrintService::class);
+                $printService->enqueue(
+                    'kitchen',
+                    $ticket->id,
+                    [
+                        'code' => $ticket->code,
+                        'table' => $lockedOrder->session?->table?->name,
+                        'guests' => $lockedOrder->session?->guest_count,
+                        'time' => now()->translatedFormat('d/m H:i'),
+                        'items' => $stationItems->map(fn (OrderItem $item): array => [
+                            'quantity' => $item->quantity,
+                            'name' => $item->product_name,
+                            'note' => $item->observation,
+                        ])->values()->all(),
+                    ],
+                    PrinterKind::Kitchen,
+                    $stationId,
+                );
+
+                if ($printService->failedCountFor('kitchen', $ticket->id) > 0) {
+                    $ticket->update([
+                        'print_status' => PrintStatus::Failed,
+                        'print_error' => __('printers.test_failed'),
+                    ]);
                 }
 
                 app(AuditLogger::class)->log(

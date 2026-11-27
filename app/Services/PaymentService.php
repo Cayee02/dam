@@ -7,10 +7,12 @@ use App\Enums\Currency;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethodType;
 use App\Enums\PaymentStatus;
+use App\Enums\PrinterKind;
 use App\Models\CashSession;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
+use App\Models\RestaurantProfile;
 use App\Models\User;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -108,6 +110,25 @@ class PaymentService
                 'created_by' => $user->id,
                 'confirmed_at' => now(),
             ]);
+
+            // El pago queda registrado aunque la impresora falle.
+            $profile = RestaurantProfile::current();
+            app(PrintService::class)->enqueue(
+                'receipt',
+                $payment->id,
+                [
+                    'payment_id' => $payment->id,
+                    'restaurant' => $profile->commercial_name,
+                    'address' => $profile->address,
+                    'phone' => $profile->phone,
+                    'method' => $method->translate('name', $data['locale'] ?? null),
+                    'amount' => $payment->currency->format($payment->amount, $data['locale'] ?? null),
+                    'date' => now()->translatedFormat('d/m H:i'),
+                    'equivalents' => [],
+                    'footer' => $profile->salesPrintSettings()['footer_message'] ?? null,
+                ],
+                PrinterKind::Cash,
+            );
 
             app(AuditLogger::class)->log(
                 AuditEvent::PaymentConfirmed,

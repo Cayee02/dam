@@ -28,4 +28,6 @@ return [
     'refunds' => 'Refunds',
     'inventory' => 'Inventory',
     'docs' => 'Manual and guides',
+    'sales_print' => 'Printing',
+    'printers' => 'Printers and queue',
 ];

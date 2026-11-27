@@ -1,8 +1,11 @@
 <?php
 
 use App\Enums\Currency;
+use App\Models\CashSession;
 use App\Services\AuditLogger;
 use App\Services\CashSessionService;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\Redirect;
 use function Livewire\Volt\{computed, layout, state};
 
@@ -23,6 +26,56 @@ $pendingOrders = computed(fn () => \App\Models\Order::query()
     ->where('status', \App\Enums\OrderStatus::Open->value)
     ->get()
     ->filter(fn ($order) => \Brick\Math\BigDecimal::of($order->balance())->compareTo(\Brick\Math\BigDecimal::zero()) > 0));
+
+$history = computed(function (): array {
+    return CashSession::query()
+        ->with(['currencies', 'payments'])
+        ->latest('opened_at')
+        ->limit(10)
+        ->get()
+        ->map(function (CashSession $shift): array {
+            $collected = [];
+
+            foreach ($shift->payments as $payment) {
+                $code = $payment->currency->value;
+                $collected[$code] = ($collected[$code] ?? BigDecimal::zero())->plus($payment->amount);
+            }
+
+            return [
+                'session' => $shift,
+                'collected' => array_map(fn ($amount) => $amount->toScale(4, RoundingMode::HalfUp)->__toString(), $collected),
+                'payments_count' => $shift->payments->count(),
+            ];
+        })->all();
+});
+
+$currencySummary = computed(function (): array {
+    $session = $this->session;
+
+    if (! $session) {
+        return [];
+    }
+
+    return $session->currencies->map(function ($row) use ($session): array {
+        $paid = BigDecimal::zero();
+
+        foreach ($session->payments as $payment) {
+            if ($payment->currency === $row->currency) {
+                $paid = $paid->plus($payment->amount);
+            }
+        }
+
+        return [
+            'currency' => $row->currency,
+            'opening' => $row->opening_amount,
+            'paid' => $paid->__toString(),
+            'expected' => BigDecimal::of($row->opening_amount)
+                ->plus($paid)
+                ->toScale(4, RoundingMode::HalfUp)
+                ->__toString(),
+        ];
+    })->all();
+});
 
 $openSession = function (CashSessionService $service): void {
     try {
@@ -80,14 +133,17 @@ $closeSession = function (CashSessionService $service) {
             </div>
             <div class="lr-card__body">
                 <form wire:submit="openSession">
-                    <div class="lr-form-grid">
+                    <div class="lr-form-grid lr-cash-money-grid">
                         @foreach (Currency::cases() as $currency)
                             <div>
                                 <label class="form-label" for="opening-{{ $currency->value }}">
-                                    {{ __('cash.dashboard.opening') }} · {{ $currency->label() }} ({{ $currency->symbol() }})
+                                    {{ $currency->label() }} ({{ $currency->symbol() }})
                                 </label>
-                                <input id="opening-{{ $currency->value }}" type="text" inputmode="decimal"
-                                    wire:model="opening.{{ $currency->value }}" class="form-control" placeholder="0">
+                                <div class="lr-cash-money-input">
+                                    <input id="opening-{{ $currency->value }}" type="text" inputmode="decimal"
+                                        wire:model="opening.{{ $currency->value }}" class="form-control" placeholder="0">
+                                    <span>{{ $currency->symbol() }}</span>
+                                </div>
                             </div>
                         @endforeach
                     </div>
@@ -114,58 +170,65 @@ $closeSession = function (CashSessionService $service) {
                 <span class="lr-badge lr-badge--active">{{ __('cash.session_status.open') }}</span>
             </div>
             <div class="lr-card__body">
-                <div class="row g-3 mb-4">
-                    <div class="col-12 col-md-6">
-                        <div class="lr-stat">
-                            <span class="lr-stat__icon"><i class="bi bi-cash-stack"></i></span>
-                            <div>
-                                <p class="lr-stat__label">{{ __('cash.dashboard.payments') }}</p>
-                                <p class="lr-stat__value">{{ $activeSession->payments->count() }}</p>
-                            </div>
+                <div class="lr-cash-stats">
+                    <div class="lr-cash-stat">
+                        <span><i class="bi bi-cash-stack"></i></span>
+                        <div>
+                            <small>{{ __('cash.dashboard.payments') }}</small>
+                            <strong>{{ $activeSession->payments->count() }}</strong>
                         </div>
                     </div>
-                    <div class="col-12 col-md-6">
-                        <div class="lr-stat">
-                            <span class="lr-stat__icon is-accent"><i class="bi bi-receipt"></i></span>
-                            <div>
-                                <p class="lr-stat__label">{{ __('cash.dashboard.orders_with_balance') }}</p>
-                                <p class="lr-stat__value">{{ $this->pendingOrders->count() }}</p>
-                            </div>
+                    <div class="lr-cash-stat">
+                        <span class="is-accent"><i class="bi bi-receipt"></i></span>
+                        <div>
+                            <small>{{ __('cash.dashboard.orders_with_balance') }}</small>
+                            <strong>{{ $this->pendingOrders->count() }}</strong>
                         </div>
                     </div>
                 </div>
 
                 <h4 class="h6 mb-3">{{ __('cash.dashboard.by_currency') }}</h4>
-                <div class="table-responsive lr-table-responsive">
-                    <table class="table lr-table align-middle">
-                        <thead>
-                            <tr>
-                                <th>{{ __('common.currency') }}</th>
-                                <th>{{ __('cash.dashboard.opening') }}</th>
-                                <th>{{ __('cash.checkout.payments_history') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($activeSession->currencies as $row)
-                                <tr>
-                                    <td class="fw-bold">{{ $row->currency->value }} ({{ $row->currency->symbol() }})</td>
-                                    <td>{{ $row->currency->format($row->opening_amount, app()->getLocale()) }}</td>
-                                    <td>
-                                        @php
-                                            $paid = \Brick\Math\BigDecimal::zero();
-                                            foreach ($activeSession->payments as $payment) {
-                                                if ($payment->currency === $row->currency) {
-                                                    $paid = $paid->plus($payment->amount);
-                                                }
-                                            }
-                                        @endphp
-                                        {{ $row->currency->format($paid->__toString(), app()->getLocale()) }}
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                <div class="lr-cash-currency-grid">
+                    @foreach ($this->currencySummary as $row)
+                        <article class="lr-cash-currency">
+                            <div class="lr-cash-currency__head">
+                                <span class="lr-cash-currency__code">{{ $row['currency']->value }}</span>
+                                <span class="lr-text-small">{{ $row['currency']->label() }} ({{ $row['currency']->symbol() }})</span>
+                            </div>
+                            <dl>
+                                <div>
+                                    <dt>{{ __('cash.dashboard.opening') }}</dt>
+                                    <dd>{{ $row['currency']->format($row['opening'], app()->getLocale()) }}</dd>
+                                </div>
+                                <div>
+                                    <dt>{{ __('cash.checkout.payments_history') }}</dt>
+                                    <dd>{{ $row['currency']->format($row['paid'], app()->getLocale()) }}</dd>
+                                </div>
+                                <div class="is-expected">
+                                    <dt>{{ __('cash.dashboard.expected') }}</dt>
+                                    <dd>{{ $row['currency']->format($row['expected'], app()->getLocale()) }}</dd>
+                                </div>
+                            </dl>
+                        </article>
+                    @endforeach
                 </div>
+
+                <h4 class="h6 mb-3 mt-4">{{ __('cash.dashboard.pending_orders') }}</h4>
+                @if ($this->pendingOrders->isEmpty())
+                    <p class="lr-text-muted mb-0">{{ __('cash.dashboard.no_pending') }}</p>
+                @else
+                    <div class="lr-cash-pending">
+                        @foreach ($this->pendingOrders as $pending)
+                            <a href="{{ route('cash.checkout', $pending) }}" class="lr-cash-pending__row">
+                                <i class="bi bi-receipt"></i>
+                                <strong>{{ $pending->session?->table?->name ?? '—' }}</strong>
+                                <span>{{ $pending->session?->guest_count ?? 0 }} {{ __('pos.guests') }}</span>
+                                <b>{{ $pending->currency->format($pending->balance(), app()->getLocale()) }}</b>
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
             </div>
         </section>
 
@@ -178,15 +241,18 @@ $closeSession = function (CashSessionService $service) {
             </div>
             <div class="lr-card__body">
                 <form wire:submit="closeSession">
-                    <div class="lr-form-grid">
+                    <div class="lr-form-grid lr-cash-money-grid">
                         @foreach ($activeSession->currencies as $row)
                             <div>
                                 <label class="form-label" for="counted-{{ $row->currency->value }}">
                                     {{ __('cash.dashboard.counted') }} · {{ $row->currency->label() }} ({{ $row->currency->symbol() }})
                                 </label>
-                                <input id="counted-{{ $row->currency->value }}" type="text" inputmode="decimal"
-                                    wire:model="counted.{{ $row->currency->value }}" class="form-control"
-                                    value="{{ $row->opening_amount }}">
+                                <div class="lr-cash-money-input">
+                                    <input id="counted-{{ $row->currency->value }}" type="text" inputmode="decimal"
+                                        wire:model="counted.{{ $row->currency->value }}" class="form-control"
+                                        placeholder="{{ $row->opening_amount }}">
+                                    <span>{{ $row->currency->symbol() }}</span>
+                                </div>
                             </div>
                         @endforeach
                     </div>
@@ -201,4 +267,56 @@ $closeSession = function (CashSessionService $service) {
             </div>
         </section>
     @endif
+
+    <section class="lr-card mt-4">
+        <div class="lr-card__header">
+            <div>
+                <h3><i class="bi bi-clock-history"></i> {{ __('cash.dashboard.history') }}</h3>
+                <p>{{ __('cash.dashboard.collected') }} · {{ __('cash.dashboard.payments') }}</p>
+            </div>
+        </div>
+        <div class="lr-card__body">
+            @if ($this->history === [])
+                <p class="lr-text-muted mb-0">{{ __('cash.dashboard.no_history') }}</p>
+            @else
+                <div class="lr-shift-history">
+                    @foreach ($this->history as $entry)
+                        @php $shift = $entry['session']; @endphp
+                        <details class="lr-shift-history__item" wire:key="shift-{{ $shift->id }}">
+                            <summary>
+                                <span class="lr-shift-history__id">{{ __('cash.dashboard.shift') }} #{{ $shift->id }}</span>
+                                <span class="lr-text-small">{{ $shift->opened_at->translatedFormat('d M Y H:i') }}</span>
+                                <span class="lr-badge {{ $shift->closed_at ? 'lr-badge--active' : '' }}">
+                                    {{ $shift->closed_at ? __('cash.session_status.closed') : __('cash.session_status.open') }}
+                                </span>
+                                <span class="lr-shift-history__count">{{ $entry['payments_count'] }}</span>
+                                <i class="bi bi-chevron-down"></i>
+                            </summary>
+                            <div class="lr-shift-history__detail">
+                                @foreach ($shift->currencies as $currencyRow)
+                                    @php
+                                        $code = $currencyRow->currency->value;
+                                        $amount = $entry['collected'][$code] ?? '0';
+                                    @endphp
+                                    <div class="lr-shift-history__currency">
+                                        <span class="lr-shift-history__code">{{ $code }}</span>
+                                        <div>
+                                            <small>{{ $currencyRow->currency->label() }} · {{ __('cash.dashboard.collected') }}</small>
+                                            <strong>{{ $currencyRow->currency->format($amount, app()->getLocale()) }}</strong>
+                                        </div>
+                                        <span class="lr-text-small lr-text-muted">
+                                            {{ __('cash.dashboard.opening') }}: {{ $currencyRow->currency->format($currencyRow->opening_amount, app()->getLocale()) }}
+                                        </span>
+                                    </div>
+                                @endforeach
+                                <a href="{{ route('reports.cash') }}" class="btn btn-soft btn-sm w-100">
+                                    <i class="bi bi-bar-chart"></i> {{ __('cash.dashboard.details') }}
+                                </a>
+                            </div>
+                        </details>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+    </section>
 </div>

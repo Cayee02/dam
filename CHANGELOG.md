@@ -1,5 +1,57 @@
 # Changelog
 
+## 2.11.2 — 2026-11-27
+- El botón de **Impresión de ventas** ahora abre **Impresoras y colas** (`/settings/printers`) en lugar de Ventas detalladas.
+- Quitado el acceso **Impresoras y colas** del sidebar para reducir la cantidad de enlaces; se accede desde **Impresiones**.
+- Renombrado el enlace del sidebar de **Impresión de ventas** a **Impresiones** (en ES; `Printing` en EN e `인쇄` en KO).
+
+## 2.11.1 — 2026-11-27
+- Corregido el sidebar: los enlaces padre **Configuración** y **Reportes** ya no se resaltan junto a sus submenús. Ahora solo se marca el enlace de la ruta actual.
+- Prueba de regresión que verifica un único enlace activo en `/settings/printers` y `/reports/sales`.
+
+## 2.11.0 — 2026-11-27
+- Nuevo módulo **Impresoras y colas** (`/settings/printers`) con CRUD de impresoras de caja/cocina, conexión por IP (ESC/POS TCP 9100), bridge local o navegador, papel, copias, prueba y reintentos.
+- `KitchenService` encola la comanda por estación y `PaymentService` encola el comprobante al cobrar. Si la impresión falla, la comanda y el pago quedan registrados y el error se muestra en la cola y en el KDS.
+- Comando `app:process-print-queue` para reintentar trabajos pendientes sin Redis.
+- Impresora objetivo documentada: Laimonton RP331A 80 mm 250 mm/s para caja y cocina.
+- SIFEN QR sigue bloqueado y la impresión automática del navegador no se presenta como impresión silenciosa.
+- Pruebas de configuración, encolado y fallo de red.
+
+## 2.10.0 — 2026-11-27
+- Nuevo módulo **Impresión de ventas** en `Configuración → Impresión de ventas` (`/settings/sales-print`).
+- Configuración persistida de papel (80/58 mm), copias (1–3), tamaño de letra, intensidad, bloques del ticket, mensajes, impresión automática y vista previa en vivo.
+- El comprobante de pago aplica la configuración guardada (papel, tipografía, copias, logo, equivalencias, barcode y mensajes).
+- Impresora objetivo declarada: Laimonton RP331A 80 mm 250 mm/s (caja y cocina).
+- SIFEN QR se muestra bloqueado y desactivado; la impresión automática usa el diálogo del navegador, sin prometer impresión silenciosa.
+- Documentado en `docs/PRINTING_SYSTEM.md` y `docs/MANUAL.md`; añadidas pruebas del módulo y del comprobante.
+
+## 2.9.15 — 2026-11-27
+- Añadido el historial de turnos en `/cash`: lista desplegable de los últimos turnos con estado, fecha, cantidad de pagos y recaudado por moneda.
+- Añadida la tabla de turnos registrados en `/reports/cash`, con importes recaudados por moneda, neto y botón para seleccionar cualquier turno y ver su detalle.
+- Pruebas actualizadas para ambos historiales.
+
+## 2.9.14 — 2026-11-27
+- Rediseñado `/reports/cash`: encabezado del turno con estado y datos de apertura/cierre, KPIs (bruto, reembolsos, neto y pagos), tarjetas de arqueo por moneda con indicador de cuadre/diferencia, desglose por método de pago y últimos pagos.
+- Reutilizados los estilos del reporte de ventas y añadidos componentes visuales específicos del arqueo.
+- Nueva prueba que verifica el encabezado, las tarjetas de arqueo y los pagos recientes.
+
+## 2.9.13 — 2026-11-27
+- Reemplazada la exportación CSV de ventas por **XLSX** y **PDF**.
+- Nuevo `XlsxExporter` (ZipArchive + SpreadsheetML): cuatro hojas con importes numéricos y formato contable, sin dependencias externas.
+- Nuevo `PdfDocument` (Helvetica/WinAnsi): informe PDF A4 apaisado con KPIs, tablas y pie de marca, sin dependencias externas.
+- Rutas `reports.sales.export.xlsx` y `reports.sales.export.pdf`; el CSV quedó eliminado.
+- Pruebas que validan la estructura del XLSX y del PDF generado.
+
+## 2.9.12 — 2026-11-27
+- Rediseñada la vista previa del catálogo: texto actualizado, badge de solo lectura, barra de herramientas y selector de **4 / 5 / 6 / 8 tarjetas por fila**.
+- Rediseñado el panel de caja: tarjetas por moneda con fondo, pagos y total esperado, lista de cuentas pendientes con acceso directo al cobro y campos de fondo/contado con sufijo de moneda.
+- Nuevas pruebas para el selector de columnas y el resumen del turno.
+
+## 2.9.11 — 2026-11-27
+- Actualizado el texto de marca del login en español, inglés y coreano.
+- El pie del login ahora dice **Desarrollado por Leo Systems** y enlaza a `https://leo-systems-py.com`.
+- Eliminada la etiqueta “Instalación individual” de la pantalla de acceso.
+
 ## 2.9.10 — 2026-11-27
 - Reemplazado el preloader oscuro animado por una pantalla clara y minimalista: logo, nombre del restaurante y una barra de progreso fina.
 - Duración reducida de 1100 ms a 700 ms, con transición de salida más rápida.
