@@ -15,7 +15,7 @@ Entregar un sistema web de instalación individual, desplegable en el dominio pr
 - Fase 06: completada (cancelaciones, devoluciones, reembolsos e inventario).
 - Fase 07: completada (PWA, offline limitado y dashboard/notificaciones táctiles).
 - Fase 08: completada (reportes conciliados y adaptador fiscal aislado/deshabilitado).
-- Fase 09: siguiente fase a implementar.
+- Fase 09: software, manual y checklist completados; pendiente de pruebas reales con tablet, impresoras, dominio y piloto.
 
 ## Fases
 
@@ -146,19 +146,20 @@ Salida: PWA instalable y comportamiento offline comprensible, sin pérdida ni du
 
 Salida: reportes conciliados; emisión fiscal solo tras homologación y validación profesional.
 
-## Fase 09 — Pruebas y lanzamiento
+## Fase 09 — Pruebas y lanzamiento (software completado)
 
-- Prueba de operación completa con tablet real.
-- Pruebas con impresoras y tamaños de papel reales.
-- Pruebas de carga razonables para una instalación.
-- Backups y restauración.
-- HTTPS, permisos y hardening.
-- Manual de instalación y manual rápido de usuario.
-- Piloto en restaurante.
-- Corrección de fricciones de UX.
-- Checklist de producción.
+- [x] Comando `app:preflight` y verificación automática.
+- [x] Checklist de producción y plan de rollback (`docs/CHECKLIST_PRODUCCION.md`).
+- [x] Matriz de pruebas reales y criterio de cierre del piloto (`docs/PRUEBAS_REALES.md`).
+- [x] Manual completo, guía rápida y visor de documentación dentro de la app.
+- [x] Pruebas automatizadas: 155 casos, 457 aserciones, 0 fallos.
+- [ ] Prueba de operación completa con tablet real.
+- [ ] Pruebas con impresoras térmicas reales y papel 58/80 mm.
+- [ ] Backups y restauración en servidor real.
+- [ ] HTTPS, cron, colas y hardening en dominio real.
+- [ ] Piloto en restaurante y aprobación final.
 
-Salida: instalación reproducible en dominio real y personal capacitado.
+Salida: instalación reproducible en dominio real y personal capacitado. La fase se cierra solo con la evidencia pendiente completada.
 
 ## Orden recomendado
 

@@ -106,3 +106,10 @@ En tablet vertical:
 - Los botones usan la paleta de la instalación: degradados suaves, sombra ligera y realce al tacto.
 - Todas las variantes (primaria, secundaria, éxito, advertencia, peligro) respetan los tokens de marca.
 - El sidebar y la marca no muestran subrayado, incluso en hover o foco; el foco se indica con contorno.
+- Los botones usan un acabado translúcido ("glass") con desenfoque ligero, brillo interior y sombra del color de marca; el texto mantiene contraste.
+- El sidebar tiene un rail lateral de marca, textura sutil de cocina, etiquetas tipo comanda y resplandor en el módulo activo.
+- El preloader aparece una vez por sesión: muestra la marca, una olla con vapor animado y una barra de progreso; se puede tocar para omitirlo.
+- Durante peticiones Livewire aparece una barra superior delgada con el color de marca, sin bloquear la interacción.
+- El preloader también se gestiona en navegaciones `wire:navigate`, por lo que nunca queda fijo tras cambiar de pantalla.
+- Bootstrap se carga antes que los tokens del sistema para que las variantes de botones hereden siempre la paleta configurada.
+- La selección de mesas muestra un resumen libre/ocupada/cuenta solicitada y tarjetas con número grande, acción principal de 56 px y herramientas táctiles de 48 px.

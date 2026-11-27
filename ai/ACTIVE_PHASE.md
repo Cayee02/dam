@@ -1,27 +1,27 @@
 # Fase activa
 
-## Estado: Fase 08 completada → preparar Fase 09
+## Estado: Fase 09 — SOFTWARE COMPLETADO · VALIDACIÓN REAL PENDIENTE
 
 - Fases 00 a 08: completadas. Ver `ai/PHASES/`.
-- Siguiente: Fase 09 — Pruebas, instalación y lanzamiento (`PHASE_09.md`).
+- Fase 09: software, documentación y checklist completados. Ver `ai/PHASES/PHASE_09.md`.
+- Pendiente: pruebas con tablet/impresoras reales, dominio, respaldo en servidor y piloto. Ver `docs/PRUEBAS_REALES.md`.
+- Catálogo real cargado desde `DAM MENU NOVO(A).pdf` (13 categorías, 74 platos, 62 fotos). Ver `docs/DAM_MENU_IMPORT.md`.
 
-## Antes de empezar la Fase 09
+## Antes de pasar a producción
 
-1. Leer `AGENTS.md`, `README.md`, `ROADMAP.md`, `docs/TESTING_STRATEGY.md`, `docs/INSTALLATION.md` y `docs/SECURITY.md`.
-2. Probar flujo completo en tablet real, horizontal y vertical.
-3. Probar impresoras térmicas reales, tamaños de papel y el diálogo de impresión.
-4. Verificar HTTPS, backups, restauración, permisos por rol y logs sin secretos.
-5. No habilitar facturación fiscal sin homologación DNIT y validación profesional.
+1. Ejecutar `php artisan app:preflight`.
+2. Revisar `docs/CHECKLIST_PRODUCCION.md`.
+3. Completar `docs/PRUEBAS_REALES.md` con evidencia.
+4. No habilitar facturación fiscal sin homologación DNIT y validación profesional.
+5. Mantener actualizados `docs/MANUAL.md` y `docs/GUIA_RAPIDA.md` si cambia la operación.
 
-## Entorno local actual
+## Comandos útiles
 
-- Base de desarrollo: `leo_restaurant_v2` (MySQL).
-- Comandos:
-  - `php artisan test`
-  - `php artisan serve`
-  - `npm run dev` / `npm run build`
-  - `php artisan app:create-admin`
-  - `php scripts/generate-pwa-icons.php`
-- Reportes: `/reports`, `/reports/sales`, `/reports/cash`.
-- Fiscal: adaptador deshabilitado por defecto (`FISCAL_ENABLED=false`).
-- No guardar credenciales ni certificados fiscales en este archivo ni en el repositorio.
+- `php artisan test`
+- `php artisan app:preflight`
+- `php artisan app:create-admin`
+- `php artisan serve`
+- `npm run dev` / `npm run build`
+- `php scripts/generate-pwa-icons.php`
+
+No guardar credenciales ni certificados fiscales en este archivo ni en el repositorio.

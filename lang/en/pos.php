@@ -37,6 +37,7 @@ return [
     'remove_item' => 'Remove item',
     'remove_confirm' => 'Remove :name from the ticket? Only allowed before sending to kitchen.',
     'added_at' => 'Added',
+    'last_added' => 'Last added',
     'quick_notes_list' => [
         'no_onion' => 'No onions',
         'no_spicy' => 'Not spicy',

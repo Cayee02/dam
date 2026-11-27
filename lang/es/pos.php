@@ -37,6 +37,7 @@ return [
     'remove_item' => 'Quitar artículo',
     'remove_confirm' => '¿Quitar :name del ticket? Solo se permite antes de enviar a cocina.',
     'added_at' => 'Agregado',
+    'last_added' => 'Último agregado',
     'quick_notes_list' => [
         'no_onion' => 'Sin cebolla',
         'no_spicy' => 'Sin picante',

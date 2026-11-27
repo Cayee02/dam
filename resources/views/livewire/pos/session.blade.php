@@ -349,6 +349,25 @@ $mergeTable = function (TableSessionService $service): void {
         </button>
     </div>
 
+    @if ($activeOrder)
+        @php
+            $lastItem = $activeOrder->activeItems()->sortByDesc('added_at')->first();
+        @endphp
+        <div class="lr-pos-mini-ticket {{ $activePanel === 'ticket' ? 'is-hidden' : '' }}" data-lr-mini-ticket>
+            <button type="button" class="lr-pos-mini-ticket__button" wire:click="switchPanel('ticket')">
+                <i class="bi bi-receipt"></i>
+                <span class="lr-pos-mini-ticket__table">{{ $activeSession->table->name }}</span>
+                <span class="lr-pos-mini-ticket__people">{{ $activeSession->guest_count }} {{ __('pos.guests') }}</span>
+                <span class="lr-pos-mini-ticket__count">{{ $activeOrder->activeItems()->count() }}</span>
+                <strong class="lr-pos-mini-ticket__total">{{ $activeOrder->formattedTotal(app()->getLocale()) }}</strong>
+            </button>
+            @if ($lastItem)
+                <span class="lr-pos-mini-ticket__last" title="{{ __('pos.last_added') }}">
+                    <i class="bi bi-clock-history"></i> {{ $lastItem->product_name }}
+                </span>
+            @endif
+        </div>
+    @endif
 
     <div class="lr-pos-layout">
         <section class="lr-pos-panel {{ $activePanel === 'ticket' ? '' : 'is-hidden' }}">
@@ -426,13 +445,13 @@ $mergeTable = function (TableSessionService $service): void {
                 @endif
             </div>
 
-            <div class="lr-pos-panel__footer d-grid gap-2">
-                <div class="d-flex align-items-center justify-content-between">
-                    <span class="fw-bold">{{ __('pos.total') }}</span>
-                    <strong class="fs-4">{{ $activeOrder?->formattedTotal(app()->getLocale()) ?? '—' }}</strong>
+            <div class="lr-pos-panel__footer">
+                <div class="lr-pos-total">
+                    <span class="lr-pos-total__label">{{ __('pos.total') }}</span>
+                    <strong class="lr-pos-total__value">{{ $activeOrder?->formattedTotal(app()->getLocale()) ?? '—' }}</strong>
                 </div>
 
-                <button type="button" class="btn btn-primary btn-lg" wire:click="sendToKitchen" wire:loading.attr="disabled">
+                <button type="button" class="btn btn-primary btn-lg w-100" wire:click="sendToKitchen" wire:loading.attr="disabled">
                     <span wire:loading.remove><i class="bi bi-printer"></i> {{ __('pos.send_kitchen') }}</span>
                     <span wire:loading>{{ __('common.loading') }}</span>
                 </button>
@@ -445,57 +464,69 @@ $mergeTable = function (TableSessionService $service): void {
                     @endif
                 @endcan
 
-                <div class="lr-inline">
+                <div class="lr-pos-actions-row">
                     @if ($activeSession->status === \App\Enums\TableSessionStatus::BillRequested)
-                        <button type="button" class="btn btn-soft flex-fill" wire:click="cancelBill">
-                            {{ __('dining.actions.cancel_bill') }}
+                        <button type="button" class="btn btn-soft" wire:click="cancelBill">
+                            <i class="bi bi-receipt-x"></i> {{ __('dining.actions.cancel_bill') }}
                         </button>
                     @else
-                        <button type="button" class="btn btn-soft flex-fill" wire:click="requestBill">
+                        <button type="button" class="btn btn-soft" wire:click="requestBill">
                             <i class="bi bi-receipt"></i> {{ __('pos.request_bill') }}
                         </button>
                     @endif
-                    <button type="button" class="btn btn-outline-danger flex-fill" wire:click="closeTable"
+                    <button type="button" class="btn btn-outline-danger" wire:click="closeTable"
                         wire:confirm="{{ __('dining.confirm.close', ['name' => $activeSession->table->name]) }}">
-                        {{ __('pos.close_session') }}
+                        <i class="bi bi-box-arrow-right"></i> {{ __('pos.close_session') }}
                     </button>
                 </div>
 
-                <div class="lr-inline">
-                    <select class="form-select form-select-sm" wire:model="transferTarget" aria-label="{{ __('dining.actions.transfer') }}">
-                        <option value="">{{ __('dining.actions.transfer') }}…</option>
-                        @foreach (\App\Models\DiningTable::query()->where('is_active', true)->where('id', '!=', $activeSession->dining_table_id)->orderBy('name')->get() as $candidate)
-                            @if (! $candidate->activeSession()->exists())
-                                <option value="{{ $candidate->id }}">{{ $candidate->name }}</option>
-                            @endif
-                        @endforeach
-                    </select>
-                    <button type="button" class="btn btn-soft btn-sm" wire:click="transferTable">{{ __('common.confirm') }}</button>
-                </div>
+                <details class="lr-pos-quick">
+                    <summary>
+                        <i class="bi bi-sliders2"></i> {{ __('common.actions') }}
+                        <span class="lr-pos-quick__count">{{ __('pos.drafts_count') }}: <strong data-lr-draft-count>0</strong></span>
+                        <i class="bi bi-chevron-down lr-pos-quick__chevron"></i>
+                    </summary>
+                    <div class="lr-pos-quick__body">
+                        <div class="lr-inline">
+                            <select class="form-select" wire:model="transferTarget" aria-label="{{ __('dining.actions.transfer') }}">
+                                <option value="">{{ __('dining.actions.transfer') }}…</option>
+                                @foreach (\App\Models\DiningTable::query()->where('is_active', true)->where('id', '!=', $activeSession->dining_table_id)->orderBy('name')->get() as $candidate)
+                                    @if (! $candidate->activeSession()->exists())
+                                        <option value="{{ $candidate->id }}">{{ $candidate->name }}</option>
+                                    @endif
+                                @endforeach
+                            </select>
+                            <button type="button" class="btn btn-soft lr-pos-quick__confirm" wire:click="transferTable"
+                                aria-label="{{ __('common.confirm') }}">
+                                <i class="bi bi-check2"></i>
+                            </button>
+                        </div>
 
-                <div class="lr-inline">
-                    <select class="form-select form-select-sm" wire:model="mergeTarget" aria-label="{{ __('dining.actions.merge') }}">
-                        <option value="">{{ __('dining.actions.merge') }}…</option>
-                        @foreach (\App\Models\TableSession::query()->whereIn('status', ['open', 'bill_requested'])->where('id', '!=', $activeSession->id)->with('table')->get() as $candidate)
-                            <option value="{{ $candidate->id }}">{{ $candidate->table?->name }} ({{ $candidate->guest_count }})</option>
-                        @endforeach
-                    </select>
-                    <button type="button" class="btn btn-soft btn-sm" wire:click="mergeTable">{{ __('common.confirm') }}</button>
-                </div>
+                        <div class="lr-inline">
+                            <select class="form-select" wire:model="mergeTarget" aria-label="{{ __('dining.actions.merge') }}">
+                                <option value="">{{ __('dining.actions.merge') }}…</option>
+                                @foreach (\App\Models\TableSession::query()->whereIn('status', ['open', 'bill_requested'])->where('id', '!=', $activeSession->id)->with('table')->get() as $candidate)
+                                    <option value="{{ $candidate->id }}">{{ $candidate->table?->name }} ({{ $candidate->guest_count }})</option>
+                                @endforeach
+                            </select>
+                            <button type="button" class="btn btn-soft lr-pos-quick__confirm" wire:click="mergeTable"
+                                aria-label="{{ __('common.confirm') }}">
+                                <i class="bi bi-check2"></i>
+                            </button>
+                        </div>
 
-                <p class="lr-text-small lr-text-muted mb-0">{{ __('pos.session_notice') }}</p>
+                        <div class="lr-pos-quick__drafts">
+                            <button type="button" class="btn btn-outline-warning" wire:click="saveLocalDraft">
+                                <i class="bi bi-cloud-slash"></i> {{ __('pos.local_draft') }}
+                            </button>
+                            <button type="button" class="btn btn-soft" wire:click="clearLocalDrafts">
+                                <i class="bi bi-trash"></i> {{ __('pos.clear_drafts') }}
+                            </button>
+                        </div>
 
-                <div class="lr-inline">
-                    <button type="button" class="btn btn-outline-warning flex-fill" wire:click="saveLocalDraft">
-                        <i class="bi bi-cloud-slash"></i> {{ __('pos.local_draft') }}
-                    </button>
-                    <button type="button" class="btn btn-soft flex-fill" wire:click="clearLocalDrafts">
-                        <i class="bi bi-trash"></i> {{ __('pos.clear_drafts') }}
-                    </button>
-                </div>
-                <p class="lr-text-small lr-text-muted mb-0">
-                    {{ __('pos.drafts_count') }}: <strong data-lr-draft-count>0</strong>
-                </p>
+                        <p class="lr-text-small lr-text-muted mb-0">{{ __('pos.session_notice') }}</p>
+                    </div>
+                </details>
             </div>
         </section>
 

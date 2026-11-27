@@ -63,6 +63,19 @@ class AdminAccessTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_layouts_include_the_kitchen_preloader(): void
+    {
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('data-lr-preloader', false)
+            ->assertSee(__('common.preloader_title'));
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('data-lr-preloader', false);
+    }
+
     public function test_layouts_include_custom_confirmation_labels(): void
     {
         $this->actingAs(User::factory()->admin()->create())

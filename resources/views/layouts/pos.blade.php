@@ -40,6 +40,8 @@
 </head>
 
 <body class="lr-pos" data-confirm-title="{{ __('common.confirm') }}" data-confirm-ok="{{ __('common.confirm') }}" data-confirm-cancel="{{ __('common.cancel') }}">
+    <x-preloader :restaurant="$restaurant" />
+
     <header class="lr-pos-topbar">
         <a class="lr-pos-brand" href="{{ route('dashboard') }}" aria-label="{{ __('pos.back_to_admin') }}">
             <span class="lr-pos-brand__logo">

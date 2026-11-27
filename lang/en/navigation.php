@@ -27,4 +27,5 @@ return [
     'stations' => 'Stations',
     'refunds' => 'Refunds',
     'inventory' => 'Inventory',
+    'docs' => 'Manual and guides',
 ];

@@ -1,5 +1,47 @@
 # Changelog
 
+## 2.9.1 — 2026-11-27
+- Compactado el pie del ticket del POS: traslado, unión, borradores y avisos quedan dentro de un panel desplegable **Acciones**.
+- Añadida una barra resumen fija en tablet con mesa, ocupantes, cantidad, último artículo y total, siempre visible al cargar productos.
+- Reducidos paddings y tamaños del pie y de las líneas del ticket en pantallas pequeñas, manteniendo botones de al menos 44 px.
+- Actualizada la documentación del manual y las pruebas del POS.
+
+## 2.9.0 — 2026-11-26
+- Importado el menú real de Restaurante DAM desde `DAM MENU NOVO(A).pdf`: 13 categorías, 74 platos y precios en PYG.
+- Extraídas 62 fotos de plato del PDF, guardadas en `storage/app/public/products/dam/` y vinculadas a los productos.
+- Añadido `php artisan app:import-dam-menu` con opción `--replace` para desactivar el catálogo de demostración.
+- Nombres y descripciones en español, inglés y coreano; el texto coreano se transcribió manualmente porque el PDF no lo expone.
+- Documentado el proceso y las advertencias en `docs/DAM_MENU_IMPORT.md`, accesible desde `/docs`.
+- Pruebas ampliadas a 158 casos.
+
+## 2.8.4 — 2026-11-26
+- Fase 09 implementada en software: checklist de producción, matriz de pruebas reales y plan de rollback.
+- Añadido el comando `php artisan app:preflight` para verificar entorno, base de datos, storage, assets, usuarios y fiscal.
+- Creado el visor interactivo de documentación en `/docs`, accesible desde el menú de usuario bajo **Mi perfil**.
+- El visor incluye búsqueda, índice por sección, copia de bloques de código e impresión.
+- Manual y guía rápida actualizados con el visor, la fase final y las verificaciones.
+- Pruebas ampliadas a 155 casos, 457 aserciones, 0 fallos.
+- Pendiente de evidencia real: tablets, impresoras, dominio, respaldo en servidor y piloto.
+
+## 2.8.3 — 2026-11-26
+- Añadido `docs/MANUAL.md`: manual completo por rol, módulos, flujos y solución de problemas.
+- Añadido `docs/GUIA_RAPIDA.md`: pasos esenciales en una página para uso diario en tablet.
+- El README enlaza ambos documentos y el contenido del paquete los incluye.
+
+## 2.8.2 — 2026-11-26
+- Corregido el preloader al navegar con `wire:navigate`: ahora se reinicia y se retira en cada navegación SPA.
+- Corregido el orden de CSS: Bootstrap se importa dentro de `app.css`, por lo que los botones `btn-primary` respetan los colores de `/settings` en lugar de usar el azul por defecto.
+- Vista `/pos/tables` rediseñada: resumen de salón, tarjetas de mesa premium, número grande, acciones principales amplias y herramientas táctiles.
+- Pruebas ampliadas a 151 casos, 447 aserciones, 0 fallos.
+
+## 2.8.1 — 2026-11-26
+- Botones globales con estilo glass translúcido que respeta los colores configurados en `/settings`.
+- Sidebar rediseñado con identidad de cocina: rail de marca, textura, iconos en losetas y elemento activo con resplandor.
+- Preloader de bienvenida con olla/humo animados, marca del restaurante, barra de progreso y opción de salto.
+- El preloader se muestra una sola vez por sesión de navegador.
+- Barra superior de progreso durante peticiones Livewire.
+- Pruebas ampliadas a 150 casos, 443 aserciones, 0 fallos.
+
 ## 2.8.0 — 2026-11-26
 - Fase 08 completada: reportes diarios, de ventas y de caja con totales DECIMAL conciliados.
 - Reporte de ventas por producto, método de pago y usuario, con filtros de fecha y exportación CSV.

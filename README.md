@@ -3,12 +3,12 @@
 **Sistema web de gestión para restaurantes, con POS táctil, pedidos, cocina, caja y facturación.**
 Producto instalable de Leo Systems.
 
-- Versión: 2.8.0 (Fases 00 a 08 implementadas)
+- Versión: 2.9.1 (Fases 00 a 08 completadas; Fase 09 con software listo y validación real pendiente; menú DAM importado y POS compacto)
 - Enfoque: aplicación web de instalación individual
 - Despliegue: dominio o subdominio propio del restaurante
 - Idiomas de interfaz: español, inglés y coreano
 - Monedas base: PYG (Gs), USD ($), BRL (R$)
-- Estado: operación completa con reportes conciliados; adaptador fiscal aislado y deshabilitado hasta homologación; falta lanzamiento/piloto
+- Estado: sistema completo con manual integrado, checklist de producción y verificación automática; pendiente de tablet/impresoras reales y piloto
 
 ## 1. Qué estamos construyendo
 
@@ -56,7 +56,10 @@ Los permisos son simples. No se construye un sistema de roles excesivamente gran
 24. Dashboard universal con accesos rápidos táctiles y notificaciones laterales configurables.
 25. Reportes conciliados de ventas, caja, productos, métodos de pago y usuarios.
 26. Adaptador fiscal aislado y deshabilitado hasta homologación DNIT y validación profesional.
-27. Arquitectura preparada para piloto y lanzamiento.
+27. Visor de documentación interactivo dentro de la app, accesible desde el menú de usuario.
+28. Checklist de producción, comando `app:preflight` y registro de pruebas reales.
+29. Catálogo real importado desde `DAM MENU NOVO(A).pdf`: 13 categorías, 74 platos con precios en PYG, traducciones y 62 fotos, mediante `php artisan app:import-dam-menu`.
+30. Arquitectura preparada para piloto y lanzamiento.
 
 ## 4. Stack
 
@@ -189,7 +192,16 @@ Guía completa: `docs/INSTALLATION.md`. Los datos de ejemplo no se cargan en pro
 
 La integración fiscal debe investigarse con documentación oficial vigente de DNIT y validación de un profesional tributario. No inventar XML, CDC, firma, endpoints, numeración ni estados. Mantener el módulo fiscal desacoplado de pedidos y caja. No habilitar producción sin homologación y pruebas. Fuentes iniciales en `docs/SIFEN_SOURCES.md`.
 
-## 10. Cómo trabajar con IA
+## 10. Manual de uso
+
+- **Dentro de la app:** menú de usuario → **Manual y guías**, o abrir `/docs`.
+- Visor interactivo con búsqueda, índice por sección, copia de código e impresión.
+- [`docs/MANUAL.md`](docs/MANUAL.md) — manual completo por rol y por módulo.
+- [`docs/GUIA_RAPIDA.md`](docs/GUIA_RAPIDA.md) — pasos esenciales en una página.
+- [`docs/DAM_MENU_IMPORT.md`](docs/DAM_MENU_IMPORT.md) — importación del menú DAM, fotos y advertencias.
+- [`docs/CHECKLIST_PRODUCCION.md`](docs/CHECKLIST_PRODUCCION.md) y [`docs/PRUEBAS_REALES.md`](docs/PRUEBAS_REALES.md) — cierre del proyecto.
+
+## 11. Cómo trabajar con IA
 
 1. Leer `AGENTS.md`, `README.md`, `ROADMAP.md` y la documentación indicada en AGENTS.
 2. Confirmar la fase activa en `ai/PHASES/` y `ai/ACTIVE_PHASE.md`.

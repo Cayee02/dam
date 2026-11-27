@@ -21,6 +21,18 @@ class PosFlowTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_table_picker_has_premium_summary_and_large_actions(): void
+    {
+        DiningTable::factory()->create(['name' => 'Mesa 7']);
+
+        $this->actingAs(User::factory()->waiter()->create())
+            ->get(route('pos.tables'))
+            ->assertOk()
+            ->assertSee('lr-pos-summary', false)
+            ->assertSee('lr-table-card__primary', false)
+            ->assertSee(__('dining.actions.open'));
+    }
+
     public function test_waiter_can_open_table_from_pos_and_go_to_ticket(): void
     {
         $waiter = User::factory()->waiter()->create();
@@ -147,6 +159,27 @@ class PosFlowTest extends TestCase
             ->assertSee('비빔밥')
             ->assertSee('메인')
             ->assertSee(__('pos.ticket', [], 'ko'));
+    }
+
+    public function test_ticket_actions_are_compact_and_mini_ticket_tracks_the_order(): void
+    {
+        $waiter = User::factory()->waiter()->create();
+        $this->actingAs($waiter);
+        $session = $this->openSession($waiter);
+        $product = Product::factory()->create([
+            'name' => 'Wagyu 200 g',
+            'price' => '175000.0000',
+            'currency' => Currency::PYG,
+        ]);
+
+        Livewire::test('pos.session')
+            ->set('sessionId', $session->id)
+            ->call('chooseProduct', $product->id)
+            ->assertSee('lr-pos-mini-ticket', false)
+            ->assertSee('Wagyu 200 g')
+            ->assertSee('lr-pos-total', false)
+            ->assertSee('lr-pos-quick', false)
+            ->assertDontSee('form-select-sm', false);
     }
 
     private function openSession(User $user): TableSession

@@ -37,6 +37,7 @@ return [
     'remove_item' => '항목 제거',
     'remove_confirm' => ':name을(를) 주문서에서 제거할까요? 주방 전송 전에만 가능합니다.',
     'added_at' => '추가 시각',
+    'last_added' => '마지막 추가',
     'quick_notes_list' => [
         'no_onion' => '양파 빼기',
         'no_spicy' => '맵지 않게',

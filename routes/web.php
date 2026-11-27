@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Cash\CashPaymentReceiptController;
 use App\Http\Controllers\Cash\CashPrecheckController;
+use App\Http\Controllers\DocsController;
 use App\Http\Controllers\Kitchen\KitchenTicketPrintController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Pwa\ManifestController;
@@ -34,6 +35,9 @@ Route::middleware(['auth', 'can:access-admin'])->group(function () {
         Volt::route('/pos/tables', 'pos.tables')->name('pos.tables');
         Volt::route('/pos/session/{tableSession}', 'pos.session')->name('pos.session');
     });
+
+    Route::get('/docs', [DocsController::class, 'index'])->name('docs.index');
+    Route::get('/docs/{slug}', [DocsController::class, 'show'])->name('docs.show');
 
     Route::middleware('can:charge')->group(function () {
         Volt::route('/cash', 'cash.index')->name('cash.index');

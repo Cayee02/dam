@@ -40,6 +40,8 @@
 </head>
 
 <body class="lr-guest" data-confirm-title="{{ __('common.confirm') }}" data-confirm-ok="{{ __('common.confirm') }}" data-confirm-cancel="{{ __('common.cancel') }}">
+    <x-preloader :restaurant="$restaurant" />
+
     <main class="lr-auth">
         <x-toast-stack :restaurant="$restaurant" />
 

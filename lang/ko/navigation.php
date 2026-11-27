@@ -27,4 +27,5 @@ return [
     'stations' => '스테이션',
     'refunds' => '반품',
     'inventory' => '재고',
+    'docs' => '매뉴얼 및 가이드',
 ];

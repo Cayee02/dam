@@ -40,6 +40,8 @@
 </head>
 
 <body class="lr-app" data-confirm-title="{{ __('common.confirm') }}" data-confirm-ok="{{ __('common.confirm') }}" data-confirm-cancel="{{ __('common.cancel') }}">
+    <x-preloader :restaurant="$restaurant" />
+
     <a class="lr-skip-link" href="#main-content">{{ __('common.skip_to_content') }}</a>
 
     <div class="lr-shell">
@@ -293,6 +295,11 @@
                                 </a>
                             </li>
                             <li>
+                                <a class="dropdown-item" href="{{ route('docs.index') }}">
+                                    <i class="bi bi-journal-text"></i> {{ __('navigation.docs') }}
+                                </a>
+                            </li>
+                            <li>
                                 <hr class="dropdown-divider">
                             </li>
                             <li>
@@ -310,7 +317,8 @@
 
             <main id="main-content" class="lr-content">
                 <x-toast-stack :restaurant="$restaurant" />
-                {{ $slot }}
+                {{ $slot ?? '' }}
+                @yield('content')
             </main>
         </div>
     </div>

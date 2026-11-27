@@ -243,6 +243,36 @@ $merge = function (TableSessionService $service): void {
         </section>
     @endif
 
+    @php
+        $freeCount = $this->tables->filter(fn ($item) => $item->status()->value === 'free')->count();
+        $occupiedCount = $this->tables->filter(fn ($item) => $item->status()->value === 'occupied')->count();
+        $billCount = $this->tables->filter(fn ($item) => $item->status()->value === 'bill_requested')->count();
+    @endphp
+
+    <section class="lr-pos-summary">
+        <div class="lr-pos-summary__item">
+            <span class="lr-pos-summary__icon lr-badge--active"><i class="bi bi-check2-circle"></i></span>
+            <div>
+                <div class="lr-pos-summary__value">{{ $freeCount }}</div>
+                <div class="lr-pos-summary__label">{{ __('dining.table_status.free') }}</div>
+            </div>
+        </div>
+        <div class="lr-pos-summary__item">
+            <span class="lr-pos-summary__icon"><i class="bi bi-person-fill"></i></span>
+            <div>
+                <div class="lr-pos-summary__value">{{ $occupiedCount }}</div>
+                <div class="lr-pos-summary__label">{{ __('dining.table_status.occupied') }}</div>
+            </div>
+        </div>
+        <div class="lr-pos-summary__item">
+            <span class="lr-pos-summary__icon"><i class="bi bi-receipt"></i></span>
+            <div>
+                <div class="lr-pos-summary__value">{{ $billCount }}</div>
+                <div class="lr-pos-summary__label">{{ __('dining.table_status.bill_requested') }}</div>
+            </div>
+        </div>
+    </section>
+
     <div class="lr-category-chips">
         <button type="button" class="lr-chip {{ $areaFilter === '' ? 'is-active' : '' }}" wire:click="$set('areaFilter', '')">
             {{ __('pos.all') }}
@@ -262,18 +292,17 @@ $merge = function (TableSessionService $service): void {
                 $session = $table->activeSession;
                 $order = $session?->activeOrders->first();
             @endphp
-            <article class="lr-table-card" wire:key="pos-table-{{ $table->id }}">
+            <article class="lr-table-card lr-table-card--{{ $status->value }}" wire:key="pos-table-{{ $table->id }}">
                 <div class="lr-table-card__top">
-                    <div>
-                        <div class="lr-table-card__name">{{ $table->name }}</div>
-                        <div class="lr-table-card__meta">
-                            <span><i class="bi bi-people"></i> {{ $table->capacity }}</span>
-                            <span>{{ $table->area->name }}</span>
-                        </div>
-                    </div>
+                    <span class="lr-table-card__number">{{ $table->name }}</span>
                     <span class="lr-badge {{ $status->badgeClass() }}">
                         <i class="bi {{ $status->icon() }}"></i> {{ $status->label() }}
                     </span>
+                </div>
+
+                <div class="lr-table-card__meta">
+                    <span><i class="bi bi-people"></i> {{ $table->capacity }}</span>
+                    <span><i class="bi bi-grid-3x3"></i> {{ $table->area->name }}</span>
                 </div>
 
                 @if ($session)
@@ -288,26 +317,32 @@ $merge = function (TableSessionService $service): void {
 
                 <div class="lr-table-card__actions">
                     @if (! $session)
-                        <button type="button" class="btn btn-primary btn-sm" wire:click="startOpen({{ $table->id }})">
+                        <button type="button" class="btn btn-primary btn-lg w-100 lr-table-card__primary" wire:click="startOpen({{ $table->id }})">
                             <i class="bi bi-plus-lg"></i> {{ __('dining.actions.open') }}
                         </button>
                     @else
-                        <button type="button" class="btn btn-primary btn-sm" wire:click="openTicket({{ $session->id }})">
+                        <button type="button" class="btn btn-primary btn-lg w-100 lr-table-card__primary" wire:click="openTicket({{ $session->id }})">
                             <i class="bi bi-receipt"></i> {{ __('dining.actions.view_ticket') }}
                         </button>
-                        <button type="button" class="btn btn-soft btn-sm" wire:click="requestBill({{ $session->id }})">
-                            <i class="bi bi-printer"></i> {{ __('dining.actions.request_bill') }}
-                        </button>
-                        <button type="button" class="btn btn-outline-danger btn-sm" wire:click="closeTable({{ $session->id }})"
-                            wire:confirm="{{ __('dining.confirm.close', ['name' => $table->name]) }}">
-                            <i class="bi bi-x-lg"></i> {{ __('dining.actions.close') }}
-                        </button>
-                        <button type="button" class="btn btn-soft btn-sm" wire:click="startTransfer({{ $session->id }})">
-                            <i class="bi bi-arrow-right-left"></i> {{ __('dining.actions.transfer') }}
-                        </button>
-                        <button type="button" class="btn btn-soft btn-sm" wire:click="startMerge({{ $session->id }})">
-                            <i class="bi bi-arrows-angle-contract"></i> {{ __('dining.actions.merge') }}
-                        </button>
+                        <div class="lr-table-card__tools">
+                            <button type="button" class="btn btn-soft" wire:click="requestBill({{ $session->id }})"
+                                aria-label="{{ __('dining.actions.request_bill') }}" title="{{ __('dining.actions.request_bill') }}">
+                                <i class="bi bi-printer"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-danger" wire:click="closeTable({{ $session->id }})"
+                                wire:confirm="{{ __('dining.confirm.close', ['name' => $table->name]) }}"
+                                aria-label="{{ __('dining.actions.close') }}" title="{{ __('dining.actions.close') }}">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                            <button type="button" class="btn btn-soft" wire:click="startTransfer({{ $session->id }})"
+                                aria-label="{{ __('dining.actions.transfer') }}" title="{{ __('dining.actions.transfer') }}">
+                                <i class="bi bi-arrow-left-right"></i>
+                            </button>
+                            <button type="button" class="btn btn-soft" wire:click="startMerge({{ $session->id }})"
+                                aria-label="{{ __('dining.actions.merge') }}" title="{{ __('dining.actions.merge') }}">
+                                <i class="bi bi-arrows-angle-contract"></i>
+                            </button>
+                        </div>
 
                         @if ($transferSessionId === $session->id)
                             <div class="w-100">

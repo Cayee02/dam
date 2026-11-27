@@ -1,5 +1,3 @@
-import 'bootstrap/dist/css/bootstrap.min.css';
-import 'bootstrap-icons/font/bootstrap-icons.css';
 import '../css/app.css';
 
 import * as bootstrap from 'bootstrap';
@@ -345,6 +343,58 @@ function initDraftEvents() {
     refreshDraftBadges();
 }
 
+function initRequestProgress() {
+    document.addEventListener('livewire:init', () => {
+        if (typeof Livewire === 'undefined' || typeof Livewire.interceptRequest !== 'function') {
+            return;
+        }
+
+        Livewire.interceptRequest(({ onSend, onFinish }) => {
+            onSend(() => document.body.classList.add('lr-requesting'));
+            onFinish(() => document.body.classList.remove('lr-requesting'));
+        });
+    });
+}
+
+function initPreloader() {
+    const preloader = document.querySelector('[data-lr-preloader]');
+
+    if (!preloader) {
+        return;
+    }
+
+    const key = 'leo-preloader-seen';
+
+    try {
+        if (sessionStorage.getItem(key) === '1') {
+            preloader.remove();
+            return;
+        }
+    } catch (error) {
+        // Sin sessionStorage: se muestra igual, pero se ocultará solo.
+    }
+
+    let hidden = false;
+
+    const hide = () => {
+        if (hidden) {
+            return;
+        }
+        hidden = true;
+        preloader.classList.add('is-hidden');
+        window.setTimeout(() => preloader.remove(), 420);
+
+        try {
+            sessionStorage.setItem(key, '1');
+        } catch (error) {
+            // Nada que persistir.
+        }
+    };
+
+    window.setTimeout(hide, 1100);
+    preloader.addEventListener('click', hide);
+}
+
 function initServiceWorker() {
     if (!('serviceWorker' in navigator)) {
         return;
@@ -365,10 +415,15 @@ document.addEventListener('DOMContentLoaded', () => {
     initTooltips();
     initConnectionIndicator();
     initDraftEvents();
+    initRequestProgress();
+    initPreloader();
     initServiceWorker();
 });
 
 document.addEventListener('livewire:navigated', () => {
     initPasswordToggles();
     initTooltips();
+    initConnectionIndicator();
+    initPreloader();
+    refreshDraftBadges();
 });

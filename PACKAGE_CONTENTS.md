@@ -13,6 +13,9 @@ Documentación del sistema web instalable de instalación individual:
 - Guía de catálogo, precios y métodos de pago.
 - Guía de mesas, sesiones y POS táctil.
 - Guía del adaptador fiscal y su estado deshabilitado.
+- Manual de uso completo y guía rápida por rol.
+- Visor interactivo de documentación, checklist de producción y registro de pruebas reales.
+- Catálogo DAM importado del PDF: 13 categorías, 74 platos y 62 fotos, con comando de reimportación.
 - Guía de instalación y estado activo del proyecto.
 - Decisiones técnicas (ADR-0001 a ADR-0005).
 - Roadmap y fases de desarrollo.
