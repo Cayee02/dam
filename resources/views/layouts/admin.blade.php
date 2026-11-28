@@ -131,6 +131,11 @@
                         <i class="bi bi-graph-up"></i>
                         <span>{{ __('reports.sales.title') }}</span>
                     </a>
+                    <a href="{{ route('reports.digital') }}"
+                        class="lr-nav-link {{ request()->routeIs('reports.digital') ? 'is-active' : '' }}">
+                        <i class="bi bi-qr-code"></i>
+                        <span>{{ __('digital_analytics.title') }}</span>
+                    </a>
                 @endcan
 
                 @can('view-cash-report')
@@ -196,6 +201,11 @@
                         <i class="bi bi-printer"></i>
                         <span>{{ __('navigation.sales_print') }}</span>
                     </a>
+                    <a href="{{ route('settings.smart-dining') }}"
+                        class="lr-nav-link {{ request()->routeIs('settings.smart-dining') ? 'is-active' : '' }}">
+                        <i class="bi bi-qr-code"></i>
+                        <span>{{ __('navigation.smart_dining_settings') }}</span>
+                    </a>
                 @endcan
 
                 @can('view-audit')
@@ -233,6 +243,7 @@
                         request()->routeIs('dining.*') => __('navigation.dining'),
                         request()->routeIs('kitchen.*') => __('navigation.kitchen'),
                         request()->routeIs('cash.*') => __('navigation.cash'),
+                        request()->routeIs('attention.*') => __('navigation.attention'),
                         request()->routeIs('inventory.*') => __('navigation.inventory'),
                         request()->routeIs('reports.*') => __('navigation.reports'),
                         request()->routeIs('catalog.preview') => __('navigation.preview'),
@@ -241,6 +252,7 @@
                         request()->routeIs('settings.exchange-rates') => __('navigation.exchange_rates'),
                         request()->routeIs('settings.sales-print') => __('navigation.sales_print'),
                         request()->routeIs('settings.printers') => __('navigation.printers'),
+                        request()->routeIs('settings.smart-dining') => __('navigation.smart_dining_settings'),
                         request()->routeIs('settings.*') => __('navigation.settings'),
                         request()->routeIs('users.*') => __('navigation.users'),
                         request()->routeIs('audit.*') => __('navigation.audit'),
@@ -255,6 +267,10 @@
                 </div>
 
                 <div class="lr-topbar__actions">
+                    @can('view-service-requests')
+                        <livewire:attention-bell />
+                    @endcan
+
                     <span class="lr-badge lr-badge--active d-none d-md-inline-flex" data-lr-connection
                         data-online-label="{{ __('common.online') }}" data-offline-label="{{ __('common.offline') }}">
                         <i class="bi bi-wifi"></i> {{ __('common.online') }}

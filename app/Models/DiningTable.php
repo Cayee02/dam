@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\DiningTableStatus;
+use App\Enums\TableQrStatus;
 use App\Enums\TableSessionStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -53,6 +54,14 @@ class DiningTable extends Model
         return $this->hasOne(TableSession::class)
             ->whereIn('status', [TableSessionStatus::Open->value, TableSessionStatus::BillRequested->value])
             ->latest('opened_at');
+    }
+
+    /** @return HasOne<TableQrCode, $this> */
+    public function activeQr(): HasOne
+    {
+        return $this->hasOne(TableQrCode::class)
+            ->where('status', TableQrStatus::Active)
+            ->latest();
     }
 
     public function status(): DiningTableStatus

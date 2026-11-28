@@ -28,6 +28,16 @@ Diseñar para una sola instalación/restaurante. No agregar `tenant_id` a tablas
 
 No existen tablas `tenants`, `tenant_*`, `memberships` ni `platform_users`.
 
+## Fase 10 — Smart Dining
+
+- `table_qr_codes`: identificador seguro por mesa (`token` aleatorio de 48 caracteres), estado `active`/`revoked`, contador de escaneos, último escaneo y auditoría de creación/revocación. Permite regenerar sin perder historial. Ver `docs/SMART_DINING.md`.
+- `customer_sessions`: visitante anónimo independiente del personal (`visitor_token`, idioma, inicio y última actividad). Sostiene el carrito y evita contar escaneos repetidos.
+- `orders`: columnas `source` (`pos`/`digital`), `digital_status` (`pending_confirmation`/`confirmed`/`cancelled`) y `digital_reference` para idempotencia del envío.
+- `restaurant_profiles.smart_dining_settings`: JSON con habilitaciones del portal, modalidad de pedidos, mensaje de bienvenida y branding.
+- Los actores de `order_items`, `order_events`, `stock_movements` y `kitchen_tickets` pueden ser nulos cuando la acción la genera el sistema (pedido digital).
+- `service_requests`: solicitudes de mozo, cuenta o asistencia con estado `pending`/`attended`/`finished`, mensaje, visitante de origen, empleado que atiende y marcas de tiempo. Controla duplicados por mesa/tipo y por visitante.
+- `digital_events`: eventos reales del portal (`qr_scan`, `digital_order`, `digital_order_confirmed`, `service_request`) con mesa, QR, visitante anónimo, pedido o solicitud asociados y `occurred_at`. Alimenta `/reports/digital`; no guarda importes cobrados ni datos personales.
+
 ## Tablas principales sugeridas para fases posteriores
 
 - `users`, `roles`, `permissions`, `role_user` (o solución equivalente simple).

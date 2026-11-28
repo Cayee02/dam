@@ -51,6 +51,11 @@ return [
         'inventory' => [
             'adjusted' => '재고 조정',
         ],
+        'service_request' => [
+            'created' => '서비스 요청 등록',
+            'attended' => '서비스 요청 처리 시작',
+            'finished' => '서비스 요청 완료',
+        ],
         'cash' => [
             'session_opened' => '금전 등록 열기',
             'session_closed' => '금전 등록 마감',

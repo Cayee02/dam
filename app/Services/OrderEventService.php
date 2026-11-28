@@ -13,7 +13,7 @@ class OrderEventService
     public function log(
         Order $order,
         OrderEventType $type,
-        User $user,
+        ?User $user,
         ?OrderItem $item = null,
         ?string $description = null,
         array $metadata = [],
@@ -24,7 +24,7 @@ class OrderEventService
             'event' => $type,
             'description' => $description,
             'metadata' => $metadata !== [] ? $metadata : null,
-            'created_by' => $user->id,
+            'created_by' => $user?->id,
         ]);
     }
 }

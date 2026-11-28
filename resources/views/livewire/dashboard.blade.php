@@ -155,6 +155,30 @@ with(fn (): array => [
                     </a>
                 @endcan
 
+                @can('manage-dining')
+                    <a class="lr-quick-card" href="{{ route('dining.qr.index') }}">
+                        <i class="bi bi-qr-code"></i>
+                        <strong>{{ __('smart_dining.qr.title') }}</strong>
+                        <span>{{ __('smart_dining.qr.print_help') }}</span>
+                    </a>
+                @endcan
+
+                @can('view-service-requests')
+                    <a class="lr-quick-card" href="{{ route('attention.index') }}">
+                        <i class="bi bi-bell"></i>
+                        <strong>{{ __('service_requests.title') }}</strong>
+                        <span>{{ __('service_requests.subtitle') }}</span>
+                    </a>
+                @endcan
+
+                @can('view-reports')
+                    <a class="lr-quick-card" href="{{ route('reports.digital') }}">
+                        <i class="bi bi-graph-up"></i>
+                        <strong>{{ __('digital_analytics.title') }}</strong>
+                        <span>{{ __('digital_analytics.subtitle') }}</span>
+                    </a>
+                @endcan
+
                 @can('view-audit')
                     <a class="lr-quick-card" href="{{ route('audit.index') }}">
                         <i class="bi bi-shield-check"></i>
@@ -166,20 +190,12 @@ with(fn (): array => [
         </div>
     </section>
 
-    <section class="lr-card">
-        <div class="lr-card__header">
-            <h3>{{ __('dashboard.system.title') }}</h3>
-        </div>
-        <div class="lr-card__body">
-            <div class="lr-developer">
-                <span class="lr-developer__mark">LR</span>
-                <div>
-                    <strong>{{ __('auth.brand_footer') }}</strong>
-                    <a href="https://leo-systems-py.com" target="_blank" rel="noopener noreferrer">
-                        <i class="bi bi-globe2"></i> {{ __('dashboard.system.website') }}
-                    </a>
-                </div>
-            </div>
-        </div>
-    </section>
+    <footer class="lr-developer">
+        <span>{{ __('auth.brand_footer') }}</span>
+        <span class="lr-developer__dot" aria-hidden="true">·</span>
+        <a href="https://leo-systems-py.com" target="_blank" rel="noopener noreferrer">
+            {{ __('dashboard.system.website') }}
+            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+        </a>
+    </footer>
 </div>

@@ -1,5 +1,85 @@
 # Changelog
 
+## 3.4.8 — 2026-11-28
+- Dashboard: la tarjeta **Sistema** con el monograma LR se reemplazó por una firma discreta tipo marca de agua, centrada y pequeña, con el texto "Desarrollado por Leo Systems" y el enlace al sitio.
+
+## 3.4.7 — 2026-11-28
+- Bienvenida del portal: los iconos de los accesos y las flechas ya no tienen fondo ni círculo, solo el glifo centrado; se mantiene el estilo de tarjetas y los textos.
+
+## 3.4.6 — 2026-11-28
+- Rediseño del bloque de accesos de la bienvenida del cliente (`/mesa/{token}`): tarjetas tipo app con icono, título y subtítulo, flecha, y un mismo estilo glass para menú, consumo y PDF.
+- Corregido el centrado de los iconos del portal: Bootstrap Icons desplaza el glifo con `vertical-align`; ahora el icono se centra como grid dentro del tile.
+- Nuevos textos `portal.welcome.bill_hint` y `portal.welcome.pdf_hint` (ES/EN/KO); se reutiliza `portal.welcome.menu_hint`.
+
+## 3.4.5 — 2026-11-28
+- Fase 16: guards automáticos de seguridad (sin tenancy, archivos privados no servidos, throttle del portal, QR revocado, inactivos sin sesión, auditoría sin secretos y permisos por rol).
+- Guards de preparación móvil: viewport táctil, PWA del portal, service worker, objetivos táctiles, responsive y apertura segura del PDF.
+- Documentación final: `SECURITY.md`, `TESTING_STRATEGY.md`, `PRUEBAS_REALES.md` y `CHECKLIST_PRODUCCION.md` con el estado real de lo verificado y lo pendiente.
+- 13 pruebas nuevas; suite completa en verde (243 pruebas, 909 aserciones). La fase sigue abierta hasta completar hardware, dominio y piloto.
+
+## 3.4.4 — 2026-11-28
+- Fase 15 de Smart Dining: tabla `digital_events` con eventos reales (visita por QR, pedido enviado, confirmación por personal y solicitudes de atención).
+- Reporte `/reports/digital` (`view-reports`) con rango de fechas, KPI de visitas/pedidos/solicitudes/conversión y tablas por día, mesa, tipo de solicitud y estado de pedido.
+- Los eventos de pedido y confirmación se registran dentro de su transacción; reintentos y duplicados no generan eventos extra.
+- Sin visitas a páginas ni importes cobrados: la caja y los pagos conservan sus propios reportes.
+- Traducciones ES/EN/KO, 6 pruebas nuevas y documentación en `ai/PHASES/PHASE_15.md` y `docs/SMART_DINING.md`.
+
+## 3.4.3 — 2026-11-28
+- Rediseño premium de la bienvenida `/mesa/{token}`: cabecera con marca y tagline, hero editorial con halo, ornamentos y tipografía display, y CTA con icono y flecha.
+- Tarjetas de atención con icono, título, descripción y flecha, con estados hover/active y disposición de 3 columnas en tablet.
+- Animación de entrada sutil que respeta `prefers-reduced-motion`; se conservan colores del restaurante, portada, idiomas y toggles.
+- Traducciones ES/EN/KO para los nuevos textos y prueba que verifica la estructura de la bienvenida.
+
+## 3.4.2 — 2026-11-28
+- Nueva campana de atención sin recargar la página, actualizada cada 2 s, en el POS (**Mesas** `/pos/tables` y sesión `/pos/session`) y en la barra superior del panel admin: muestra las solicitudes pendientes de los clientes, enlaza a `/attention`, visible para roles con `view-service-requests` (incluye mozos); también la lista `/attention` se refresca cada 2 s.
+- Reproduce un sonido de notificación (Web Audio API, sin archivos) cuando llega una nueva solicitud de atención; el sonido se desbloquea con la primera interacción del usuario.
+- 3 pruebas nuevas: campana visible en `/pos/tables` y `/pos/session`, badge oculto sin pendientes y evento `attention-new` al aumentar pendientes.
+
+## 3.4.1 — 2026-11-28
+- Menú en PDF incluido como archivo estático en `public/menus/menu.pdf` (~72 MB), listo para migrar con el proyecto.
+- Botones **Ver menú PDF** en la bienvenida y en el menú digital; el visor nativo del navegador da paginación y zoom.
+- Sección **Menú en PDF** en `/settings` para subir/reemplazar el PDF (sólo PDF, hasta 100 MB), ver el actual y auditar el cambio.
+- Configuración de ruta y límite en `config/restaurant.php` y disco `menu_pdf` en `config/filesystems.php`.
+- Guía `docs/MENU_PDF.md` y 3 pruebas nuevas (archivo/enlaces, reemplazo y rechazo de no-PDF).
+
+## 3.4.0 — 2026-11-28
+- Vista **Ver mi consumo** en `/mesa/{token}/cuenta`: artículos, total y equivalentes en PYG, USD y BRL con tasas guardadas; resumen comercial, no fiscal.
+- Fase 14 de Smart Dining: manifiesto PWA por mesa y botón opcional **Instalar menú** (`beforeinstallprompt`), sin instalación automática.
+- Service worker del portal que guarda recursos estáticos y respaldo, sin cachear pedidos, pagos ni datos del cliente.
+- Pantalla `/settings/smart-dining` para activar servicios, elegir modalidad de pedidos, personalizar bienvenida y portada, y configurar la firma **Powered by Leo Systems**.
+- `portal_enabled` desactiva el portal por completo; subida y eliminación de portada con validación, autorización y auditoría.
+- Traducciones ES/EN/KO y 8 pruebas nuevas; suite completa en verde (217 pruebas, 756 aserciones).
+
+## 3.3.0 — 2026-11-28
+- Fase 13 de Smart Dining: solicitudes de mozo, cuenta y asistencia desde el portal del cliente.
+- Panel `/attention` con tarjetas por mesa, tiempo transcurrido y acciones **Atender** / **Finalizar**, con polling de 10 s.
+- Badge de pendientes en la barra superior, acceso desde el dashboard e indicador en las mesas del POS.
+- Control de duplicados por mesa/tipo y por visitante, con auditoría de creación, atención y finalización.
+- Traducciones ES/EN/KO y pruebas de creación, duplicados, ciclo de atención y permisos.
+
+## 3.2.0 — 2026-11-28
+- Fase 12 de Smart Dining: carrito del cliente con cantidades, adicionales, observaciones y revisión antes de enviar.
+- Pedidos digitales con modalidad de confirmación por personal o envío directo a cocina, e idempotencia por visitante/carrito/hora.
+- Precios siempre recalculados en servidor desde el catálogo; ningún pedido digital crea pagos ni modifica saldo de caja.
+- Botón **Confirmar pedido digital** en el POS y pantalla de estado con polling.
+- `orders.source`, `digital_status`, `digital_reference` y `restaurant_profiles.smart_dining_settings`.
+- Pruebas de carrito, idempotencia, confirmación, envío directo y ausencia de pagos.
+
+## 3.1.0 — 2026-11-28
+- Fase 11 de Smart Dining: portal público `/mesa/{token}` y menú digital `/mesa/{token}/menu`, sin cuenta ni app para el cliente.
+- Validación de QR activo y mesa válida; token inválido o revocado devuelve 404.
+- `customer_sessions` para identidad anónima, idioma y contador de escaneos por visita.
+- Layout `portal` móvil-first con colores del restaurante y firma **Powered by Leo Systems** enlazada a `https://leo-systems-py.com`.
+- Menú con categorías, búsqueda, fotos, precios y adicionales, reutilizando `products` y `translations`.
+- Pruebas de QR válido/inválido, menú, traducciones y escaneos.
+
+## 3.0.0 — 2026-11-28
+- Inicio del módulo **Leo Smart Dining Experience**, con fases 10 a 16 planificadas en `ROADMAP.md` y documentación específica en `docs/SMART_DINING.md`.
+- Fase 10 implementada: tabla `table_qr_codes`, token seguro por mesa, generación individual y masiva, descarga PNG con logo del restaurante, PDF imprimible, revocación/regeneración e historial de escaneos.
+- Nueva dependencia justificada: `endroid/qr-code` ^6.0 para generación QR con corrección de errores.
+- `PdfDocument` ahora puede incrustar imágenes PNG en los PDF generados.
+- Pruebas de token, regeneración, generación masiva, revocación, PNG/PDF y permisos.
+
 ## 2.12.2 — 2026-11-28
 - Quitado el acceso **Mesas** del sidebar para reducir la cantidad de enlaces.
 - Nuevo botón **Mesas** en **Salones y mesas** (`/dining/areas`), junto a **Nuevo salón**, para ir a administrar las mesas (`/dining/tables`).

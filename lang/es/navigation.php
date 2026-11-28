@@ -30,4 +30,7 @@ return [
     'docs' => 'Manual y guías',
     'sales_print' => 'Impresiones',
     'printers' => 'Impresoras y colas',
+    'smart_dining' => 'Smart Dining',
+    'smart_dining_settings' => 'Config. Smart Dining',
+    'attention' => 'Atención a mesas',
 ];

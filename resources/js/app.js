@@ -4,6 +4,87 @@ import * as bootstrap from 'bootstrap';
 
 window.bootstrap = bootstrap;
 
+/* --------------------------------------------------------------------------
+   Sonido de alerta / notificación (Web Audio API, sin archivos externos)
+   -------------------------------------------------------------------------- */
+
+let lrAudioCtx = null;
+
+function lrGetAudioContext() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+
+    if (!Ctx) {
+        return null;
+    }
+
+    if (!lrAudioCtx) {
+        lrAudioCtx = new Ctx();
+    }
+
+    if (lrAudioCtx.state === 'suspended') {
+        lrAudioCtx.resume().catch(() => {
+            // El navegador bloquea audio hasta una interacción del usuario.
+        });
+    }
+
+    return lrAudioCtx;
+}
+
+// Desbloquear audio tras la primera interacción (política de autoplay).
+document.addEventListener('pointerdown', () => {
+    lrGetAudioContext();
+}, { once: true });
+
+window.lrPlayAlertSound = function lrPlayAlertSound() {
+    try {
+        const ctx = lrGetAudioContext();
+
+        if (!ctx) {
+            return;
+        }
+
+        const now = ctx.currentTime;
+        const tones = [880, 1175]; // dos tonos tipo notificación
+
+        tones.forEach((frequency, index) => {
+            const oscillator = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const start = now + index * 0.18;
+
+            oscillator.type = 'sine';
+            oscillator.frequency.value = frequency;
+
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.exponentialRampToValueAtTime(0.25, start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
+
+            oscillator.connect(gain).connect(ctx.destination);
+            oscillator.start(start);
+            oscillator.stop(start + 0.18);
+        });
+    } catch (error) {
+        // Sin audio disponible: la alerta visual sigue funcionando.
+    }
+};
+
+let attentionSoundBound = false;
+
+function initAttentionSound() {
+    if (attentionSoundBound || typeof Livewire === 'undefined') {
+        return;
+    }
+
+    Livewire.on('attention-new', () => {
+        window.lrPlayAlertSound();
+    });
+
+    attentionSoundBound = true;
+}
+
+initAttentionSound();
+document.addEventListener('livewire:init', initAttentionSound);
+document.addEventListener('DOMContentLoaded', initAttentionSound);
+
 function initSidebar() {
     const sidebar = document.querySelector('[data-lr-sidebar]');
     const backdrop = document.querySelector('[data-lr-backdrop]');
@@ -428,10 +509,50 @@ function initServiceWorker() {
         return;
     }
 
+    const script = document.body.classList.contains('lr-portal') ? '/sw-portal.js' : '/sw.js';
+
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(() => {
+        navigator.serviceWorker.register(script).catch(() => {
             // La PWA es opcional; la aplicación sigue funcionando sin service worker.
         });
+    });
+}
+
+function initPortalInstallPrompt() {
+    if (! document.body.classList.contains('lr-portal') || window.lrInstallPromptBound) {
+        return;
+    }
+
+    const button = document.querySelector('[data-lr-install]');
+
+    if (! button) {
+        return;
+    }
+
+    window.lrInstallPromptBound = true;
+    let deferred = null;
+
+    window.addEventListener('beforeinstallprompt', (event) => {
+        // No instalamos automáticamente: el cliente decide cuándo hacerlo.
+        event.preventDefault();
+        deferred = event;
+        button.hidden = false;
+    });
+
+    window.addEventListener('appinstalled', () => {
+        deferred = null;
+        button.hidden = true;
+    });
+
+    button.addEventListener('click', async () => {
+        if (! deferred) {
+            return;
+        }
+
+        deferred.prompt();
+        await deferred.userChoice;
+        deferred = null;
+        button.hidden = true;
     });
 }
 
@@ -446,6 +567,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initRequestProgress();
     initPreloader();
     initServiceWorker();
+    initPortalInstallPrompt();
 });
 
 document.addEventListener('livewire:navigated', () => {
@@ -454,4 +576,5 @@ document.addEventListener('livewire:navigated', () => {
     initConnectionIndicator();
     initPreloader();
     refreshDraftBadges();
+    initPortalInstallPrompt();
 });

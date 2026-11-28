@@ -39,6 +39,7 @@ state([
     'toast_duration' => fn () => $profile()->toast_duration,
     'logo' => null,
     'remove_logo' => false,
+    'menu_pdf' => null,
 ]);
 
 $save = function (AuditLogger $audit) use ($profile) {
@@ -67,6 +68,7 @@ $save = function (AuditLogger $audit) use ($profile) {
         'toast_position' => ['required', 'in:top-right,top-left,bottom-right,bottom-left'],
         'toast_duration' => ['required', 'integer', 'min:1500', 'max:12000'],
         'logo' => ['nullable', 'image', 'mimes:'.$mimes, 'max:'.config('restaurant.uploads.logo_max_kb', 2048)],
+        'menu_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:'.config('restaurant.menu_pdf.max_kb', 102400)],
     ], [], [
         'commercial_name' => __('common.commercial_name'),
         'tax_id' => __('common.tax_id'),
@@ -75,6 +77,7 @@ $save = function (AuditLogger $audit) use ($profile) {
         'default_locale' => __('common.locale'),
         'timezone' => __('common.timezone'),
         'logo' => __('common.logo'),
+        'menu_pdf' => __('settings.menu_pdf'),
     ]);
 
     $current = $profile();
@@ -115,6 +118,23 @@ $save = function (AuditLogger $audit) use ($profile) {
     } elseif ($this->remove_logo && $logoPath) {
         Storage::disk('public')->delete($logoPath);
         $logoPath = null;
+    }
+
+    if ($this->menu_pdf) {
+        $relativePath = config('restaurant.menu_pdf.path', 'menus/menu.pdf');
+        $targetDir = dirname(public_path($relativePath));
+
+        if (! is_dir($targetDir)) {
+            mkdir($targetDir, 0755, true);
+        }
+
+        Storage::disk('menu_pdf')->putFileAs('', $this->menu_pdf, basename($relativePath));
+
+        $audit->log(
+            AuditEvent::SettingsUpdated,
+            $current,
+            description: 'Menu PDF replaced',
+        );
     }
 
     $newValues = [
@@ -161,7 +181,7 @@ $save = function (AuditLogger $audit) use ($profile) {
         }
     });
 
-    $this->reset(['logo', 'remove_logo']);
+    $this->reset(['logo', 'remove_logo', 'menu_pdf']);
 
     return redirect()
         ->route('settings.edit')
@@ -405,6 +425,38 @@ $save = function (AuditLogger $audit) use ($profile) {
                         <input id="toast-enabled" class="form-check-input" type="checkbox" role="switch" wire:model="toast_enabled">
                         <label class="form-check-label" for="toast-enabled">{{ __('settings.toasts.enabled') }}</label>
                     </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="lr-form-section">
+            <div class="lr-form-section__header">
+                <span class="lr-form-section__icon"><i class="bi bi-file-earmark-pdf"></i></span>
+                <div>
+                    <h3>{{ __('settings.menu_pdf') }}</h3>
+                    <p>{{ __('settings.menu_pdf_hint') }}</p>
+                </div>
+            </div>
+            <div class="lr-form-grid">
+                <div class="is-full">
+                    <label class="form-label" for="menu_pdf">{{ __('settings.menu_pdf_upload') }}</label>
+                    <input id="menu_pdf" type="file" accept="application/pdf,.pdf" wire:model="menu_pdf"
+                        class="form-control @error('menu_pdf') is-invalid @enderror">
+                    <div class="form-text">{{ __('settings.menu_pdf_help') }}</div>
+                    @error('menu_pdf') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
+                    <div wire:loading wire:target="menu_pdf" class="lr-loading mt-2">
+                        <span class="lr-spinner"></span> {{ __('common.loading') }}
+                    </div>
+                    @if ($profile->menuPdfExists())
+                        <div class="lr-inline mt-3">
+                            <a href="{{ $profile->menuPdfUrl() }}" target="_blank" rel="noopener noreferrer" class="btn btn-soft">
+                                <i class="bi bi-eye"></i> {{ __('settings.menu_pdf_open') }}
+                            </a>
+                            <span class="lr-text-small lr-text-muted">
+                                <i class="bi bi-check2-circle"></i> {{ __('settings.menu_pdf_installed') }}
+                            </span>
+                        </div>
+                    @endif
                 </div>
             </div>
         </section>

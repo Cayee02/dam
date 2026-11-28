@@ -192,7 +192,7 @@ $merge = function (TableSessionService $service): void {
 
 ?>
 
-<div class="d-grid gap-3">
+<div class="d-grid gap-3" wire:poll.15s>
     <div class="lr-page-header mb-0">
         <div>
             <span class="lr-eyebrow">{{ __('navigation.pos') }}</span>
@@ -298,6 +298,11 @@ $merge = function (TableSessionService $service): void {
                     <span class="lr-badge {{ $status->badgeClass() }}">
                         <i class="bi {{ $status->icon() }}"></i> {{ $status->label() }}
                     </span>
+                    @if ($session && app(\App\Services\ServiceRequestService::class)->pendingForTable($session->id) !== [])
+                        <span class="lr-badge lr-badge--danger">
+                            <i class="bi bi-bell"></i> {{ __('service_requests.status.pending') }}
+                        </span>
+                    @endif
                 </div>
 
                 <div class="lr-table-card__meta">

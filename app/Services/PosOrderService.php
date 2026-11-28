@@ -23,7 +23,7 @@ class PosOrderService
         string $quantity,
         array $modifierIds,
         ?string $observation,
-        User $user,
+        ?User $user,
         ?string $locale = null,
     ): OrderItem {
         if (! $product->is_available) {
@@ -64,7 +64,7 @@ class PosOrderService
                 'currency' => $order->currency,
                 'observation' => $observation ?: null,
                 'status' => OrderItemStatus::Draft,
-                'added_by' => $user->id,
+                'added_by' => $user?->id,
                 'added_at' => now(),
             ]);
 

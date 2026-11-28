@@ -27,5 +27,27 @@ Instalación individual con base de datos propia. No hay aislamiento entre tenan
 - No se sincronizan automáticamente para evitar duplicar comandas o cobros.
 - No se almacenan tarjetas, CVV, tokens ni secretos en IndexedDB.
 
+## Verificación automatizada (Fase 16)
+
+Controles comprobados por `tests/Feature/SecurityHardeningTest.php` y `tests/Feature/MobileReadinessTest.php`:
+
+- No existen tablas `tenants` ni columnas `tenant_id`: la instalación es individual.
+- `.env`, `composer.json` y archivos de `storage/framework` no se sirven por el router (403/404).
+- Las seis rutas públicas del portal conservan `throttle:60,1`.
+- Un QR revocado deja de abrir el portal **y** su manifiesto (404).
+- Un usuario desactivado pierde la sesión en la siguiente petición.
+- `AuditLogger` elimina `password`, `token`, `_token` y claves sensibles antes de guardar.
+- Administración, usuarios, auditoría y analítica digital devuelven 403 para mozo y cajero.
+- La subida del menú PDF está restringida a PDF y el enlace usa `rel="noopener noreferrer"`.
+
+## Pendiente de entorno real
+
+- Cabeceras de seguridad y CSP en el servidor.
+- HTTPS y renovación de certificado.
+- Permisos de archivos y backups cifrados con restauración probada.
+- Revisión manual de que ningún log de producción contenga secretos.
+
+Estos puntos se registran en `docs/CHECKLIST_PRODUCCION.md` y `docs/PRUEBAS_REALES.md`; no se dan por completos sin evidencia.
+
 ## Instalación
 El instalador debe protegerse contra uso repetido. No dejar credenciales por defecto. El primer administrador debe crear contraseña segura.

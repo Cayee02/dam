@@ -28,7 +28,14 @@ Entregar un sistema web de instalación individual, desplegable en el dominio pr
 - [x] 06 — Cancelaciones, devoluciones e inventario básico
 - [x] 07 — PWA y offline limitado
 - [x] 08 — Reportes y módulo fiscal SIFEN
-- [ ] 09 — Pruebas reales, instalación y lanzamiento
+- [ ] 09 — Pruebas reales, instalación y lanzamiento (software listo, evidencia pendiente)
+- [x] 10 — Smart Dining: códigos QR de mesa y administración
+- [x] 11 — Portal público del cliente y menú digital
+- [x] 12 — Carrito y pedidos digitales
+- [x] 13 — Solicitudes de atención y panel del personal
+- [x] 14 — PWA del cliente, branding y personalización
+- [x] 15 — Analytics digital
+- [ ] 16 — Seguridad, pruebas y documentación final (software y documentación listos; evidencia real pendiente)
 
 ## Fase 00 — Definición y base (completada)
 
@@ -163,6 +170,21 @@ Salida: instalación reproducible en dominio real y personal capacitado. La fase
 
 ## Orden recomendado
 
-00 → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 09.
+00 → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 09 → 10 → 11 → 12 → 13 → 14 → 15 → 16.
+
+## Fase 10 — Smart Dining: QR (implementada)
+
+- [x] Token seguro por mesa, generación individual y masiva.
+- [x] Descarga PNG con logo del restaurante y PDF imprimible con todos los códigos.
+- [x] Revocación, regeneración, historial y contador de escaneos.
+
+## Fases 11 a 16 — Leo Smart Dining Experience (11 a 15 implementadas)
+
+- 11: portal público con menú digital, categorías, adicionales e idiomas, reutilizando `products` y `translations`.
+- 12: carrito y pedidos digitales con modalidad de confirmación, idempotencia e integración en `orders`/`KitchenService`, sin generar pagos.
+- 13: solicitudes de mozo, cuenta y asistencia, con panel del personal y estados de mesa compatibles.
+- [x] 14: PWA instalable del cliente, prompt de instalación opcional, personalización y firma "Powered by Leo Systems" configurable.
+- [x] 15: analítica digital basada solo en eventos realmente registrados (`digital_events` y `/reports/digital`).
+- [x] 16: seguridad, guards móviles y documentación final; pruebas reales siguen en `docs/PRUEBAS_REALES.md`.
 
 No adelantar módulos avanzados si los flujos de mesa, pedido, cocina y cobro aún no son fluidos.

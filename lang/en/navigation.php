@@ -30,4 +30,7 @@ return [
     'docs' => 'Manual and guides',
     'sales_print' => 'Printing',
     'printers' => 'Printers and queue',
+    'smart_dining' => 'Smart Dining',
+    'smart_dining_settings' => 'Smart Dining settings',
+    'attention' => 'Table service',
 ];

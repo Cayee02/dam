@@ -34,6 +34,14 @@ Este registro separa lo ya verificado por software de lo que requiere hardware, 
 | Backup y restauración en servidor real | Servidor | TI | Pendiente | |
 | Roles: verificar que cada usuario solo vea lo suyo | Restaurante | Administrador | Pendiente | |
 | Piloto con servicio completo | Restaurante | Equipo | Pendiente | |
+| Escanear QR impreso en mesa real y ver bienvenida | Restaurante | Mozo/Cliente | Pendiente | |
+| Pedir desde el portal y confirmar en POS (modalidad configurada) | Restaurante | Cliente/Mozo | Pendiente | |
+| Ver mi consumo con totales en PYG/USD/BRL | Restaurante | Cliente | Pendiente | |
+| Abrir menú PDF y navegar páginas en el navegador del tablet | Tablet real | Cliente/TI | Pendiente | |
+| PWA del portal instalada en Android/Chrome | Tablet real | TI | Pendiente | |
+| PWA del portal instalada en iPad/Safari | Tablet real | TI | Pendiente | |
+| Solicitar mozo/cuenta/asistencia y ver campana en POS | Restaurante | Cliente/Mozo | Pendiente | |
+| Revisar `/reports/digital` con datos del piloto | Restaurante | Administrador | Pendiente | |
 
 ## Cómo registrar un resultado
 
@@ -54,3 +62,5 @@ Para cada fila:
 - El checklist de producción está completo.
 
 Mientras tanto, la documentación puede decir: **“Implementación de software completada; pendiente de validación en hardware y piloto”**.
+
+La Fase 16 dejó listas las verificaciones automáticas de seguridad y preparación móvil (`docs/TESTING_STRATEGY.md`), pero esas pruebas comprueban marcado y reglas del servidor: no acreditan las filas de hardware, instalación de PWA ni piloto de esta tabla.

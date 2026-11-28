@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Category;
+use App\Enums\DigitalOrderStatus;
 use App\Enums\PrintJobStatus;
 use App\Services\PrecheckService;
 use App\Models\Precheck;
@@ -419,6 +420,18 @@ $sendToKitchen = function (KitchenService $service): void {
     }
 };
 
+$confirmDigital = function (\App\Services\DigitalOrderService $service): void {
+    if (! $this->order) {
+        return;
+    }
+
+    $service->confirm($this->order);
+    $this->refreshTicket();
+    $this->statusType = 'success';
+    $this->status = __('smart_dining.digital_status.confirmed');
+    $this->dispatch('toast', message: $this->status, type: 'success');
+};
+
 $requestBill = function (TableSessionService $service): void {
     try {
         $service->requestBill($this->session, auth()->user());
@@ -677,6 +690,12 @@ $mergeTable = function (TableSessionService $service): void {
                     <span class="lr-pos-total__label">{{ __('pos.total') }}</span>
                     <strong class="lr-pos-total__value">{{ $activeOrder?->formattedTotal(app()->getLocale()) ?? '—' }}</strong>
                 </div>
+
+                @if ($activeOrder?->digital_status === DigitalOrderStatus::PendingConfirmation)
+                    <button type="button" class="btn btn-soft w-100" wire:click="confirmDigital">
+                        <i class="bi bi-check2-circle"></i> {{ __('smart_dining.confirm_order') }}
+                    </button>
+                @endif
 
                 <button type="button" class="btn btn-primary btn-lg w-100" wire:click="sendToKitchen" wire:loading.attr="disabled">
                     <span wire:loading.remove><i class="bi bi-printer"></i> {{ __('pos.send_kitchen') }}</span>

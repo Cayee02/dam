@@ -95,4 +95,18 @@ return [
         'logo_max_kb' => 2048,
         'logo_mimes' => ['jpg', 'jpeg', 'png', 'webp'],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Menú en PDF
+    |--------------------------------------------------------------------------
+    |
+    | Ruta relativa a public/. Se mantiene fija para que el archivo viaje con
+    | el proyecto en cada despliegue y el enlace del portal no cambie.
+    |
+    */
+    'menu_pdf' => [
+        'path' => 'menus/menu.pdf',
+        'max_kb' => 102400,
+    ],
 ];

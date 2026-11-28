@@ -40,6 +40,9 @@ enum AuditEvent: string
     case ItemReturned = 'order.item_returned';
     case RefundCompleted = 'refund.completed';
     case StockAdjusted = 'inventory.adjusted';
+    case ServiceRequestCreated = 'service_request.created';
+    case ServiceRequestAttended = 'service_request.attended';
+    case ServiceRequestFinished = 'service_request.finished';
 
     public function label(): string
     {

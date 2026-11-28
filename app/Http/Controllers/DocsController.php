@@ -14,6 +14,7 @@ class DocsController extends Controller
         'manual' => ['file' => 'MANUAL.md', 'title' => 'Manual de uso', 'group' => 'Principal', 'icon' => 'bi-journal-richtext'],
         'guia-rapida' => ['file' => 'GUIA_RAPIDA.md', 'title' => 'Guía rápida', 'group' => 'Principal', 'icon' => 'bi-lightning-charge'],
         'dam-menu' => ['file' => 'DAM_MENU_IMPORT.md', 'title' => 'Menú DAM', 'group' => 'Principal', 'icon' => 'bi-grid-3x3'],
+        'smart-dining' => ['file' => 'SMART_DINING.md', 'title' => 'Smart Dining', 'group' => 'Principal', 'icon' => 'bi-qr-code'],
         'installation' => ['file' => 'INSTALLATION.md', 'title' => 'Instalación', 'group' => 'Principal', 'icon' => 'bi-download'],
         'order-workflow' => ['file' => 'ORDER_WORKFLOW.md', 'title' => 'Flujo de pedido', 'group' => 'Operación', 'icon' => 'bi-arrow-repeat'],
         'dining-pos' => ['file' => 'DINING_POS.md', 'title' => 'Mesas y POS táctil', 'group' => 'Operación', 'icon' => 'bi-grid-3x3'],

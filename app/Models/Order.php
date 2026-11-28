@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\Currency;
+use App\Enums\DigitalOrderStatus;
+use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
 use App\Enums\RefundStatus;
 use App\Enums\SplitMode;
@@ -15,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 
-#[Fillable(['table_session_id', 'status', 'currency', 'split_mode', 'created_by'])]
+#[Fillable(['table_session_id', 'status', 'source', 'digital_status', 'digital_reference', 'currency', 'split_mode', 'created_by'])]
 class Order extends Model
 {
     use HasFactory;
@@ -27,6 +29,8 @@ class Order extends Model
     {
         return [
             'status' => OrderStatus::class,
+            'source' => OrderSource::class,
+            'digital_status' => DigitalOrderStatus::class,
             'currency' => Currency::class,
             'split_mode' => SplitMode::class,
         ];

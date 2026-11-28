@@ -1,6 +1,6 @@
 # Estrategia de pruebas
 
-Estado Fase 08: 149 pruebas automatizadas (Unit y Feature) ejecutadas con `php artisan test`, 438 aserciones, 0 fallos. Las pruebas de hardware, impresión y tablet real siguen pendientes de las fases correspondientes.
+Estado Fase 16: 243 pruebas automatizadas (Unit y Feature) ejecutadas con `php artisan test`, 909 aserciones, 0 fallos. Las pruebas de hardware, impresión, dominio real y tablet siguen pendientes y se registran en `docs/PRUEBAS_REALES.md`.
 
 ## Pirámide
 1. Unit tests: reglas de dinero, estados, redondeo, permisos y transiciones.
@@ -53,6 +53,15 @@ Estado Fase 08: 149 pruebas automatizadas (Unit y Feature) ejecutadas con `php a
 - Sandbox: aceptación, rechazo, timeout, estado desconocido, consulta y conciliación.
 - Emisión idempotente.
 - Secretos no aparecen en logs.
+
+## Fase 16 — guards automáticos
+
+Además de los casos funcionales, se ejecutan verificaciones de regresión para:
+
+- **Seguridad** (`SecurityHardeningTest`): sin tenancy, archivos privados no servidos, rate limit del portal, QR revocado, sesión de inactivo cerrada, auditoría sin secretos y permisos por rol.
+- **Preparación móvil** (`MobileReadinessTest`): viewport con `viewport-fit=cover`, manifiesto por mesa y metadatos PWA, service worker del portal, objetivos táctiles declarados, `prefers-reduced-motion`, POS con polling y enlace seguro al PDF.
+
+Estas pruebas verifican marcado, configuración y reglas del servidor. **No sustituyen** la prueba táctil en tablet, la instalación de la PWA en Chrome/Safari ni la impresión térmica real.
 
 ## Calidad de salida
 Registrar comandos, entorno, cantidad de pruebas, fallos, cobertura de áreas críticas y pruebas manuales pendientes. No reportar “todo correcto” si hardware/proveedor no fue probado.

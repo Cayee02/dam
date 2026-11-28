@@ -21,7 +21,7 @@ class KitchenService
     /**
      * Envía solo las líneas nuevas, agrupadas por estación.
      */
-    public function send(Order $order, User $user): int
+    public function send(Order $order, ?User $user): int
     {
         return DB::transaction(function () use ($order, $user): int {
             $lockedOrder = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
@@ -64,7 +64,7 @@ class KitchenService
                     'status' => KitchenTicketStatus::Pending,
                     'print_status' => PrintStatus::Pending,
                     'sent_at' => now(),
-                    'created_by' => $user->id,
+                    'created_by' => $user?->id,
                 ]);
 
                 /** @var OrderItem $item */

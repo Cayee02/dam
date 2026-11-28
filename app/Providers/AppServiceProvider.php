@@ -36,6 +36,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('charge', fn ($user) => $user->is_active && $user->role->canCharge());
         Gate::define('print-precheck', fn ($user) => $user->is_active
             && ($user->role->canCharge() || $user->role->canOperatePos()));
+        Gate::define('view-service-requests', fn ($user) => $user->is_active
+            && ($user->role->canOperatePos() || $user->role->canViewKitchen()));
         Gate::define('view-kitchen', fn ($user) => $user->is_active && $user->role->canViewKitchen());
         Gate::define('manage-kitchen', fn ($user) => $user->is_active && $user->role->canManageKitchen());
         Gate::define('cancel-order-item', fn ($user) => $user->is_active && $user->role->canCancelItem());
@@ -46,6 +48,17 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('layouts.*', function ($view): void {
             $view->with('restaurant', RestaurantProfile::current());
+        });
+
+        View::composer('layouts.portal', function ($view): void {
+            $token = request()->route('token');
+            $view->with([
+                'manifestUrl' => $token && is_string($token)
+                    ? route('portal.manifest', ['token' => $token])
+                    : route('pwa.manifest'),
+                'showBrand' => (bool) (RestaurantProfile::current()->smartDiningSettings()['brand_enabled'] ?? true),
+                'installLabel' => __('portal.install'),
+            ]);
         });
 
         Livewire::addPersistentMiddleware([

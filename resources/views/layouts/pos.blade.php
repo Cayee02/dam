@@ -58,6 +58,10 @@
         </a>
 
         <div class="lr-pos-topbar__actions">
+            @can('view-service-requests')
+                <livewire:attention-bell />
+            @endcan
+
             <a class="btn btn-soft btn-sm" href="{{ route('pos.tables') }}" wire:navigate>
                 <i class="bi bi-grid-3x3"></i>
                 <span class="d-none d-sm-inline">{{ __('pos.tables_title') }}</span>

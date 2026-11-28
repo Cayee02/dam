@@ -51,6 +51,11 @@ return [
         'inventory' => [
             'adjusted' => 'Stock ajustado',
         ],
+        'service_request' => [
+            'created' => 'Solicitud de atención registrada',
+            'attended' => 'Solicitud de atención tomada',
+            'finished' => 'Solicitud de atención finalizada',
+        ],
         'cash' => [
             'session_opened' => 'Turno de caja abierto',
             'session_closed' => 'Turno de caja cerrado',

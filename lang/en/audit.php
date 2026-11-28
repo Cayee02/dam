@@ -51,6 +51,11 @@ return [
         'inventory' => [
             'adjusted' => 'Stock adjusted',
         ],
+        'service_request' => [
+            'created' => 'Service request registered',
+            'attended' => 'Service request attended',
+            'finished' => 'Service request finished',
+        ],
         'cash' => [
             'session_opened' => 'Cash session opened',
             'session_closed' => 'Cash session closed',

@@ -47,6 +47,16 @@ return [
             'report' => false,
         ],
 
+        // Menú PDF: archivo estático que viaja con el proyecto dentro de public/.
+        'menu_pdf' => [
+            'driver' => 'local',
+            'root' => public_path('menus'),
+            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/menus',
+            'visibility' => 'public',
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

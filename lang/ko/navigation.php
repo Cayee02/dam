@@ -30,4 +30,7 @@ return [
     'docs' => '매뉴얼 및 가이드',
     'sales_print' => '인쇄',
     'printers' => '프린터 및 대기열',
+    'smart_dining' => '스마트 다이닝',
+    'smart_dining_settings' => '스마트 다이닝 설정',
+    'attention' => '테이블 서비스',
 ];

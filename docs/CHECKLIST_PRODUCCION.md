@@ -113,6 +113,18 @@ La orden comprueba:
 - [ ] Manual entregado al equipo.
 - [ ] Aprobación del restaurante.
 
+## Smart Dining (Fases 10 a 16)
+
+- [ ] Códigos QR generados e impresos en el soporte físico de cada mesa.
+- [ ] QR revocado de prueba: deja de abrir el portal y su manifiesto.
+- [ ] `public/menus/menu.pdf` presente en el despliegue y abrible desde `/mesa/{token}`.
+- [ ] Si se reemplazó el PDF desde `/settings`, confirmar que el archivo nuevo quedó en `public/menus/`.
+- [ ] `/settings/smart-dining` revisado: servicios habilitados y modalidad de pedidos elegida.
+- [ ] Mensaje de bienvenida y portada configurados; firma Leo Systems según preferencia.
+- [ ] Portal PWA instalable probado en Chrome/Android y Safari/iPad.
+- [ ] Solicitudes de atención probadas con campana en el POS.
+- [ ] `/reports/digital` revisado con datos reales del piloto.
+
 ## Rollback rápido
 
 1. Activar mantenimiento: `php artisan down`.

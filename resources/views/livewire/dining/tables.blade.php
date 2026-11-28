@@ -175,9 +175,14 @@ $delete = function (int $id, AuditLogger $audit): void {
             <h2>{{ __('dining.tables.title') }}</h2>
             <p>{{ __('dining.tables.subtitle') }}</p>
         </div>
-        <button type="button" class="btn btn-primary btn-lg" wire:click="create">
-            <i class="bi bi-plus-lg"></i> {{ __('dining.tables.new') }}
-        </button>
+        <div class="lr-inline">
+            <a href="{{ route('dining.qr.index') }}" class="btn btn-soft btn-lg">
+                <i class="bi bi-qr-code"></i> {{ __('smart_dining.qr.title') }}
+            </a>
+            <button type="button" class="btn btn-primary btn-lg" wire:click="create">
+                <i class="bi bi-plus-lg"></i> {{ __('dining.tables.new') }}
+            </button>
+        </div>
     </div>
 
 

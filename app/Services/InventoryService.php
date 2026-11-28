@@ -33,7 +33,7 @@ class InventoryService
         StockDirection $direction,
         string $quantity,
         string $reason,
-        User $user,
+        ?User $user,
         ?Model $reference = null,
     ): StockMovement {
         $amount = BigDecimal::of($quantity)->toScale(4, RoundingMode::HalfUp);
@@ -58,7 +58,7 @@ class InventoryService
                 'reason' => $reason,
                 'reference_type' => $reference?->getMorphClass(),
                 'reference_id' => $reference?->getKey(),
-                'created_by' => $user->id,
+                'created_by' => $user?->id,
             ]);
 
             app(AuditLogger::class)->log(
@@ -72,7 +72,7 @@ class InventoryService
         });
     }
 
-    public function registerSale(OrderItem $item, User $user): void
+    public function registerSale(OrderItem $item, ?User $user): void
     {
         if (! $item->product || ! $this->shouldTrack($item->product)) {
             return;
@@ -98,7 +98,7 @@ class InventoryService
         }
     }
 
-    public function registerReturn(OrderItem $item, User $user): void
+    public function registerReturn(OrderItem $item, ?User $user): void
     {
         if (! $item->product || ! $this->shouldTrack($item->product)) {
             return;

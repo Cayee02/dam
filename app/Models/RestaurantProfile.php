@@ -30,6 +30,7 @@ use Illuminate\Support\Str;
     'toast_position',
     'toast_duration',
     'sales_print_settings',
+    'smart_dining_settings',
 ])]
 class RestaurantProfile extends Model
 {
@@ -44,6 +45,7 @@ class RestaurantProfile extends Model
             'toast_enabled' => 'boolean',
             'toast_duration' => 'integer',
             'sales_print_settings' => 'array',
+            'smart_dining_settings' => 'array',
         ];
     }
 
@@ -79,6 +81,31 @@ class RestaurantProfile extends Model
             'auto_print' => true,
             'footer_message' => '¡Gracias por su compra!',
             'return_policy' => 'Cambios dentro de los 30 días con ticket.',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function smartDiningSettings(): array
+    {
+        return array_merge(self::defaultSmartDiningSettings(), $this->smart_dining_settings ?? []);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function defaultSmartDiningSettings(): array
+    {
+        return [
+            'portal_enabled' => true,
+            'digital_orders_enabled' => true,
+            'order_modality' => 'confirmation',
+            'waiter_requests_enabled' => true,
+            'bill_requests_enabled' => true,
+            'welcome_message' => null,
+            'cover_path' => null,
+            'brand_enabled' => true,
         ];
     }
 
@@ -120,6 +147,31 @@ class RestaurantProfile extends Model
         $url = Storage::disk('public')->url($this->logo_path);
 
         return parse_url($url, PHP_URL_PATH) ?: $url;
+    }
+
+    public function coverUrl(): ?string
+    {
+        $path = $this->smartDiningSettings()['cover_path'] ?? null;
+
+        if (! is_string($path) || $path === '') {
+            return null;
+        }
+
+        $url = Storage::disk('public')->url($path);
+
+        return parse_url($url, PHP_URL_PATH) ?: $url;
+    }
+
+    public function menuPdfUrl(): string
+    {
+        return url(config('restaurant.menu_pdf.path', 'menus/menu.pdf'));
+    }
+
+    public function menuPdfExists(): bool
+    {
+        $path = public_path(config('restaurant.menu_pdf.path', 'menus/menu.pdf'));
+
+        return is_file($path);
     }
 
     public function initials(): string

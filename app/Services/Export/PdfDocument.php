@@ -19,6 +19,9 @@ class PdfDocument
 
     private float $height;
 
+    /** @var array<int, string> */
+    private array $images = [];
+
     public function __construct(bool $landscape = true)
     {
         $this->width = $landscape ? 842.0 : 595.0;
@@ -80,6 +83,61 @@ class PdfDocument
         );
     }
 
+    public function image(float $x, float $y, float $width, string $file): void
+    {
+        if (! is_file($file)) {
+            return;
+        }
+
+        $size = @getimagesize($file);
+
+        if ($size === false || $size[0] <= 0) {
+            return;
+        }
+
+        $height = $width * ($size[1] / $size[0]);
+        $index = count($this->images) + 1;
+        $this->images[$index] = $file;
+
+        $this->current .= sprintf(
+            'q %.2F 0 0 %.2F %.2F %.2F cm /LR%d Do Q ',
+            $width,
+            $height,
+            $x,
+            $this->y($y + $height),
+            $index,
+        );
+    }
+
+    private static function imageObject(string $file): string
+    {
+        $info = getimagesize($file);
+        $width = (int) $info[0];
+        $height = (int) $info[1];
+
+        $source = match ($info['mime'] ?? '') {
+            'image/png' => imagecreatefrompng($file),
+            'image/jpeg' => imagecreatefromjpeg($file),
+            default => imagecreatefromstring((string) file_get_contents($file)),
+        };
+
+        $pixels = '';
+
+        for ($y = 0; $y < $height; $y++) {
+            for ($x = 0; $x < $width; $x++) {
+                $rgb = imagecolorat($source, $x, $y);
+                $pixels .= chr(($rgb >> 16) & 0xFF).chr(($rgb >> 8) & 0xFF).chr($rgb & 0xFF);
+            }
+        }
+
+        imagedestroy($source);
+        $compressed = gzcompress($pixels, 6);
+
+        return '<< /Type /XObject /Subtype /Image /Width '.$width.' /Height '.$height
+            .' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length '.strlen($compressed).' >>'
+            ."\nstream\n".$compressed."\nendstream";
+    }
+
     public function save(string $path): void
     {
         if ($this->current !== '') {
@@ -103,6 +161,17 @@ class PdfDocument
 
         $kids = implode(' ', array_map(fn (int $id): string => $id.' 0 R', $pageIds));
 
+        $imageIds = [];
+
+        foreach ($this->images as $index => $file) {
+            $imageIds[$index] = $nextId++;
+        }
+
+        $xobjects = '';
+        foreach ($imageIds as $index => $id) {
+            $xobjects .= '/Im'.$id.' '.$id.' 0 R ';
+        }
+
         $objects = [
             1 => '<< /Type /Catalog /Pages 2 0 R >>',
             2 => '<< /Type /Pages /Kids ['.$kids.'] /Count '.count($this->pages).' >>',
@@ -110,9 +179,23 @@ class PdfDocument
             4 => '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
         ];
 
+        foreach ($imageIds as $index => $id) {
+            $objects[$id] = self::imageObject($this->images[$index]);
+        }
+
         foreach ($this->pages as $index => $content) {
+            foreach ($imageIds as $key => $id) {
+                $content = str_replace('/LR'.$key.' Do', '/Im'.$id.' Do', $content);
+            }
+
+            $resources = '<< /Font << /F1 3 0 R /F2 4 0 R >>';
+
+            if ($xobjects !== '') {
+                $resources .= ' /XObject << '.$xobjects.'>>';
+            }
+
             $objects[$pageIds[$index]] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '.$this->width.' '.$this->height.'] '
-                .'/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '.$contentIds[$index].' 0 R >>';
+                .'/Resources '.$resources.' /Contents '.$contentIds[$index].' 0 R >>';
             $objects[$contentIds[$index]] = '<< /Length '.strlen($content).' >>'."\nstream\n".$content."\nendstream";
         }
 
