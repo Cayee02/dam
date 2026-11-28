@@ -4600,6 +4600,54 @@ a:hover {
 }
 
 /* --------------------------------------------------------------------------
+   Marca del desarrollador en el dashboard
+   -------------------------------------------------------------------------- */
+
+.lr-developer {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    background: linear-gradient(120deg, var(--lr-primary-soft), var(--lr-bg));
+    border: 1px solid var(--lr-line);
+    border-radius: 14px;
+}
+
+.lr-developer__mark {
+    display: grid;
+    place-items: center;
+    flex: 0 0 48px;
+    height: 48px;
+    color: #fff;
+    background: linear-gradient(145deg, var(--lr-primary), var(--lr-primary-dark));
+    border-radius: 13px;
+    box-shadow: 0 8px 18px color-mix(in srgb, var(--lr-primary) 22%, transparent);
+    font-size: 0.9rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.lr-developer strong {
+    display: block;
+    font-size: 0.95rem;
+}
+
+.lr-developer a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    color: var(--lr-primary);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-decoration: none !important;
+}
+
+.lr-developer a:hover {
+    text-decoration: underline !important;
+}
+
+/* --------------------------------------------------------------------------
    Cobro rápido en modal desde el POS
    -------------------------------------------------------------------------- */
 

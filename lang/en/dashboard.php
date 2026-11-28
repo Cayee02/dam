@@ -70,7 +70,8 @@ return [
         'audit' => ['title' => 'Audit log', 'hint' => 'Action history'],
     ],
     'system' => [
-        'title' => 'Environment information',
+        'title' => 'Developed by Leo Systems',
+        'website' => 'leo-systems-py.com',
         'role' => 'Role',
         'locale' => 'Language',
         'timezone' => 'Time zone',

@@ -63,6 +63,18 @@ class AdminAccessTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_dashboard_shows_the_developer_brand(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee(__('auth.brand_footer'))
+            ->assertSee('https://leo-systems-py.com', false)
+            ->assertSee('lr-developer', false)
+            ->assertDontSee(__('dashboard.system.role'));
+    }
+
     public function test_sidebar_marks_only_the_current_link_as_active(): void
     {
         $this->actingAs(User::factory()->admin()->create());
@@ -131,12 +143,12 @@ class AdminAccessTest extends TestCase
             ->assertDontSee(__('cash.checkout.total'));
     }
 
-    public function test_dashboard_shows_current_phase_and_no_stale_phase_four_badge(): void
+    public function test_dashboard_does_not_show_stale_phase_badges(): void
     {
         $this->actingAs(User::factory()->admin()->create())
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee(__('dashboard.phases.07'))
+            ->assertSee(__('auth.brand_footer'))
             ->assertDontSee('Fase 4');
     }
 

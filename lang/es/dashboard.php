@@ -70,7 +70,8 @@ return [
         'audit' => ['title' => 'Auditoría', 'hint' => 'Historial de acciones'],
     ],
     'system' => [
-        'title' => 'Información del entorno',
+        'title' => 'Desarrollado por Leo Systems',
+        'website' => 'leo-systems-py.com',
         'role' => 'Rol',
         'locale' => 'Idioma',
         'timezone' => 'Zona horaria',

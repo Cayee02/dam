@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.11.3 — 2026-11-27
+- Reemplazado el bloque **Información del entorno** del dashboard por la marca **Desarrollado por Leo Systems** con enlace a `https://leo-systems-py.com`, igual que en el login.
+- Actualizadas las pruebas del dashboard que verificaban la fase y las versiones de PHP/Laravel.
+
 ## 2.11.2 — 2026-11-27
 - El botón de **Impresión de ventas** ahora abre **Impresoras y colas** (`/settings/printers`) en lugar de Ventas detalladas.
 - Quitado el acceso **Impresoras y colas** del sidebar para reducir la cantidad de enlaces; se accede desde **Impresiones**.

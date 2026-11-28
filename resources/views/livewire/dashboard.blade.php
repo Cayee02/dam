@@ -13,8 +13,6 @@ with(fn (): array => [
     'activeSessions' => TableSession::query()->whereIn('status', ['open', 'bill_requested'])->count(),
     'pendingTickets' => KitchenTicket::query()->whereIn('status', ['pending', 'preparing'])->count(),
     'availableProducts' => Product::query()->where('is_available', true)->count(),
-    'phpVersion' => PHP_VERSION,
-    'laravelVersion' => app()->version(),
 ]);
 
 ?>
@@ -173,12 +171,14 @@ with(fn (): array => [
             <h3>{{ __('dashboard.system.title') }}</h3>
         </div>
         <div class="lr-card__body">
-            <div class="lr-meta">
-                <span><i class="bi bi-person-circle"></i> {{ __('dashboard.system.role') }}: {{ auth()->user()->role->label() }}</span>
-                <span><i class="bi bi-translate"></i> {{ __('dashboard.system.locale') }}: {{ strtoupper(app()->getLocale()) }}</span>
-                <span><i class="bi bi-clock"></i> {{ __('dashboard.system.timezone') }}: {{ config('app.timezone') }}</span>
-                <span><i class="bi bi-check2-circle"></i> {{ __('dashboard.system.phase') }}: {{ __('dashboard.phases.07') }}</span>
-                <span class="d-none d-md-inline-flex"><i class="bi bi-code-square"></i> PHP {{ $phpVersion }} · Laravel {{ $laravelVersion }}</span>
+            <div class="lr-developer">
+                <span class="lr-developer__mark">LR</span>
+                <div>
+                    <strong>{{ __('auth.brand_footer') }}</strong>
+                    <a href="https://leo-systems-py.com" target="_blank" rel="noopener noreferrer">
+                        <i class="bi bi-globe2"></i> {{ __('dashboard.system.website') }}
+                    </a>
+                </div>
             </div>
         </div>
     </section>

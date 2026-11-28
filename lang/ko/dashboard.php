@@ -70,7 +70,8 @@ return [
         'audit' => ['title' => '감사 로그', 'hint' => '작업 이력'],
     ],
     'system' => [
-        'title' => '환경 정보',
+        'title' => 'Leo Systems 개발',
+        'website' => 'leo-systems-py.com',
         'role' => '역할',
         'locale' => '언어',
         'timezone' => '시간대',
