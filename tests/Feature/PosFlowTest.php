@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\Currency;
 use App\Enums\OrderItemStatus;
+use App\Enums\PrinterDriver;
+use App\Enums\PrinterKind;
 use App\Enums\TableSessionStatus;
 use App\Models\Category;
 use App\Models\DiningTable;
@@ -12,6 +14,9 @@ use App\Models\ModifierGroup;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\PaymentMethod;
+use App\Models\Precheck;
+use App\Models\Printer;
+use App\Models\PrintJob;
 use App\Models\Product;
 use App\Models\TableSession;
 use App\Models\User;
@@ -157,9 +162,7 @@ class PosFlowTest extends TestCase
 
         $item = $session->orders()->first()->items()->first();
 
-        $component->call('startCancel', $item->id)
-            ->set('cancelReason', 'Cliente se arrepintió')
-            ->call('removeItem', $item->id);
+        $component->call('removeItem', $item->id);
 
         $this->assertSame(OrderItemStatus::Cancelled, $item->fresh()->status);
         $this->assertSame(0, $session->orders()->first()->items()->where('status', 'draft')->count());
@@ -198,6 +201,30 @@ class PosFlowTest extends TestCase
             ->assertSee(__('pos.ticket', [], 'ko'));
     }
 
+    public function test_waiter_can_print_a_precheck_from_pos(): void
+    {
+        $waiter = User::factory()->waiter()->create();
+        $this->actingAs($waiter);
+        $session = $this->openSession($waiter);
+        $product = Product::factory()->create();
+
+        Livewire::test('pos.session')
+            ->set('sessionId', $session->id)
+            ->call('chooseProduct', $product->id)
+            ->call('printPrecheck');
+
+        $this->assertSame(1, Precheck::query()->count());
+    }
+
+    public function test_kitchen_cannot_open_precheck_print(): void
+    {
+        $this->actingAs(User::factory()->kitchen()->create());
+
+        $precheck = Precheck::factory()->create();
+
+        $this->get(route('cash.precheck.print', $precheck))->assertForbidden();
+    }
+
     public function test_admin_can_open_quick_payment_modal_from_pos(): void
     {
         $admin = User::factory()->admin()->create();
@@ -221,6 +248,74 @@ class PosFlowTest extends TestCase
             ->call('openPaymentModal')
             ->assertSet('showPaymentModal', false)
             ->assertDontSee('lr-quick-pay', false);
+    }
+
+    public function test_draft_item_can_be_edited_with_observation_and_extras(): void
+    {
+        $waiter = User::factory()->waiter()->create();
+        $this->actingAs($waiter);
+        $session = $this->openSession($waiter);
+        $product = Product::factory()->create(['price' => '100.0000']);
+        $group = ModifierGroup::factory()->create(['max_selections' => 1]);
+        $product->modifierGroups()->attach($group);
+        $modifier = Modifier::factory()->for($group, 'group')->create([
+            'name' => 'Extra salsa',
+            'price_adjustment' => '5.0000',
+        ]);
+
+        Livewire::test('pos.session')
+            ->set('sessionId', $session->id)
+            ->call('chooseProduct', $product->id)
+            ->call('addItem')
+            ->assertSee('lr-ticket-line__actions', false);
+
+        $item = $session->orders()->first()->items()->first();
+
+        Livewire::test('pos.session')
+            ->set('sessionId', $session->id)
+            ->call('startEditItem', $item->id)
+            ->call('toggleEditModifier', $group->id, $modifier->id)
+            ->set('editObservation', 'Sin cebolla')
+            ->call('saveEditItem')
+            ->assertSet('status', __('pos.item_updated'));
+
+        $this->assertSame('Sin cebolla', $item->fresh()->observation);
+        $this->assertSame('Extra salsa', $item->fresh()->modifiers->first()->modifier_name);
+    }
+
+    public function test_cancelling_a_sent_item_notifies_the_kitchen(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+
+        Printer::query()->create([
+            'name' => 'Cocina',
+            'kind' => PrinterKind::Kitchen,
+            'driver' => PrinterDriver::Browser,
+            'is_active' => true,
+            'created_by' => $admin->id,
+        ]);
+
+        $session = $this->openSession($admin);
+        $product = Product::factory()->create();
+        $order = $session->orders()->first();
+
+        OrderItem::factory()->create([
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'status' => OrderItemStatus::Sent,
+            'added_by' => $admin->id,
+        ]);
+
+        $item = $order->items()->first();
+
+        Livewire::test('pos.session')
+            ->set('sessionId', $session->id)
+            ->call('removeItem', $item->id)
+            ->assertSet('status', __('refunds.cancelled'));
+
+        $this->assertSame(1, PrintJob::query()->where('type', 'kitchen_cancel')->count());
+        $this->assertSame(OrderItemStatus::Cancelled, $item->fresh()->status);
     }
 
     public function test_quick_payment_modal_registers_cash_and_notifies_the_pos(): void

@@ -44,9 +44,12 @@ Route::middleware(['auth', 'can:access-admin'])->group(function () {
         Volt::route('/cash', 'cash.index')->name('cash.index');
         Volt::route('/cash/orders', 'cash.orders')->name('cash.orders');
         Volt::route('/cash/orders/{order}', 'cash.checkout')->name('cash.checkout');
-        Route::get('/cash/prechecks/{precheck}/print', CashPrecheckController::class)->name('cash.precheck.print');
         Route::get('/cash/payments/{payment}/receipt', CashPaymentReceiptController::class)->name('cash.payment.receipt');
     });
+
+    Route::get('/cash/prechecks/{precheck}/print', CashPrecheckController::class)
+        ->middleware('can:print-precheck')
+        ->name('cash.precheck.print');
 
     Route::middleware('can:view-kitchen')->group(function () {
         Volt::route('/kitchen', 'kitchen.board')->name('kitchen.board');

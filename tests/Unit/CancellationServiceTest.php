@@ -90,12 +90,14 @@ class CancellationServiceTest extends TestCase
         $this->assertSame(1, $product->fresh()->stockMovements()->count());
     }
 
-    public function test_reason_is_required(): void
+    public function test_empty_reason_uses_a_default_value(): void
     {
         $user = User::factory()->waiter()->create();
         $item = OrderItem::factory()->create(['added_by' => $user->id]);
 
-        $this->expectException(RuntimeException::class);
-        $this->app->make(CancellationService::class)->cancel($item, '', $user);
+        $result = $this->app->make(CancellationService::class)->cancel($item, '', $user);
+
+        $this->assertSame(OrderItemStatus::Cancelled, $result->status);
+        $this->assertSame(__('pos.cancel_default_reason'), $result->cancellation_reason);
     }
 }

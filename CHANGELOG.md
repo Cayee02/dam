@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.12.2 — 2026-11-28
+- Quitado el acceso **Mesas** del sidebar para reducir la cantidad de enlaces.
+- Nuevo botón **Mesas** en **Salones y mesas** (`/dining/areas`), junto a **Nuevo salón**, para ir a administrar las mesas (`/dining/tables`).
+
+## 2.12.1 — 2026-11-28
+- Añadido el botón **Imprimir precuenta** en el pie del ticket del POS, disponible para mozos y roles con permiso de cobro.
+- La reimpresión de la última precuenta se ofrece en el panel **Acciones** y se marca como copia.
+- Nuevo permiso `print-precheck` para permitir la impresión sin dar acceso a la caja completa.
+- Pruebas de generación desde el POS y de denegación a roles sin acceso.
+
+## 2.12.0 — 2026-11-28
+- El ticket del POS permite editar observación y adicionales de una línea pendiente mediante los botones **Observación** y **Adicionales** junto a **Cancelar artículo**.
+- Cancelar un artículo ya no exige escribir un motivo: basta la confirmación; se registra un motivo por defecto.
+- Al cancelar una línea enviada se envía un aviso a la impresora de cocina de la estación correspondiente.
+- Al enviar a cocina se imprime automáticamente en la impresora configurada y se avisa si falló; la comanda sigue visible en KDS.
+- Pruebas de edición de línea, cancelación sin motivo y aviso a cocina.
+
 ## 2.11.3 — 2026-11-27
 - Reemplazado el bloque **Información del entorno** del dashboard por la marca **Desarrollado por Leo Systems** con enlace a `https://leo-systems-py.com`, igual que en el login.
 - Actualizadas las pruebas del dashboard que verificaban la fase y las versiones de PHP/Laravel.

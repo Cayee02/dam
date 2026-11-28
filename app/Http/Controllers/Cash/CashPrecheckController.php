@@ -13,7 +13,7 @@ class CashPrecheckController extends Controller
 {
     public function __invoke(Request $request, Precheck $precheck): Response
     {
-        Gate::authorize('charge');
+        Gate::authorize('print-precheck');
 
         $precheck->load(['order.session.table', 'order.items.modifiers', 'creator']);
 

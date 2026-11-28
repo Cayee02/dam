@@ -165,11 +165,6 @@
                         <i class="bi bi-grid-3x3"></i>
                         <span>{{ __('navigation.dining') }}</span>
                     </a>
-                    <a href="{{ route('dining.tables.index') }}"
-                        class="lr-nav-link {{ request()->routeIs('dining.tables.*') ? 'is-active' : '' }}">
-                        <i class="bi bi-layout-three-columns"></i>
-                        <span>{{ __('navigation.tables') }}</span>
-                    </a>
                 @endcan
 
                 @can('manage-inventory')

@@ -34,6 +34,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('view-audit', fn ($user) => $user->is_active && $user->role->canViewAudit());
         Gate::define('operate-pos', fn ($user) => $user->is_active && $user->role->canOperatePos());
         Gate::define('charge', fn ($user) => $user->is_active && $user->role->canCharge());
+        Gate::define('print-precheck', fn ($user) => $user->is_active
+            && ($user->role->canCharge() || $user->role->canOperatePos()));
         Gate::define('view-kitchen', fn ($user) => $user->is_active && $user->role->canViewKitchen());
         Gate::define('manage-kitchen', fn ($user) => $user->is_active && $user->role->canManageKitchen());
         Gate::define('cancel-order-item', fn ($user) => $user->is_active && $user->role->canCancelItem());

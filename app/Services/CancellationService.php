@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\AuditEvent;
 use App\Enums\OrderEventType;
 use App\Enums\OrderItemStatus;
+use App\Enums\PrinterKind;
 use App\Models\OrderItem;
 use App\Models\User;
 use Brick\Math\BigDecimal;
@@ -18,7 +19,7 @@ class CancellationService
         $reason = trim($reason);
 
         if ($reason === '') {
-            throw new RuntimeException(__('refunds.reason_required'));
+            $reason = __('pos.cancel_default_reason');
         }
 
         if ($item->status->isCancelled()) {
@@ -68,6 +69,27 @@ class CancellationService
                 app(InventoryService::class)->registerReturn($item->refresh(), $user);
             }
         });
+
+        if ($wasSent) {
+            // Se avisa a cocina sin borrar la línea: queda anulada y auditada.
+            app(PrintService::class)->enqueue(
+                'kitchen_cancel',
+                $item->id,
+                [
+                    'code' => $item->product_name,
+                    'table' => $item->order?->session?->table?->name,
+                    'time' => now()->translatedFormat('d/m H:i'),
+                    'reason' => $reason,
+                    'items' => [[
+                        'quantity' => $item->quantity,
+                        'name' => $item->product_name,
+                        'note' => __('refunds.cancelled').': '.$reason,
+                    ]],
+                ],
+                PrinterKind::Kitchen,
+                $item->product?->kitchen_station_id,
+            );
+        }
 
         return $item->refresh();
     }

@@ -93,8 +93,63 @@ class PosOrderService
         });
     }
 
-    public function removeItem(OrderItem $item, User $user, string $reason = 'Eliminado del ticket'): OrderItem
+    public function removeItem(OrderItem $item, User $user, string $reason = ''): OrderItem
     {
         return app(CancellationService::class)->cancel($item, $reason, $user);
+    }
+
+    /**
+     * Agrega o cambia adicionales y observación de una línea aún pendiente.
+     *
+     * @param  array<int, int>  $modifierIds
+     */
+    public function updateDraftItem(
+        OrderItem $item,
+        array $modifierIds,
+        ?string $observation,
+        User $user,
+        ?string $locale = null,
+    ): OrderItem {
+        if ($item->status !== OrderItemStatus::Draft) {
+            throw new RuntimeException(__('pos.errors.item_not_draft'));
+        }
+
+        $product = $item->product;
+
+        if (! $product) {
+            throw new RuntimeException(__('pos.errors.product_unavailable'));
+        }
+
+        $pricing = app(ProductPricingService::class)->calculate($product, $modifierIds, $locale);
+        $currencyService = app(CurrencyService::class);
+
+        DB::transaction(function () use ($item, $product, $pricing, $currencyService, $observation, $user, $locale): void {
+            $item->modifiers()->delete();
+
+            /** @var Modifier $modifier */
+            foreach ($pricing['modifiers'] as $modifier) {
+                $adjustment = $product->currency === $item->currency
+                    ? $modifier->price_adjustment
+                    : $currencyService->convert($modifier->price_adjustment, $product->currency, $item->currency);
+
+                OrderItemModifier::query()->create([
+                    'order_item_id' => $item->id,
+                    'modifier_id' => $modifier->id,
+                    'modifier_name' => $modifier->translate('name', $locale),
+                    'price_adjustment' => $adjustment,
+                ]);
+            }
+
+            $item->update(['observation' => $observation ?: null]);
+
+            app(AuditLogger::class)->log(
+                AuditEvent::OrderItemAdded,
+                $item,
+                actor: $user,
+                description: 'Order item updated: '.$item->product_name,
+            );
+        });
+
+        return $item->refresh();
     }
 }

@@ -9,6 +9,7 @@ Imprimir comandas de cocina y precuentas de caja sin perder pedidos cuando falla
 - Uso del diálogo de impresión del navegador.
 - Configuración de encabezado, logo, nombre del restaurante y pie.
 - Plantillas distintas para cocina y precuenta.
+- La precuenta se puede generar desde el POS (`/pos/session/`) con el botón **Imprimir precuenta**, accesible para mozos y roles con permiso de cobro; la reimpresión se marca como copia.
 - Comanda incremental: imprime solo artículos nuevos desde el último envío.
 - Reimpresión manual marcada como COPIA/REIMPRESIÓN.
 
@@ -45,8 +46,9 @@ Modelo recomendado declarado: **Laimonton RP331A, 80 mm, 250 mm/s**, una para ca
 
 1. Al enviar una comanda, `KitchenService` encola un trabajo por estación. La comanda queda guardada y visible en KDS **aunque la impresora falle**.
 2. Al confirmar un pago, `PaymentService` encola el comprobante en la impresora de caja. El pago queda registrado aunque falle la impresión.
-3. Los trabajos de red/bridge se envían de inmediato con timeout corto; si fallan se marcan como **Fallido** con el error y se pueden reintentar desde la cola.
-4. `php artisan app:process-print-queue` reintenta los trabajos pendientes. Si se programa en el cron del servidor, la cola se drena sola; no requiere Redis.
+3. Al cancelar una línea que ya había sido enviada, `CancellationService` encola un aviso de cancelación en la impresora de cocina de la estación correspondiente.
+4. Los trabajos de red/bridge se envían de inmediato con timeout corto; si fallan se marcan como **Fallido** con el error y se pueden reintentar desde la cola.
+5. `php artisan app:process-print-queue` reintenta los trabajos pendientes. Si se programa en el cron del servidor, la cola se drena sola; no requiere Redis.
 
 La vista de cocina muestra el estado de impresión de cada comanda, incluido el fallo, para que el personal sepa si debe reimprimir manualmente.
 

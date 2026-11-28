@@ -3969,6 +3969,38 @@ a:hover {
     min-height: 40px;
 }
 
+.lr-ticket-line__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.lr-ticket-line__actions .btn {
+    min-height: 40px;
+    padding: 5px 8px;
+    font-size: 0.72rem;
+}
+
+.lr-ticket-edit {
+    padding: 12px;
+    background: #fff;
+    border: 1px solid var(--lr-primary);
+}
+
+.lr-ticket-edit__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.84rem;
+}
+
+.lr-ticket-edit .form-control {
+    min-height: 44px;
+    font-size: 0.82rem;
+}
+
 .lr-ticket-line__top {
     display: flex;
     align-items: flex-start;

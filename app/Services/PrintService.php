@@ -173,6 +173,22 @@ class PrintService
     {
         $data = $job->payload ?? [];
 
+        if ($job->type === 'kitchen_cancel') {
+            return [
+                ['type' => 'center', 'text' => ''],
+                ['type' => 'bold', 'text' => ''],
+                ['type' => 'center', 'text' => mb_strtoupper((string) __('refunds.cancelled'))],
+                ['type' => 'normal', 'text' => ''],
+                ['type' => 'text', 'text' => (string) ($data['code'] ?? '')],
+                ['type' => 'text', 'text' => ($data['table'] ?? '').' · '.($data['time'] ?? '')],
+                ['type' => 'rule', 'text' => ''],
+                ['type' => 'text', 'text' => (string) ($data['reason'] ?? '')],
+                ['type' => 'rule', 'text' => ''],
+                ['type' => 'text', 'text' => __('printers.kitchen_notice')],
+                ['type' => 'cut', 'text' => ''],
+            ];
+        }
+
         if ($job->type === 'kitchen') {
             $lines = [
                 ['type' => 'center', 'text' => ''],

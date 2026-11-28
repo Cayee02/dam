@@ -134,9 +134,14 @@ $delete = function (int $id, AuditLogger $audit): void {
             <h2>{{ __('dining.areas.title') }}</h2>
             <p>{{ __('dining.areas.subtitle') }}</p>
         </div>
-        <button type="button" class="btn btn-primary btn-lg" wire:click="create">
-            <i class="bi bi-plus-lg"></i> {{ __('dining.areas.new') }}
-        </button>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{{ route('dining.tables.index') }}" class="btn btn-soft btn-lg">
+                <i class="bi bi-layout-three-columns"></i> {{ __('navigation.tables') }}
+            </a>
+            <button type="button" class="btn btn-primary btn-lg" wire:click="create">
+                <i class="bi bi-plus-lg"></i> {{ __('dining.areas.new') }}
+            </button>
+        </div>
     </div>
 
 

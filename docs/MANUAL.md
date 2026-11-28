@@ -189,11 +189,19 @@ El ticket de la izquierda muestra cada línea compacta con hora, cantidad, adici
 
 ### Enviar a cocina
 
-Pulsar **Enviar a cocina**. El servidor crea una comanda por estación con solo las líneas nuevas. Las líneas pasan a **Enviado** y ya no se pueden quitar desde el ticket. Agregar otro plato genera una comanda nueva sin duplicar las anteriores.
+Pulsar **Enviar a cocina**. El servidor crea una comanda por estación con solo las líneas nuevas y la envía automáticamente a la impresora de cocina configurada. Si la impresora falla, la comanda sigue guardada y visible en el KDS, y aparece un aviso para revisar la cola de impresión. Las líneas pasan a **Enviado** y ya no se pueden editar desde el ticket. Agregar otro plato genera una comanda nueva sin duplicar las anteriores.
+
+### Imprimir precuenta
+
+En el pie del ticket hay un botón **Imprimir precuenta**. Lo puede usar el mozo o cualquier usuario con acceso al POS: genera un comprobante comercial con el detalle y el total de la mesa para llevárselo al cliente. No es un documento fiscal.
+
+Si ya se generó una precuenta en esta sesión, en **Acciones** aparece **Reimprimir precuenta**, marcada como copia. Cada generación y reimpresión queda auditada.
 
 ### Cancelar una línea pendiente
 
-En una línea **Pendiente**, tocar **Cancelar artículo**, escribir el motivo y confirmar. La línea desaparece del ticket activo pero queda en el historial.
+En una línea **Pendiente** se pueden usar los botones **Observación** y **Adicionales** para cambiarla antes de enviarla: se abren los grupos de adicionales, las notas rápidas y un campo libre. Solo se puede editar mientras esté pendiente.
+
+Para cancelar, tocar **Cancelar artículo** y confirmar el diálogo corto: ya no hace falta escribir un motivo (se registra uno por defecto). La línea desaparece del ticket activo pero queda en el historial. Si ya había sido enviada, se envía también un aviso de cancelación a la impresora de cocina y el stock se devuelve.
 
 ### Trasladar o unir mesas
 

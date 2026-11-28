@@ -1,6 +1,10 @@
 <?php
 
 use App\Models\Category;
+use App\Enums\PrintJobStatus;
+use App\Services\PrecheckService;
+use App\Models\Precheck;
+use App\Models\PrintJob;
 use App\Models\Product;
 use App\Models\TableSession;
 use App\Services\CancellationService;
@@ -31,8 +35,12 @@ state([
     'mergeTarget' => '',
     'cancelItemId' => null,
     'cancelReason' => '',
+    'editItemId' => null,
+    'editObservation' => '',
+    'editModifiers' => [],
     'showPaymentModal' => false,
     'lastPaymentId' => null,
+    'lastPrecheckId' => null,
 ]);
 
 on([
@@ -75,6 +83,32 @@ $closePaymentFromBackdrop = function (): void {
     $this->showPaymentModal = false;
 };
 
+$printPrecheck = function (PrecheckService $service) {
+    Gate::authorize('print-precheck');
+
+    if (! $this->order) {
+        return;
+    }
+
+    $precheck = $service->generate($this->order, auth()->user());
+    $this->lastPrecheckId = $precheck->id;
+
+    return Redirect::route('cash.precheck.print', $precheck);
+};
+
+$reprintPrecheck = function (PrecheckService $service) {
+    Gate::authorize('print-precheck');
+
+    if (! $this->lastPrecheckId) {
+        return;
+    }
+
+    $precheck = Precheck::query()->findOrFail($this->lastPrecheckId);
+    $service->reprint($precheck, auth()->user());
+
+    return Redirect::route('cash.precheck.print', ['precheck' => $precheck, 'copy' => 1]);
+};
+
 $categories = computed(fn () => Category::query()
     ->with('translations')
     ->where('is_active', true)
@@ -108,6 +142,24 @@ $product = computed(function () {
     return Product::query()
         ->with(['translations', 'modifierGroups.modifiers.translations'])
         ->find($this->selectedProductId);
+});
+
+$editItem = computed(function () {
+    if (! $this->editItemId) {
+        return null;
+    }
+
+    return $this->order?->items->firstWhere('id', $this->editItemId);
+});
+
+$editGroups = computed(function () {
+    if (! $this->editItem) {
+        return collect();
+    }
+
+    return Product::query()
+        ->with(['modifierGroups.modifiers.translations'])
+        ->find($this->editItem->product_id)?->modifierGroups ?? collect();
 });
 
 $switchPanel = function (string $panel): void {
@@ -174,6 +226,16 @@ $addQuickNote = function (string $key): void {
     $this->observation = trim($this->observation.' '.trim($note));
 };
 
+$addEditQuickNote = function (string $key): void {
+    $note = __('pos.quick_notes_list.'.$key);
+
+    if ($note === 'pos.quick_notes_list.'.$key) {
+        return;
+    }
+
+    $this->editObservation = trim($this->editObservation.' '.trim($note));
+};
+
 $addItem = function (PosOrderService $service) {
     if (! $this->order) {
         $this->statusType = 'danger';
@@ -214,13 +276,17 @@ $removeItem = function (int $id, CancellationService $service): void {
     }
 
     try {
-        $service->cancel($item, $this->cancelReason, auth()->user());
+        $service->cancel($item, '', auth()->user());
         $this->refreshTicket();
         $this->statusType = 'success';
         $this->status = __('refunds.cancelled');
         if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
         $this->cancelItemId = null;
         $this->cancelReason = '';
+
+        if ($this->editItemId === $id) {
+            $this->closeEdit();
+        }
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
         $this->status = $exception->getMessage();
@@ -228,16 +294,68 @@ $removeItem = function (int $id, CancellationService $service): void {
     }
 };
 
-$startCancel = function (int $id): void {
-    $this->cancelItemId = $id;
-    $this->cancelReason = '';
-    $this->status = '';
-        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
+$startEditItem = function (int $id): void {
+    $item = $this->order?->items->firstWhere('id', $id);
+
+    if (! $item || ! $item->status->isDraft()) {
+        return;
+    }
+
+    $this->editItemId = $id;
+    $this->editObservation = (string) ($item->observation ?? '');
+    $this->editModifiers = \App\Models\OrderItemModifier::query()
+        ->with('modifier')
+        ->where('order_item_id', $id)
+        ->get()
+        ->groupBy(fn ($snapshot) => $snapshot->modifier?->modifier_group_id)
+        ->map(fn ($snapshots) => $snapshots->pluck('modifier_id')->all())
+        ->all();
+    $this->cancelItemId = null;
 };
 
-$closeCancel = function (): void {
-    $this->cancelItemId = null;
-    $this->cancelReason = '';
+$toggleEditModifier = function (int $groupId, int $modifierId): void {
+    $group = $this->editItem?->modifiers->firstWhere('modifier_group_id', $groupId);
+    $selected = $this->editModifiers[$groupId] ?? [];
+
+    if (in_array($modifierId, $selected, true)) {
+        $selected = array_values(array_filter($selected, fn ($id) => (int) $id !== $modifierId));
+    } else {
+        $selected[] = $modifierId;
+    }
+
+    $this->editModifiers[$groupId] = $selected;
+};
+
+$saveEditItem = function (PosOrderService $service): void {
+    if (! $this->editItem) {
+        return;
+    }
+
+    try {
+        $service->updateDraftItem(
+            $this->editItem,
+            collect($this->editModifiers)->flatten()->all(),
+            $this->editObservation,
+            auth()->user(),
+            app()->getLocale(),
+        );
+
+        $this->refreshTicket();
+        $this->statusType = 'success';
+        $this->status = __('pos.item_updated');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
+        $this->closeEdit();
+    } catch (\RuntimeException $exception) {
+        $this->statusType = 'danger';
+        $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
+    }
+};
+
+$closeEdit = function (): void {
+    $this->editItemId = null;
+    $this->editObservation = '';
+    $this->editModifiers = [];
 };
 
 $saveLocalDraft = function () {
@@ -282,8 +400,17 @@ $sendToKitchen = function (KitchenService $service): void {
     try {
         $count = $service->send($this->order, auth()->user());
         $this->refreshTicket();
-        $this->statusType = 'success';
-        $this->status = __('kitchen.sent_message', ['count' => $count]);
+
+        $failed = PrintJob::query()
+            ->where('type', 'kitchen')
+            ->whereIn('reference_id', $this->order->kitchenTickets()->pluck('id'))
+            ->where('status', PrintJobStatus::Failed)
+            ->exists();
+
+        $this->statusType = $failed ? 'warning' : 'success';
+        $this->status = $failed
+            ? __('pos.kitchen_print_failed')
+            : __('kitchen.sent_message', ['count' => $count]);
         if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
     } catch (\RuntimeException $exception) {
         $this->statusType = 'danger';
@@ -473,9 +600,20 @@ $mergeTable = function (TableSessionService $service): void {
                             @endif
                             @can('cancel-order-item')
                                 @if ($item->status->isDraft() || $item->status === \App\Enums\OrderItemStatus::Sent)
-                                    <div class="mt-2">
+                                    <div class="lr-ticket-line__actions">
+                                        @if ($item->status->isDraft())
+                                            <button type="button" class="btn btn-soft btn-sm"
+                                                wire:click="startEditItem({{ $item->id }})" title="{{ __('pos.observation_action') }}">
+                                                <i class="bi bi-chat-left-text"></i> {{ __('pos.observation_action') }}
+                                            </button>
+                                            <button type="button" class="btn btn-soft btn-sm"
+                                                wire:click="startEditItem({{ $item->id }})" title="{{ __('pos.extras_action') }}">
+                                                <i class="bi bi-plus-square"></i> {{ __('pos.extras_action') }}
+                                            </button>
+                                        @endif
                                         <button type="button" class="btn btn-outline-danger btn-sm"
-                                            wire:click="startCancel({{ $item->id }})">
+                                            wire:click="removeItem({{ $item->id }})"
+                                            wire:confirm="{{ __('pos.confirm_cancel') }}">
                                             <i class="bi bi-x-circle"></i> {{ __('refunds.cancel_action') }}
                                         </button>
                                     </div>
@@ -485,16 +623,48 @@ $mergeTable = function (TableSessionService $service): void {
                     @endforeach
                 @endif
 
-                @if ($cancelItemId)
-                    <div class="lr-ticket-line mt-3" wire:key="cancel-panel">
-                        <strong>{{ __('refunds.cancel_title') }}</strong>
-                        <input type="text" wire:model="cancelReason" class="form-control mt-2"
-                            placeholder="{{ __('refunds.fields.reason') }}">
-                        <div class="lr-inline mt-2">
-                            <button type="button" class="btn btn-danger btn-sm" wire:click="removeItem({{ $cancelItemId }})">
-                                {{ __('common.confirm') }}
+                @if ($this->editItem)
+                    <div class="lr-ticket-line lr-ticket-edit" wire:key="edit-panel">
+                        <div class="lr-ticket-edit__head">
+                            <strong><i class="bi bi-pencil"></i> {{ __('pos.edit_item') }} · {{ $this->editItem->product_name }}</strong>
+                            <button type="button" class="lr-icon-btn" wire:click="closeEdit" aria-label="{{ __('common.close') }}">
+                                <i class="bi bi-x-lg"></i>
                             </button>
-                            <button type="button" class="btn btn-soft btn-sm" wire:click="closeCancel">
+                        </div>
+
+                        @foreach ($this->editGroups as $group)
+                            <p class="lr-text-small lr-text-muted mb-1 mt-2">
+                                {{ $group->translate('name', app()->getLocale()) }}
+                                @if ($group->is_required) <span class="text-danger">*</span> @endif
+                            </p>
+                            <div class="lr-inline">
+                                @foreach ($group->modifiers->where('is_available', true) as $modifier)
+                                    @php $selected = in_array($modifier->id, $editModifiers[$group->id] ?? [], true); @endphp
+                                    <button type="button" class="btn btn-soft btn-sm {{ $selected ? 'border-primary' : '' }}"
+                                        wire:click="toggleEditModifier({{ $group->id }}, {{ $modifier->id }})">
+                                        <i class="bi {{ $selected ? 'bi-check2-circle' : 'bi-circle' }}"></i>
+                                        {{ $modifier->translate('name', app()->getLocale()) }}
+                                    </button>
+                                @endforeach
+                            </div>
+                        @endforeach
+
+                        <div class="lr-inline mt-2">
+                            @foreach (['no_onion', 'no_spicy', 'extra_spicy', 'sauce_apart', 'no_ice'] as $noteKey)
+                                <button type="button" class="btn btn-soft btn-sm" wire:click="addEditQuickNote('{{ $noteKey }}')">
+                                    {{ __('pos.quick_notes_list.'.$noteKey) }}
+                                </button>
+                            @endforeach
+                        </div>
+
+                        <textarea class="form-control mt-2" wire:model="editObservation" rows="2"
+                            placeholder="{{ __('pos.observation_placeholder') }}"></textarea>
+
+                        <div class="lr-inline mt-2">
+                            <button type="button" class="btn btn-primary btn-sm flex-fill" wire:click="saveEditItem">
+                                <i class="bi bi-check2"></i> {{ __('common.save') }}
+                            </button>
+                            <button type="button" class="btn btn-soft btn-sm" wire:click="closeEdit">
                                 {{ __('common.cancel') }}
                             </button>
                         </div>
@@ -527,6 +697,12 @@ $mergeTable = function (TableSessionService $service): void {
                     @endif
                 @endcan
 
+                @if ($activeOrder)
+                    <button type="button" class="btn btn-soft w-100" wire:click="printPrecheck">
+                        <i class="bi bi-receipt"></i> {{ __('pos.print_precheck') }}
+                    </button>
+                @endif
+
                 <div class="lr-pos-actions-row">
                     @if ($activeSession->status === \App\Enums\TableSessionStatus::BillRequested)
                         <button type="button" class="btn btn-soft" wire:click="cancelBill">
@@ -550,6 +726,12 @@ $mergeTable = function (TableSessionService $service): void {
                         <i class="bi bi-chevron-down lr-pos-quick__chevron"></i>
                     </summary>
                     <div class="lr-pos-quick__body">
+                        @if ($lastPrecheckId)
+                            <button type="button" class="btn btn-soft w-100" wire:click="reprintPrecheck">
+                                <i class="bi bi-arrow-repeat"></i> {{ __('cash.checkout.reprint_precheck') }}
+                            </button>
+                        @endif
+
                         <div class="lr-inline">
                             <select class="form-select" wire:model="transferTarget" aria-label="{{ __('dining.actions.transfer') }}">
                                 <option value="">{{ __('dining.actions.transfer') }}…</option>
