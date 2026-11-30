@@ -6623,6 +6623,208 @@ body.lr-requesting::before {
     border-radius: 10px;
 }
 
+/* --------------------------------------------------------------------------
+   Páginas de error — identidad del restaurante y objetivos táctiles
+   -------------------------------------------------------------------------- */
+
+.lr-error {
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+    background: radial-gradient(circle at 50% 0%, var(--lr-primary-soft), transparent 60%), var(--lr-bg);
+    color: var(--lr-ink);
+}
+
+.lr-error--portal {
+    background: radial-gradient(circle at 50% 0%, var(--lr-primary-soft), transparent 60%), #fff;
+}
+
+.lr-error__main {
+    width: min(100%, 560px);
+    margin: 0 auto;
+}
+
+.lr-error__card {
+    display: grid;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--lr-line);
+    border-radius: 22px;
+    box-shadow: 0 18px 50px rgba(31, 27, 22, 0.09);
+}
+
+.lr-error__brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--lr-line);
+}
+
+.lr-error__logo {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--lr-primary);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.lr-error__logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.lr-error__brand-name {
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+.lr-error__body {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 32px 26px 30px;
+    text-align: center;
+}
+
+.lr-error__icon {
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 20px;
+    background: var(--lr-primary-soft);
+    color: var(--lr-primary);
+    font-size: 2rem;
+}
+
+.lr-error__code {
+    margin: 0;
+    color: var(--lr-muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.lr-error__body h1 {
+    margin: 0;
+    font-size: clamp(1.4rem, 4vw, 1.9rem);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.lr-error__message,
+.lr-error__hint {
+    max-width: 42ch;
+    margin: 0;
+    color: var(--lr-muted);
+    line-height: 1.6;
+}
+
+.lr-error__hint {
+    font-size: 0.86rem;
+}
+
+.lr-error__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    margin-top: 14px;
+}
+
+.lr-error__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 48px;
+    padding: 0 20px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.lr-error__button:active {
+    transform: translateY(1px);
+}
+
+.lr-error__button:focus-visible {
+    outline: 3px solid var(--lr-accent);
+    outline-offset: 2px;
+}
+
+.lr-error__button--primary {
+    background: var(--lr-primary);
+    color: #fff;
+}
+
+.lr-error__button--outline {
+    background: #fff;
+    border-color: var(--lr-primary);
+    color: var(--lr-primary);
+}
+
+.lr-error__button--quiet {
+    background: transparent;
+    color: var(--lr-muted);
+}
+
+.lr-error__button--primary:hover {
+    background: var(--lr-primary-dark);
+}
+
+.lr-error__button--outline:hover,
+.lr-error__button--quiet:hover {
+    background: var(--lr-primary-soft);
+}
+
+.lr-error__logout {
+    display: inline-flex;
+    margin: 0;
+}
+
+.lr-error__footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--lr-line);
+    color: var(--lr-muted);
+    font-size: 0.78rem;
+}
+
+.lr-error__footer a {
+    color: var(--lr-primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+@media (min-width: 768px) {
+    .lr-error {
+        padding: 40px 24px;
+    }
+
+    .lr-error__body {
+        padding: 40px 36px 34px;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

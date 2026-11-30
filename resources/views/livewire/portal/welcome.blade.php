@@ -52,8 +52,9 @@ $requestService = function (string $type): void {
     @if (! $this->qr)
         <section class="lr-portal-invalid">
             <span class="lr-portal-invalid__icon"><i class="bi bi-qr-code"></i></span>
-            <h1>{{ __('portal.invalid_qr.title') }}</h1>
-            <p>{{ __('portal.invalid_qr.message') }}</p>
+            <h1>{{ __('errors.portal_404.title') }}</h1>
+            <p>{{ __('errors.portal_404.message') }}</p>
+            <p>{{ __('errors.portal.hint') }}</p>
         </section>
     @else
         <header class="lr-portal-top lr-welcome__top">

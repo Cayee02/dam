@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.4.9 — 2026-11-30
+- Páginas de error propias para 403, 404, 419, 429, 500 y 503: identidad, logo y colores del restaurante, textos claros en ES/EN/KO y acciones según el contexto (portal, personal o invitado).
+- Se eliminaron los mensajes genéricos "This action is unauthorized." y el 404 de Laravel; el portal muestra un aviso sobre el código QR sin revelar motivos de revocación.
+- Los códigos HTTP, permisos, rate limits y respuestas JSON no cambian; las vistas no muestran mensajes de excepción ni stack traces.
+- Botones de recuperación de 48 px, diseño responsive y respeto a `prefers-reduced-motion`; 8 pruebas nuevas, suite en verde (251 pruebas, 957 aserciones).
+
 ## 3.4.8 — 2026-11-28
 - Dashboard: la tarjeta **Sistema** con el monograma LR se reemplazó por una firma discreta tipo marca de agua, centrada y pequeña, con el texto "Desarrollado por Leo Systems" y el enlace al sitio.
 

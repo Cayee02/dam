@@ -10,6 +10,7 @@
 - Vista de consumo del cliente en `/mesa/{token}/cuenta` con totales en PYG/USD/BRL.
 - Fase 15: eventos digitales reales y reporte `/reports/digital` (`ai/PHASES/PHASE_15.md`).
 - Fase 16: guards automáticos de seguridad y preparación móvil, documentación final (`ai/PHASES/PHASE_16.md`).
+- Páginas de error propias (403/404/419/429/500/503) con identidad del restaurante y textos ES/EN/KO; sin mensajes del framework ni datos de excepción.
 - Fases 10 a 16 de Smart Dining: implementación y pruebas automáticas completadas; queda evidencia de tablet, impresoras, dominio y piloto.
 - Fase 09 sigue con validación real pendiente; no se da por cerrada.
 

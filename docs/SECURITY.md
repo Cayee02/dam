@@ -14,6 +14,7 @@ Instalación individual con base de datos propia. No hay aislamiento entre tenan
 - Validar MIME real, tamaño y extensión de imágenes.
 - No exponer `.env`, logs, backups ni archivos privados.
 - No guardar PAN completo, CVV ni secretos en logs.
+- Las vistas de error (`resources/views/errors/`) muestran texto propio del sistema y nunca el mensaje de la excepción, rutas internas ni stack traces; los detalles quedan sólo en los logs.
 - Certificados/credenciales fiscales fuera del repositorio.
 - Registrar actor, fecha y motivo para anulaciones, devoluciones, descuentos y cierres.
 - Backups cifrados cuando sea posible y pruebas de restauración.

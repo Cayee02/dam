@@ -113,3 +113,12 @@ En tablet vertical:
 - El preloader también se gestiona en navegaciones `wire:navigate`, por lo que nunca queda fijo tras cambiar de pantalla.
 - Bootstrap se carga antes que los tokens del sistema para que las variantes de botones hereden siempre la paleta configurada.
 - La selección de mesas muestra un resumen libre/ocupada/cuenta solicitada y tarjetas con número grande, acción principal de 56 px y herramientas táctiles de 48 px.
+
+## Estados de error
+
+- Los errores 403, 404, 419, 429, 500 y 503 usan una tarjeta con el logo, el nombre y los colores del restaurante; nunca el mensaje genérico del framework.
+- El texto explica qué pasó y qué hacer: permiso insuficiente, página/código no encontrado, sesión vencida, demasiados intentos o problema temporal.
+- En el portal, un QR inválido o revocado avisa que el código no está disponible y pide ayuda al personal, sin revelar el motivo de la revocación.
+- Las acciones de recuperación son botones de al menos 48 px: "Volver al inicio" para el personal, "Iniciar sesión" para invitados y cierre de sesión cuando ayuda cambiar de usuario.
+- Nunca se muestran mensajes de excepción, rutas internas ni stack traces; los problemas técnicos quedan en los logs.
+- La tarjeta se adapta a móvil y tablet, respeta `prefers-reduced-motion` y mantiene el foco visible con contorno de marca.

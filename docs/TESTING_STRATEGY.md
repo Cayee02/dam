@@ -1,6 +1,6 @@
 # Estrategia de pruebas
 
-Estado Fase 16: 243 pruebas automatizadas (Unit y Feature) ejecutadas con `php artisan test`, 909 aserciones, 0 fallos. Las pruebas de hardware, impresión, dominio real y tablet siguen pendientes y se registran en `docs/PRUEBAS_REALES.md`.
+Estado actual: 251 pruebas automatizadas (Unit y Feature) ejecutadas con `php artisan test`, 957 aserciones, 0 fallos. Las pruebas de hardware, impresión, dominio real y tablet siguen pendientes y se registran en `docs/PRUEBAS_REALES.md`.
 
 ## Pirámide
 1. Unit tests: reglas de dinero, estados, redondeo, permisos y transiciones.
@@ -62,6 +62,10 @@ Además de los casos funcionales, se ejecutan verificaciones de regresión para:
 - **Preparación móvil** (`MobileReadinessTest`): viewport con `viewport-fit=cover`, manifiesto por mesa y metadatos PWA, service worker del portal, objetivos táctiles declarados, `prefers-reduced-motion`, POS con polling y enlace seguro al PDF.
 
 Estas pruebas verifican marcado, configuración y reglas del servidor. **No sustituyen** la prueba táctil en tablet, la instalación de la PWA en Chrome/Safari ni la impresión térmica real.
+
+## Páginas de error
+
+`tests/Feature/ErrorPagesTest.php` comprueba que 403, 404, 419, 429, 500 y 503 muestren la identidad del restaurante y textos ES/EN/KO, sin los mensajes genéricos de Laravel ni datos de la excepción. También verifica que el portal explique el QR inválido, que los invitados vean "Iniciar sesión" y el personal "Volver al inicio", que las peticiones JSON sigan siendo JSON y que los botones tengan 48 px. Los códigos HTTP y los permisos no se modifican.
 
 ## Calidad de salida
 Registrar comandos, entorno, cantidad de pruebas, fallos, cobertura de áreas críticas y pruebas manuales pendientes. No reportar “todo correcto” si hardware/proveedor no fue probado.
