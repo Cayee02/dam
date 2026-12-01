@@ -1,6 +1,6 @@
 # Estrategia de pruebas
 
-Estado actual: 251 pruebas automatizadas (Unit y Feature) ejecutadas con `php artisan test`, 957 aserciones, 0 fallos. Las pruebas de hardware, impresión, dominio real y tablet siguen pendientes y se registran en `docs/PRUEBAS_REALES.md`.
+Estado actual: 261 pruebas automatizadas (Unit y Feature) ejecutadas con `php artisan test`, 1018 aserciones, 0 fallos. Las pruebas de hardware, impresión, dominio real y tablet siguen pendientes y se registran en `docs/PRUEBAS_REALES.md`.
 
 ## Pirámide
 1. Unit tests: reglas de dinero, estados, redondeo, permisos y transiciones.
@@ -62,6 +62,10 @@ Además de los casos funcionales, se ejecutan verificaciones de regresión para:
 - **Preparación móvil** (`MobileReadinessTest`): viewport con `viewport-fit=cover`, manifiesto por mesa y metadatos PWA, service worker del portal, objetivos táctiles declarados, `prefers-reduced-motion`, POS con polling y enlace seguro al PDF.
 
 Estas pruebas verifican marcado, configuración y reglas del servidor. **No sustituyen** la prueba táctil en tablet, la instalación de la PWA en Chrome/Safari ni la impresión térmica real.
+
+## Impresión
+
+`tests/Feature/PrintLocalizationTest.php` verifica que las tres vistas térmicas impriman platos y etiquetas en ES/KO, que papel/fuente/copias/toggles se respeten, que el snapshot sirva de respaldo y que el modo UTF-8 de ESC/POS sea opcional. `tests/Feature/CashOrdersPrintTest.php` comprueba que las cuentas saldadas ofrezcan comprobante y ticket de compra, que las pendientes sólo puedan cobrarse y que el ticket rechace saldos abiertos. El hardware con fuente coreana sigue pendiente de prueba real.
 
 ## Páginas de error
 

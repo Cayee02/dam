@@ -16,7 +16,14 @@ class CashPaymentReceiptController extends Controller
     {
         Gate::authorize('charge');
 
-        $payment->load(['method', 'order.session.table', 'creator']);
+        $payment->load([
+            'method',
+            'creator',
+            'order.creator',
+            'order.session.table',
+            'order.items.product',
+            'order.items.modifiers.modifier',
+        ]);
 
         $restaurant = RestaurantProfile::current();
         $settings = $restaurant->salesPrintSettings();
@@ -37,11 +44,30 @@ class CashPaymentReceiptController extends Controller
             }
         }
 
+        $dailyRates = [];
+
+        if ($settings['daily_rates'] ?? false) {
+            foreach ([Currency::USD, Currency::BRL] as $currency) {
+                try {
+                    $dailyRates[] = [
+                        'currency' => $currency,
+                        'rate' => $currency->format(
+                            $service->rate($currency, $restaurant->base_currency),
+                            app()->getLocale(),
+                        ),
+                    ];
+                } catch (\RuntimeException $exception) {
+                    // Sin tasa cargada no se muestra la cotización.
+                }
+            }
+        }
+
         return response()->view('cash.payment-receipt', [
             'payment' => $payment,
             'restaurant' => $restaurant,
             'settings' => $settings,
             'equivalents' => $equivalents,
+            'dailyRates' => $dailyRates,
         ]);
     }
 }

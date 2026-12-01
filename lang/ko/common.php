@@ -48,6 +48,7 @@ return [
     'optional' => '선택 사항',
     'password' => '비밀번호',
     'phone' => '전화',
+    'print' => '인쇄',
     'primary_color' => '기본 색상',
     'profile' => '내 프로필',
     'required' => '필수',

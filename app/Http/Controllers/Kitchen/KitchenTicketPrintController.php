@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Kitchen;
 use App\Http\Controllers\Controller;
 use App\Models\KitchenTicket;
 use App\Models\RestaurantProfile;
+use App\Services\PrintPresentationService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
@@ -15,11 +16,17 @@ class KitchenTicketPrintController extends Controller
     {
         Gate::authorize('view-kitchen');
 
-        $kitchenTicket->load(['order.session.table', 'station', 'items']);
+        $kitchenTicket->load([
+            'station',
+            'creator',
+            'order.session.table',
+            'items.orderItem.product',
+        ]);
 
         return response()->view('kitchen.print', [
             'ticket' => $kitchenTicket,
             'restaurant' => RestaurantProfile::current(),
+            'settings' => app(PrintPresentationService::class)->settings($kitchenTicket->station),
             'copy' => $request->boolean('copy') || $kitchenTicket->reprint_count > 0,
         ]);
     }

@@ -10,6 +10,7 @@ Imprimir comandas de cocina y precuentas de caja sin perder pedidos cuando falla
 - Configuración de encabezado, logo, nombre del restaurante y pie.
 - Plantillas distintas para cocina y precuenta.
 - La precuenta se puede generar desde el POS (`/pos/session/`) con el botón **Imprimir precuenta**, accesible para mozos y roles con permiso de cobro; la reimpresión se marca como copia.
+- En `/cash/orders` las cuentas saldadas muestran **Comprobante de pago** (uno por pago registrado) y **Ticket de compra** (`/cash/orders/{order}/ticket`) con artículos y pagos. El acceso está restringido a `charge` y rechaza cuentas con saldo pendiente.
 - Comanda incremental: imprime solo artículos nuevos desde el último envío.
 - Reimpresión manual marcada como COPIA/REIMPRESIÓN.
 
@@ -29,7 +30,17 @@ Desde **Configuración → Impresión de ventas** (`/settings/sales-print`) se a
 - Mensaje de pie y política de cambios con contador de caracteres.
 - Impresión automática al confirmar la venta y **vista previa en vivo** antes de guardar.
 
-La configuración se guarda en `restaurant_profiles.sales_print_settings` y la aplica `cash/payment-receipt.blade.php`. La impresora declarada para caja y cocina es **Laimonton RP331A (80 mm, 250 mm/s)**.
+La configuración se guarda en `restaurant_profiles.sales_print_settings` y la aplica el componente compartido `components/print/document.blade.php`. La impresora declarada para caja y cocina es **Laimonton RP331A (80 mm, 250 mm/s)**.
+
+### Idioma y parámetros compartidos
+
+- Todas las vistas térmicas (comprobante de cobro, precuenta y comanda de cocina) usan el mismo componente: papel, copias, tamaño, intensidad, auto-print y encabezado se toman de `/settings/sales-print`.
+- La estación de cocina sólo puede fijar su ancho de papel; el resto de parámetros sigue viniendo de la configuración global.
+- `PrintTextService` imprime etiquetas y nombres de platos/adicionales en **español y coreano** (`ES / KO`). Si no hay traducción coreana, usa el nombre del pedido; si el producto se borró, usa el snapshot original.
+- El interruptor **Imprimir en español y coreano** permite desactivar el modo bilingüe. Los textos escritos por el usuario (mensaje de pie y política de cambios) no se traducen.
+- El SKU mostrado es el código interno real `P-{id}` del producto; no se inventa un valor.
+- El desglose de impuestos usa la convención de IVA incluido 10% ya presente en el sistema. Las cotizaciones del día salen de `exchange_rates`.
+- En impresoras de red/bridge, ESC/POS usa CP437 por defecto: el coreano se imprime desde el navegador. El interruptor **UTF-8 en impresora térmica** envía los bytes UTF-8 tal cual y sólo debe activarse si el modelo soporta UTF-8; sin evidencia del fabricante no se promete que imprima caracteres coreanos.
 
 ## Impresoras de red y cola de impresión
 

@@ -76,6 +76,7 @@ class KitchenService
                         'product_name' => $item->product_name,
                         'modifiers_snapshot' => json_encode(
                             $item->modifiers->map(fn ($modifier) => [
+                                'id' => $modifier->modifier_id,
                                 'name' => $modifier->modifier_name,
                                 'adjustment' => $modifier->price_adjustment,
                             ])->values()->all(),
@@ -104,7 +105,7 @@ class KitchenService
                         'time' => now()->translatedFormat('d/m H:i'),
                         'items' => $stationItems->map(fn (OrderItem $item): array => [
                             'quantity' => $item->quantity,
-                            'name' => $item->product_name,
+                            'name' => app(PrintTextService::class)->product($item),
                             'note' => $item->observation,
                         ])->values()->all(),
                     ],

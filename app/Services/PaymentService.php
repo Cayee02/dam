@@ -121,7 +121,10 @@ class PaymentService
                     'restaurant' => $profile->commercial_name,
                     'address' => $profile->address,
                     'phone' => $profile->phone,
-                    'method' => $method->translate('name', $data['locale'] ?? null),
+                    'method' => app(PrintTextService::class)->combine(
+                        $method->translate('name', 'es'),
+                        $method->translate('name', 'ko'),
+                    ),
                     'amount' => $payment->currency->format($payment->amount, $data['locale'] ?? null),
                     'date' => now()->translatedFormat('d/m H:i'),
                     'equivalents' => [],

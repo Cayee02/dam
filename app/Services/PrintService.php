@@ -7,6 +7,7 @@ use App\Enums\PrinterKind;
 use App\Enums\PrintJobStatus;
 use App\Models\Printer;
 use App\Models\PrintJob;
+use App\Models\RestaurantProfile;
 use App\Services\Export\EscPos;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -107,7 +108,8 @@ class PrintService
     {
         $printer = $job->printer;
         $width = ($printer->paper_size ?? '80') === '80' ? 48 : 32;
-        $bytes = EscPos::build($this->lines($job), $width, (int) ($printer->copies ?? 1));
+        $utf8 = (bool) (RestaurantProfile::current()->salesPrintSettings()['espos_utf8'] ?? false);
+        $bytes = EscPos::build($this->lines($job), $width, (int) ($printer->copies ?? 1), $utf8);
 
         try {
             match ($printer->driver) {
@@ -172,19 +174,20 @@ class PrintService
     protected function lines(PrintJob $job): array
     {
         $data = $job->payload ?? [];
+        $labels = app(PrintTextService::class);
 
         if ($job->type === 'kitchen_cancel') {
             return [
                 ['type' => 'center', 'text' => ''],
                 ['type' => 'bold', 'text' => ''],
-                ['type' => 'center', 'text' => mb_strtoupper((string) __('refunds.cancelled'))],
+                ['type' => 'center', 'text' => mb_strtoupper($labels->label('refunds.cancelled'))],
                 ['type' => 'normal', 'text' => ''],
                 ['type' => 'text', 'text' => (string) ($data['code'] ?? '')],
                 ['type' => 'text', 'text' => ($data['table'] ?? '').' · '.($data['time'] ?? '')],
                 ['type' => 'rule', 'text' => ''],
                 ['type' => 'text', 'text' => (string) ($data['reason'] ?? '')],
                 ['type' => 'rule', 'text' => ''],
-                ['type' => 'text', 'text' => __('printers.kitchen_notice')],
+                ['type' => 'text', 'text' => $labels->label('printers.kitchen_notice')],
                 ['type' => 'cut', 'text' => ''],
             ];
         }
@@ -195,8 +198,8 @@ class PrintService
                 ['type' => 'bold', 'text' => ''],
                 ['type' => 'center', 'text' => (string) ($data['code'] ?? 'COMANDA')],
                 ['type' => 'normal', 'text' => ''],
-                ['type' => 'text', 'text' => __('printers.ticket').': '.($data['code'] ?? '')],
-                ['type' => 'text', 'text' => ($data['table'] ?? '').' · '.($data['guests'] ?? '').' '.__('pos.guests')],
+                ['type' => 'text', 'text' => $labels->label('printers.ticket').': '.($data['code'] ?? '')],
+                ['type' => 'text', 'text' => $labels->label('kitchen.labels.table').': '.($data['table'] ?? '').' · '.$labels->label('kitchen.labels.guests').': '.($data['guests'] ?? '')],
                 ['type' => 'text', 'text' => (string) ($data['time'] ?? '')],
                 ['type' => 'rule', 'text' => ''],
             ];
@@ -223,13 +226,13 @@ class PrintService
             ['type' => 'center', 'text' => (string) ($data['address'] ?? '')],
             ['type' => 'center', 'text' => (string) ($data['phone'] ?? '')],
             ['type' => 'rule', 'text' => ''],
-            ['type' => 'text', 'text' => __('printers.ticket').': '.($data['payment_id'] ?? '')],
+            ['type' => 'text', 'text' => $labels->label('printers.ticket').': '.($data['payment_id'] ?? '')],
             ['type' => 'text', 'text' => (string) ($data['date'] ?? '')],
             ['type' => 'rule', 'text' => ''],
-            ['type' => 'text', 'text' => __('printers.method').': '.($data['method'] ?? '')],
+            ['type' => 'text', 'text' => $labels->label('printers.method').': '.($data['method'] ?? '')],
             ['type' => 'bold', 'text' => ''],
             ['type' => 'double', 'text' => ''],
-            ['type' => 'text', 'text' => __('printers.total').': '.($data['amount'] ?? '')],
+            ['type' => 'text', 'text' => $labels->label('printers.total').': '.($data['amount'] ?? '')],
             ['type' => 'size-normal', 'text' => ''],
             ['type' => 'normal', 'text' => ''],
             ['type' => 'rule', 'text' => ''],
@@ -243,7 +246,7 @@ class PrintService
             $lines[] = ['type' => 'center', 'text' => (string) $data['footer']];
         }
 
-        $lines[] = ['type' => 'text', 'text' => __('printers.not_fiscal')];
+        $lines[] = ['type' => 'text', 'text' => $labels->label('printers.not_fiscal')];
         $lines[] = ['type' => 'cut', 'text' => ''];
 
         return $lines;

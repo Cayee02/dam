@@ -3,7 +3,7 @@
 **Sistema web de gestión para restaurantes, con POS táctil, pedidos, cocina, caja y facturación.**
 Producto instalable de Leo Systems.
 
-- Versión: 3.4.9 (Fases 00 a 08 completadas; Fase 09 con software listo y validación real pendiente; Fases 10 a 16 de Smart Dining con software y pruebas automáticas listos; pendiente de tablet, impresoras, dominio y piloto)
+- Versión: 3.4.11 (Fases 00 a 08 completadas; Fase 09 con software listo y validación real pendiente; Fases 10 a 16 de Smart Dining con software y pruebas automáticas listos; impresión bilingüe ES/KO, parámetros compartidos y tickets de cuentas saldadas; pendiente de tablet, impresoras, dominio y piloto)
 - Enfoque: aplicación web de instalación individual
 - Despliegue: dominio o subdominio propio del restaurante
 - Idiomas de interfaz: español, inglés y coreano

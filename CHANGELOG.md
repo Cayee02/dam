@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.4.11 — 2026-12-01
+- `/cash/orders` ahora incluye las cuentas saldadas (Abierta/Pagada/Cerrada) con estado **Saldada** y acciones de impresión.
+- Cuenta saldada ofrece **Comprobante de pago** (uno por pago, o desplegable si hay varios) y **Ticket de compra** con el detalle de artículos y pagos.
+- Nueva ruta `/cash/orders/{order}/ticket` (`charge`), protegida: rechaza cuentas con saldo pendiente. El ticket usa la vista térmica compartida, textos ES/KO y los parámetros de `/settings/sales-print`.
+- 4 pruebas nuevas; suite completa en verde (261 pruebas, 1018 aserciones).
+
+## 3.4.10 — 2026-12-01
+- Todas las impresiones térmicas (comprobante, precuenta y comanda) salen en español y coreano: etiquetas del sistema y nombres de platos/adicionales con respaldo del snapshot del pedido.
+- Vista compartida `components/print/document.blade.php`: papel, copias, tamaño de letra, intensidad, auto-print, logo, dirección, teléfono, código de barras y pie respetan `/settings/sales-print` en los tres comprobantes; la estación de cocina sólo fija su ancho de papel.
+- El comprobante de cobro y la precuenta ahora incluyen líneas de productos con SKU real (`P-{id}`), desglose de impuestos, cotizaciones del día, cajero y vendedor según los interruptores activos.
+- Nuevos controles **Imprimir en español y coreano** y **UTF-8 en impresora térmica**; la vista previa usa datos reales del restaurante, catálogo y tasas, sin códigos de traducción sin resolver.
+- ESC/POS mantiene CP437 por defecto y ofrece UTF-8 opcional para impresoras que lo soporten; no se promete impresión coreana en hardware no verificado.
+- 6 pruebas nuevas; suite completa en verde (257 pruebas, 1000 aserciones).
+
 ## 3.4.9 — 2026-11-30
 - Páginas de error propias para 403, 404, 419, 429, 500 y 503: identidad, logo y colores del restaurante, textos claros en ES/EN/KO y acciones según el contexto (portal, personal o invitado).
 - Se eliminaron los mensajes genéricos "This action is unauthorized." y el 404 de Laravel; el portal muestra un aviso sobre el código QR sin revelar motivos de revocación.

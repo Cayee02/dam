@@ -48,6 +48,7 @@ return [
     'optional' => 'Optional',
     'password' => 'Password',
     'phone' => 'Phone',
+    'print' => 'Print',
     'primary_color' => 'Primary color',
     'profile' => 'My profile',
     'required' => 'Required',

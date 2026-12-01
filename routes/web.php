@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LogoutController;
+use App\Http\Controllers\Cash\CashOrderTicketController;
 use App\Http\Controllers\Cash\CashPaymentReceiptController;
 use App\Http\Controllers\Cash\CashPrecheckController;
 use App\Http\Controllers\Dining\TableQrController;
@@ -61,6 +62,7 @@ Route::middleware(['auth', 'can:access-admin'])->group(function () {
         Volt::route('/cash/orders', 'cash.orders')->name('cash.orders');
         Volt::route('/cash/orders/{order}', 'cash.checkout')->name('cash.checkout');
         Route::get('/cash/payments/{payment}/receipt', CashPaymentReceiptController::class)->name('cash.payment.receipt');
+        Route::get('/cash/orders/{order}/ticket', CashOrderTicketController::class)->name('cash.order.ticket');
     });
 
     Route::get('/cash/prechecks/{precheck}/print', CashPrecheckController::class)

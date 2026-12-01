@@ -1,8 +1,13 @@
 <?php
 
 use App\Enums\AuditEvent;
+use App\Enums\Currency;
+use App\Models\Product;
 use App\Models\RestaurantProfile;
 use App\Services\AuditLogger;
+use App\Services\CurrencyService;
+use App\Services\PrintPresentationService;
+use App\Services\PrintTextService;
 use Illuminate\Support\Facades\Gate;
 use function Livewire\Volt\{computed, layout, mount, state};
 
@@ -37,6 +42,8 @@ $save = function (AuditLogger $audit): void {
         'copies' => ['required', 'integer', 'min:1', 'max:3'],
         'font_size' => ['required', 'in:small,medium,large'],
         'intensity' => ['required', 'in:normal,high,max'],
+        'bilingual' => ['boolean'],
+        'espos_utf8' => ['boolean'],
         'footer_message' => ['nullable', 'string', 'max:300'],
         'return_policy' => ['nullable', 'string', 'max:500'],
     ]);
@@ -59,6 +66,8 @@ $save = function (AuditLogger $audit): void {
         'daily_rates' => (bool) $this->daily_rates,
         'cashier' => (bool) $this->cashier,
         'seller' => (bool) $this->seller,
+        'bilingual' => (bool) $this->bilingual,
+        'espos_utf8' => (bool) $this->espos_utf8,
         // SIFEN sigue deshabilitado hasta homologación DNIT y validación profesional.
         'fiscal_qr' => false,
         'auto_print' => (bool) $this->auto_print,
@@ -173,6 +182,7 @@ $save = function (AuditLogger $audit): void {
                         __('sales_print.group_products') => ['barcode', 'sku', 'tax_breakdown'],
                         __('sales_print.group_payments') => ['currency_equivalents', 'daily_rates'],
                         __('sales_print.group_staff') => ['cashier', 'seller'],
+                        __('sales_print.group_language') => ['bilingual', 'espos_utf8'],
                     ] as $group => $keys)
                         <p class="lr-print-group-label">{{ $group }}</p>
                         <div class="lr-toggle-grid">
@@ -234,70 +244,118 @@ $save = function (AuditLogger $audit): void {
             </div>
         </div>
 
+        @php
+            $presenter = app(PrintPresentationService::class);
+            $labelText = app(PrintTextService::class);
+            $previewSettings = [
+                'paper' => $paper,
+                'font_size' => $font_size,
+                'intensity' => $intensity,
+                'copies' => $copies,
+                'bilingual' => $bilingual,
+            ];
+            $previewFont = $presenter->fontPx($previewSettings);
+            $previewWeight = $presenter->weight($previewSettings);
+            $profile = RestaurantProfile::current();
+            $samples = Product::query()
+                ->with('translations')
+                ->where('is_available', true)
+                ->orderBy('sort_order')
+                ->limit(2)
+                ->get();
+            $sampleNames = $samples
+                ->map(fn (Product $product): string => $labelText->combine(
+                    $product->translate('name', 'es'),
+                    $product->translate('name', 'ko'),
+                ))
+                ->values()
+                ->all();
+            $sampleNames = array_pad($sampleNames, 2, 'Bibimbap / 비빔밥');
+            $previewRates = [];
+
+            if ($daily_rates) {
+                $currencyService = app(CurrencyService::class);
+
+                foreach ([Currency::USD, Currency::BRL] as $currency) {
+                    try {
+                        $previewRates[] = [
+                            'label' => $currency->value.' → '.$profile->base_currency->value,
+                            'value' => $currency->format($currencyService->rate($currency, $profile->base_currency), app()->getLocale()),
+                        ];
+                    } catch (\RuntimeException $exception) {
+                        // Sin tasa cargada no se muestra la cotización.
+                    }
+                }
+            }
+        @endphp
+
         <aside class="lr-print-preview">
             <div class="lr-print-preview__head">
                 <div>
                     <h3><i class="bi bi-image"></i> {{ __('sales_print.preview') }}</h3>
                     <p>{{ __('sales_print.preview_label', ['paper' => $paper, 'copies' => $copies, 'chars' => $this->chars]) }}</p>
+                    <p class="lr-text-small lr-text-muted mb-0">
+                        {{ __('sales_print.applies_to') }}:
+                        {{ __('sales_print.apply_receipt') }} ·
+                        {{ __('sales_print.apply_precheck') }} ·
+                        {{ __('sales_print.apply_kitchen') }}
+                    </p>
+                    <p class="lr-text-small lr-text-muted mb-0">{{ __('sales_print.station_paper_hint') }}</p>
                 </div>
                 @if ($auto_print)
                     <span class="lr-badge lr-badge--active"><i class="bi bi-lightning-charge"></i> {{ __('sales_print.auto') }}</span>
                 @endif
             </div>
 
-            <div class="lr-print-paper" style="--ticket-width: {{ $paper === '80' ? 300 : 220 }}px; --ticket-font: {{ ['small' => 10, 'medium' => 12, 'large' => 14][$font_size] }}px; --ticket-weight: {{ ['normal' => 400, 'high' => 600, 'max' => 800][$intensity] }};">
+            <div class="lr-print-paper" style="--ticket-width: {{ $paper === '80' ? 300 : 220 }}px; --ticket-font: {{ $previewFont }}px; --ticket-weight: {{ $previewWeight }};">
                 @for ($copy = 1; $copy <= (int) $copies; $copy++)
                     <div class="lr-ticket">
                         <div class="lr-ticket__brand">
                             @if ($logo)
                                 <div class="lr-ticket__logo"><i class="bi bi-shop"></i></div>
                             @endif
-                            <strong>{{ \App\Models\RestaurantProfile::current()->commercial_name }}</strong>
-                            @if ($address)
-                                <span>Av. Mcal. Lopez 123</span>
+                            <strong>{{ $profile->commercial_name }}</strong>
+                            @if ($address && $profile->address)
+                                <span>{{ $profile->address }}</span>
                             @endif
-                            @if ($phone)
-                                <span>+595 981 123-456</span>
+                            @if ($phone && $profile->phone)
+                                <span>{{ $profile->phone }}</span>
                             @endif
-                            <span class="lr-ticket__banner">{{ __('sales_print.internal') }}</span>
+                            <span class="lr-ticket__banner">{{ $labelText->label('sales_print.internal') }}</span>
                         </div>
 
-                        <div class="lr-ticket__row"><span>{{ __('sales_print.ticket') }}</span><b>V-260823-XK4M2N</b></div>
-                        <div class="lr-ticket__row"><span>{{ __('sales_print.date') }}</span><b>27/11/2026 11:46</b></div>
+                        <div class="lr-ticket__row"><span>{{ $labelText->label('sales_print.ticket') }}</span><b>V-260823-XK4M2N</b></div>
+                        <div class="lr-ticket__row"><span>{{ $labelText->label('sales_print.date') }}</span><b>{{ now()->translatedFormat('d/m H:i') }}</b></div>
 
                         <div class="lr-ticket__items">
-                            <div class="lr-ticket__item">
-                                <strong>Coca Cola 2L</strong>
-                                @if ($sku)<span>7750123</span>@endif
-                                <span>2 x 12.000</span>
-                            </div>
-                            <div class="lr-ticket__item">
-                                <strong>Pan lactal</strong>
-                                @if ($sku)<span>7750999</span>@endif
-                                <span>1 x 18.000</span>
-                            </div>
+                            @foreach ($sampleNames as $index => $sampleName)
+                                <div class="lr-ticket__item">
+                                    <strong>{{ $sampleName }}</strong>
+                                    @if ($sku)<span>P-{{ $samples[$index]->id ?? 1 }}</span>@endif
+                                    <span>{{ $index === 0 ? '2' : '1' }} x {{ $index === 0 ? '12.000' : '18.000' }}</span>
+                                </div>
+                            @endforeach
                         </div>
 
                         <div class="lr-ticket__rule"></div>
-                        <div class="lr-ticket__row"><span>{{ __('sales_print.subtotal') }}</span><b>Gs. 42.000</b></div>
+                        <div class="lr-ticket__row"><span>{{ $labelText->label('sales_print.subtotal') }}</span><b>Gs. 42.000</b></div>
                         @if ($tax_breakdown)
-                            <div class="lr-ticket__row"><span>{{ __('sales_print.tax_included') }}</span><b>Gs. 3.818</b></div>
+                            <div class="lr-ticket__row"><span>{{ $labelText->label('sales_print.tax_included') }}</span><b>Gs. 3.818</b></div>
                         @endif
-                        <div class="lr-ticket__row lr-ticket__row--total"><span>{{ __('sales_print.total') }}</span><b>Gs. 42.000</b></div>
+                        <div class="lr-ticket__row lr-ticket__row--total"><span>{{ $labelText->label('sales_print.total') }}</span><b>Gs. 42.000</b></div>
 
                         <div class="lr-ticket__rule"></div>
-                        <div class="lr-ticket__row"><span>{{ __('sales_print.cash') }} Gs.</span><b>Gs. 50.000</b></div>
-                        <div class="lr-ticket__row"><span>{{ __('sales_print.change') }} Gs.</span><b>Gs. 8.000</b></div>
+                        <div class="lr-ticket__row"><span>{{ $labelText->label('sales_print.cash') }} Gs.</span><b>Gs. 50.000</b></div>
+                        <div class="lr-ticket__row"><span>{{ $labelText->label('sales_print.change') }} Gs.</span><b>Gs. 8.000</b></div>
                         @if ($currency_equivalents)
                             <div class="lr-ticket__row lr-ticket__row--muted"><span></span><b>= US$ 5.38</b></div>
                             <div class="lr-ticket__row lr-ticket__row--muted"><span></span><b>= R$ 26.25</b></div>
                         @endif
-                        @if ($daily_rates)
-                            <div class="lr-ticket__row lr-ticket__row--muted"><span>USD → PYG</span><b>7.800</b></div>
-                            <div class="lr-ticket__row lr-ticket__row--muted"><span>BRL → PYG</span><b>1.560</b></div>
-                        @endif
-                        @if ($cashier)<div class="lr-ticket__row lr-ticket__row--muted"><span>{{ __('sales_print.cashier') }}</span><b>María C.</b></div>@endif
-                        @if ($seller)<div class="lr-ticket__row lr-ticket__row--muted"><span>{{ __('sales_print.seller') }}</span><b>Mozo 2</b></div>@endif
+                        @foreach ($previewRates as $rate)
+                            <div class="lr-ticket__row lr-ticket__row--muted"><span>{{ $rate['label'] }}</span><b>{{ $rate['value'] }}</b></div>
+                        @endforeach
+                        @if ($cashier)<div class="lr-ticket__row lr-ticket__row--muted"><span>{{ $labelText->label('sales_print.cashier') }}</span><b>María C.</b></div>@endif
+                        @if ($seller)<div class="lr-ticket__row lr-ticket__row--muted"><span>{{ $labelText->label('sales_print.seller') }}</span><b>Mozo 2</b></div>@endif
 
                         @if ($barcode)
                             <div class="lr-ticket__barcode" aria-hidden="true"></div>

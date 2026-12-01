@@ -1,65 +1,62 @@
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+@php
+    use App\Services\PrintTextService;
+    use Brick\Math\BigDecimal;
+    use Brick\Math\RoundingMode;
 
-<head>
-    <meta charset="utf-8">
-    <title>{{ __('cash.checkout.precheck') }} · {{ $precheck->code }}</title>
-    <style>
-        @page { size: 80mm auto; margin: 4mm; }
-        * { box-sizing: border-box; }
-        body { width: 80mm; max-width: 100%; margin: 0 auto; padding: 6mm 4mm; color: #14110d;
-            font-family: "Noto Sans KR", "Malgun Gothic", Consolas, "Courier New", monospace;
-            font-size: 12px; line-height: 1.35; }
-        .center { text-align: center; }
+    $labels = app(PrintTextService::class);
+    $order = $precheck->order;
+    $subtotal = $order->total();
+    $tax = BigDecimal::of($subtotal)
+        ->minus(BigDecimal::of($subtotal)->dividedBy('1.1', 4, RoundingMode::HalfUp))
+        ->toScale(4, RoundingMode::HalfUp)
+        ->__toString();
+    $locale = app()->getLocale();
+@endphp
+
+<x-print.document :settings="$settings" :title="__('cash.checkout.precheck').' · '.$precheck->code" :copy="$copy">
+    <x-slot:styles>
         .header { border-bottom: 1px dashed #14110d; padding-bottom: 6px; margin-bottom: 8px; }
-        .name { font-size: 15px; font-weight: 800; text-transform: uppercase; }
-        .meta { margin-top: 3px; font-size: 10px; }
-        .copy { text-align: center; padding: 5px; margin-bottom: 8px; border: 2px solid #14110d;
-            font-weight: 800; letter-spacing: .08em; }
-        .info { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; margin-bottom: 8px; font-size: 11px; }
+        .name { font-size: 1.25em; font-weight: 800; text-transform: uppercase; }
+        .meta { margin-top: 3px; font-size: .9em; }
+        .info { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; margin-bottom: 8px; font-size: .92em; }
         .line { padding: 6px 0; border-top: 1px dashed #b9b2a8; }
-        .line strong { font-size: 13px; }
-        .note { font-size: 11px; color: #444; }
+        .line strong { font-size: 1.05em; overflow-wrap: anywhere; }
+        .note { font-size: .88em; color: #444; overflow-wrap: anywhere; }
+        .row { display: flex; justify-content: space-between; gap: 8px; font-size: .92em; }
+        .row--muted { color: #4b443b; }
         .total { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 8px;
-            border-top: 2px solid #14110d; font-size: 15px; font-weight: 800; }
-        .footer { margin-top: 10px; text-align: center; font-size: 10px; }
-        .no-print { position: sticky; top: 0; display: flex; justify-content: center; gap: 8px;
-            padding: 8px; margin: -6mm -4mm 10mm; background: #faf7f0; border-bottom: 1px solid #ddd6ca; }
-        .no-print button { min-height: 44px; padding: 8px 16px; font-weight: 700; color: #fff;
-            background: #1f1b16; border: 0; border-radius: 10px; cursor: pointer; }
-        @media print { .no-print { display: none !important; } body { padding: 0; } }
-    </style>
-</head>
-
-<body>
-    <div class="no-print">
-        <button type="button" onclick="window.print()">{{ __('cash.receipt.print') }}</button>
-        <button type="button" onclick="window.close()">{{ __('cash.receipt.close') }}</button>
-    </div>
-
-    @if ($copy)
-        <div class="copy">{{ __('kitchen.labels.copy') }}</div>
-    @endif
+            border-top: 2px solid #14110d; font-size: 1.25em; font-weight: 800; }
+        .barcode { height: 28px; margin: 8px 0 4px; background: repeating-linear-gradient(90deg, #14110d 0 2px, transparent 2px 4px, #14110d 4px 5px, transparent 5px 9px); }
+        .footer { margin-top: 10px; text-align: center; font-size: .9em; }
+    </x-slot:styles>
 
     <div class="header center">
         <div class="name">{{ $restaurant->commercial_name }}</div>
-        <div class="meta">{{ $restaurant->address }}</div>
-        <div class="meta">{{ __('cash.checkout.precheck') }} · {{ $precheck->code }}</div>
+        @if (($settings['address'] ?? false) && $restaurant->address)
+            <div class="meta">{{ $restaurant->address }}</div>
+        @endif
+        @if (($settings['phone'] ?? false) && $restaurant->phone)
+            <div class="meta">{{ $restaurant->phone }}</div>
+        @endif
+        <div class="meta">{{ $labels->label('cash.checkout.precheck') }} · {{ $precheck->code }}</div>
     </div>
 
     <div class="info">
-        <span><strong>{{ __('cash.orders.table') }}:</strong> {{ $precheck->order->session?->table?->name ?? '—' }}</span>
-        <span><strong>{{ __('cash.orders.guests') }}:</strong> {{ $precheck->order->session?->guest_count ?? '—' }}</span>
-        <span><strong>{{ __('cash.checkout.date') }}:</strong> {{ $precheck->printed_at?->translatedFormat('d/m H:i') }}</span>
-        <span><strong>{{ __('pos.waiter') }}:</strong> {{ $precheck->creator->name }}</span>
+        <span><strong>{{ $labels->label('cash.orders.table') }}:</strong> {{ $order->session?->table?->name ?? '—' }}</span>
+        <span><strong>{{ $labels->label('cash.orders.guests') }}:</strong> {{ $order->session?->guest_count ?? '—' }}</span>
+        <span><strong>{{ $labels->label('cash.checkout.date') }}:</strong> {{ $precheck->printed_at?->translatedFormat('d/m H:i') }}</span>
+        <span><strong>{{ $labels->label('pos.waiter') }}:</strong> {{ $precheck->creator->name }}</span>
     </div>
 
-    @foreach ($precheck->order->items as $item)
+    @foreach ($order->items as $item)
         @if (! $item->status->isCancelled())
             <div class="line">
-                <strong>{{ \App\Support\Quantity::format($item->quantity) }} × {{ $item->product_name }}</strong>
+                <strong>{{ \App\Support\Quantity::format($item->quantity) }} × {{ $labels->product($item) }}</strong>
+                @if ($settings['sku'] ?? false)
+                    <div class="note">{{ $labels->label('sales_print.sku') }}: {{ $labels->productCode($item->product) }}</div>
+                @endif
                 @foreach ($item->modifiers as $modifier)
-                    <div class="note">+ {{ $modifier->modifier_name }}</div>
+                    <div class="note">+ {{ $labels->modifier($modifier->modifier_id, $modifier->modifier_name) }}</div>
                 @endforeach
                 @if ($item->observation)
                     <div class="note">※ {{ $item->observation }}</div>
@@ -69,12 +66,38 @@
         @endif
     @endforeach
 
+    <div class="row"><span>{{ $labels->label('sales_print.subtotal') }}</span><strong>{{ $order->currency->format($subtotal, $locale) }}</strong></div>
+    @if ($settings['tax_breakdown'] ?? false)
+        <div class="row"><span>{{ $labels->label('sales_print.tax_included') }}</span><strong>{{ $order->currency->format($tax, $locale) }}</strong></div>
+    @endif
     <div class="total">
-        <span>{{ __('cash.checkout.total') }}</span>
-        <span>{{ $precheck->order->formattedTotal(app()->getLocale()) }}</span>
+        <span>{{ $labels->label('cash.checkout.total') }}</span>
+        <span>{{ $order->formattedTotal($locale) }}</span>
     </div>
 
-    <div class="footer">{{ __('kitchen.labels.precheck_notice') }}</div>
-</body>
+    @if (($settings['currency_equivalents'] ?? false) && $equivalents !== [])
+        @foreach ($equivalents as $equivalent)
+            <div class="row row--muted"><span>= {{ $equivalent['currency']->value }}</span><strong>{{ $equivalent['value'] }}</strong></div>
+        @endforeach
+    @endif
+    @foreach ($dailyRates as $rate)
+        <div class="row row--muted"><span>{{ $labels->label('sales_print.daily_rates') }} · {{ $rate['currency']->value }}</span><strong>{{ $rate['rate'] }}</strong></div>
+    @endforeach
+    @if ($settings['cashier'] ?? false)
+        <div class="row row--muted"><span>{{ $labels->label('sales_print.cashier') }}</span><strong>{{ $precheck->creator->name }}</strong></div>
+    @endif
+    @if ($settings['seller'] ?? false)
+        <div class="row row--muted"><span>{{ $labels->label('sales_print.seller') }}</span><strong>{{ $order->creator?->name ?? '—' }}</strong></div>
+    @endif
 
-</html>
+    @if ($settings['barcode'] ?? false)
+        <div class="barcode" aria-hidden="true"></div>
+    @endif
+
+    <div class="footer">
+        @if ($settings['footer_message'] ?? false)
+            <p>{{ $settings['footer_message'] }}</p>
+        @endif
+        <p>{{ $labels->label('kitchen.labels.precheck_notice') }}</p>
+    </div>
+</x-print.document>

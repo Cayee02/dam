@@ -77,6 +77,8 @@ class RestaurantProfile extends Model
             'daily_rates' => false,
             'cashier' => false,
             'seller' => false,
+            'bilingual' => true,
+            'espos_utf8' => false,
             'fiscal_qr' => false,
             'auto_print' => true,
             'footer_message' => '¡Gracias por su compra!',

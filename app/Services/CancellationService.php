@@ -76,13 +76,13 @@ class CancellationService
                 'kitchen_cancel',
                 $item->id,
                 [
-                    'code' => $item->product_name,
+                    'code' => app(PrintTextService::class)->product($item),
                     'table' => $item->order?->session?->table?->name,
                     'time' => now()->translatedFormat('d/m H:i'),
                     'reason' => $reason,
                     'items' => [[
                         'quantity' => $item->quantity,
-                        'name' => $item->product_name,
+                        'name' => app(PrintTextService::class)->product($item),
                         'note' => __('refunds.cancelled').': '.$reason,
                     ]],
                 ],

@@ -48,6 +48,7 @@ return [
     'optional' => 'Opcional',
     'password' => 'Contraseña',
     'phone' => 'Teléfono',
+    'print' => 'Imprimir',
     'primary_color' => 'Color primario',
     'profile' => 'Mi perfil',
     'required' => 'Obligatorio',
