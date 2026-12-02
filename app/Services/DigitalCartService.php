@@ -99,6 +99,7 @@ class DigitalCartService
                 ...$line,
                 'product' => $product,
                 'name' => $product->translate('name', $locale),
+                'menu_code' => $product->menu_code,
                 'modifier_names' => collect($pricing['modifiers'])
                     ->map(fn ($modifier) => $modifier->translate('name', $locale))
                     ->values()->all(),

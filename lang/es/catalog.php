@@ -77,6 +77,8 @@ return [
         'name' => 'Nombre',
         'name_en' => 'Nombre en inglés',
         'name_ko' => 'Nombre en coreano',
+        'menu_code' => 'N.º de carta',
+        'menu_code_hint' => 'Identificador visible para el cliente y el personal, por ejemplo 20, 20B o A-12. Debe ser único.',
         'description' => 'Descripción',
         'description_en' => 'Descripción en inglés',
         'description_ko' => 'Descripción en coreano',

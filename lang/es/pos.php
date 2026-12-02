@@ -11,7 +11,7 @@ return [
     'ticket' => 'Ticket de la mesa',
     'catalog' => 'Productos',
     'categories' => 'Categorías',
-    'search_placeholder' => 'Buscar producto…',
+    'search_placeholder' => 'Buscar por nombre o N.º de carta…',
     'all' => 'Todos',
     'empty_ticket' => 'Todavía no hay artículos en esta mesa.',
     'empty_ticket_hint' => 'Toca un producto a la derecha para agregarlo al ticket.',

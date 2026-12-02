@@ -36,6 +36,7 @@ No existen tablas `tenants`, `tenant_*`, `memberships` ni `platform_users`.
 - `restaurant_profiles.smart_dining_settings`: JSON con habilitaciones del portal, modalidad de pedidos, mensaje de bienvenida y branding.
 - Los actores de `order_items`, `order_events`, `stock_movements` y `kitchen_tickets` pueden ser nulos cuando la acción la genera el sistema (pedido digital).
 - `service_requests`: solicitudes de mozo, cuenta o asistencia con estado `pending`/`attended`/`finished`, mensaje, visitante de origen, empleado que atiende y marcas de tiempo. Controla duplicados por mesa/tipo y por visitante.
+- `products.menu_code` (único, nullable) es el N.º de carta; `order_items.menu_code` y `kitchen_ticket_items.menu_code` guardan su snapshot.
 - `digital_events`: eventos reales del portal (`qr_scan`, `digital_order`, `digital_order_confirmed`, `service_request`) con mesa, QR, visitante anónimo, pedido o solicitud asociados y `occurred_at`. Alimenta `/reports/digital`; no guarda importes cobrados ni datos personales.
 
 ## Tablas principales sugeridas para fases posteriores

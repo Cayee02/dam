@@ -68,7 +68,7 @@
         <div class="items">
             @foreach ($items as $item)
                 <div class="item">
-                    <div class="item__name">{{ \App\Support\Quantity::format($item->quantity) }} × {{ $labels->product($item) }}</div>
+                    <div class="item__name">{{ $labels->menuCode($item->menu_code) }} {{ \App\Support\Quantity::format($item->quantity) }} × {{ $labels->product($item) }}</div>
                     @if ($settings['sku'] ?? false)
                         <div class="item__meta">{{ $labels->label('sales_print.sku') }}: {{ $labels->productCode($item->product) }}</div>
                     @endif

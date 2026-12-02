@@ -11,7 +11,7 @@ return [
     'ticket' => 'Table ticket',
     'catalog' => 'Products',
     'categories' => 'Categories',
-    'search_placeholder' => 'Search product…',
+    'search_placeholder' => 'Search by name or menu number…',
     'all' => 'All',
     'empty_ticket' => 'There are no items on this table yet.',
     'empty_ticket_hint' => 'Tap a product on the right to add it to the ticket.',

@@ -82,7 +82,7 @@ $equivalents = computed(function (): array {
             @foreach ($this->lines as $item)
                 <article class="lr-portal-bill-line">
                     <div>
-                        <strong>{{ \App\Support\Quantity::format($item->quantity) }} × {{ $item->product_name }}</strong>
+                        <strong><x-menu-code :code="$item->menu_code" compact /> {{ \App\Support\Quantity::format($item->quantity) }} × {{ $item->product_name }}</strong>
                         @foreach ($item->modifiers as $modifier)
                             <span class="lr-badge"><i class="bi bi-plus"></i> {{ $modifier->modifier_name }}</span>
                         @endforeach

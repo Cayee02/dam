@@ -11,7 +11,7 @@ return [
     'ticket' => '테이블 주문서',
     'catalog' => '상품',
     'categories' => '카테고리',
-    'search_placeholder' => '상품 검색…',
+    'search_placeholder' => '이름 또는 메뉴 번호로 검색…',
     'all' => '전체',
     'empty_ticket' => '아직 이 테이블에 항목이 없습니다.',
     'empty_ticket_hint' => '오른쪽 상품을 눌러 주문서에 추가하세요.',

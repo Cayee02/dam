@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Enums\PrinterDriver;
 use App\Enums\PrinterKind;
 use App\Enums\PrintJobStatus;
+use App\Enums\PrintStatus;
+use App\Models\KitchenTicket;
 use App\Models\Printer;
 use App\Models\PrintJob;
 use App\Models\RestaurantProfile;
@@ -124,13 +126,37 @@ class PrintService
                 'attempts' => $job->attempts + 1,
                 'printed_at' => now(),
             ]);
+            $this->syncKitchenTicket($job, true, null);
         } catch (Throwable $exception) {
+            $message = mb_strimwidth($exception->getMessage(), 0, 240, '…');
             $job->update([
                 'status' => PrintJobStatus::Failed,
-                'error' => mb_strimwidth($exception->getMessage(), 0, 240, '…'),
+                'error' => $message,
                 'attempts' => $job->attempts + 1,
             ]);
+            $this->syncKitchenTicket($job, false, $message);
         }
+    }
+
+    /**
+     * Refleja en la comanda el resultado real del envío a la impresora.
+     * La comanda sigue visible en /kitchen aunque la impresión falle.
+     */
+    protected function syncKitchenTicket(PrintJob $job, bool $printed, ?string $error): void
+    {
+        if ($job->type !== 'kitchen') {
+            return;
+        }
+
+        $ticket = KitchenTicket::query()->find($job->reference_id);
+
+        if (! $ticket) {
+            return;
+        }
+
+        $ticket->update($printed
+            ? ['print_status' => PrintStatus::Printed, 'printed_at' => now(), 'print_error' => null]
+            : ['print_status' => PrintStatus::Failed, 'print_error' => $error]);
     }
 
     protected function sendNetwork(Printer $printer, string $bytes): void
@@ -182,7 +208,7 @@ class PrintService
                 ['type' => 'bold', 'text' => ''],
                 ['type' => 'center', 'text' => mb_strtoupper($labels->label('refunds.cancelled'))],
                 ['type' => 'normal', 'text' => ''],
-                ['type' => 'text', 'text' => (string) ($data['code'] ?? '')],
+                ['type' => 'text', 'text' => trim($labels->menuCode($data['menu_code'] ?? null).' '.(string) ($data['code'] ?? ''))],
                 ['type' => 'text', 'text' => ($data['table'] ?? '').' · '.($data['time'] ?? '')],
                 ['type' => 'rule', 'text' => ''],
                 ['type' => 'text', 'text' => (string) ($data['reason'] ?? '')],
@@ -197,6 +223,7 @@ class PrintService
                 ['type' => 'center', 'text' => ''],
                 ['type' => 'bold', 'text' => ''],
                 ['type' => 'center', 'text' => (string) ($data['code'] ?? 'COMANDA')],
+                ...(! empty($data['copy']) ? [['type' => 'center', 'text' => $labels->label('kitchen.labels.copy')]] : []),
                 ['type' => 'normal', 'text' => ''],
                 ['type' => 'text', 'text' => $labels->label('printers.ticket').': '.($data['code'] ?? '')],
                 ['type' => 'text', 'text' => $labels->label('kitchen.labels.table').': '.($data['table'] ?? '').' · '.$labels->label('kitchen.labels.guests').': '.($data['guests'] ?? '')],
@@ -206,7 +233,8 @@ class PrintService
 
             foreach ($data['items'] ?? [] as $item) {
                 $lines[] = ['type' => 'bold', 'text' => ''];
-                $lines[] = ['type' => 'text', 'text' => ($item['quantity'] ?? '1').' x '.($item['name'] ?? '')];
+                $menuCode = $labels->menuCode($item['menu_code'] ?? null);
+                $lines[] = ['type' => 'text', 'text' => ($menuCode !== '' ? $menuCode.' ' : '').($item['quantity'] ?? '1').' x '.($item['name'] ?? '')];
                 $lines[] = ['type' => 'normal', 'text' => ''];
 
                 if (! empty($item['note'])) {

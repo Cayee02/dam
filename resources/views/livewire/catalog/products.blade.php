@@ -13,6 +13,7 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use function Livewire\Volt\{computed, layout, state, usesFileUploads, usesPagination};
 
 layout('layouts.admin');
@@ -27,6 +28,7 @@ state([
     'showForm' => false,
     'editingId' => null,
     'category_id' => '',
+    'menu_code' => '',
     'names' => ['es' => '', 'en' => '', 'ko' => ''],
     'descriptions' => ['es' => '', 'en' => '', 'ko' => ''],
     'price' => '',
@@ -46,7 +48,9 @@ state([
 $products = computed(function () {
     return Product::query()
         ->with(['category', 'translations'])
-        ->when($this->search !== '', fn ($query) => $query->where('name', 'like', '%'.$this->search.'%'))
+        ->when($this->search !== '', fn ($query) => $query->where(fn ($sub) => $sub
+            ->where('name', 'like', '%'.$this->search.'%')
+            ->orWhere('menu_code', 'like', '%'.$this->search.'%')))
         ->when($this->categoryFilter !== '', fn ($query) => $query->where('category_id', $this->categoryFilter))
         ->when($this->availableFilter !== '', fn ($query) => $query->where('is_available', $this->availableFilter === 'available'))
         ->orderBy('sort_order')
@@ -59,7 +63,7 @@ $modifierGroups = computed(fn () => ModifierGroup::query()->orderBy('sort_order'
 $editingProduct = computed(fn () => $this->editingId ? Product::query()->with('translations')->find($this->editingId) : null);
 
 $create = function (TranslationFormService $form): void {
-    $this->reset(['names', 'descriptions', 'status']);
+    $this->reset(['names', 'descriptions', 'status', 'menu_code']);
     $this->names = ['es' => '', 'en' => '', 'ko' => ''];
     $this->descriptions = ['es' => '', 'en' => '', 'ko' => ''];
     $this->category_id = (string) ($this->categories->first()?->id ?? '');
@@ -83,6 +87,7 @@ $edit = function (int $id, TranslationFormService $form): void {
     $this->names = $form->values($product, 'name', 'name');
     $this->descriptions = $form->values($product, 'description', 'description');
     $this->category_id = (string) $product->category_id;
+    $this->menu_code = (string) ($product->menu_code ?? '');
     $this->price = rtrim(rtrim($product->price, '0'), '.');
     $this->currency = $product->currency->value;
     $this->cost = $product->cost ? rtrim(rtrim($product->cost, '0'), '.') : '';
@@ -117,6 +122,15 @@ $save = function (TranslationFormService $form, AuditLogger $audit) {
 
     $this->validate([
         'category_id' => ['required', 'exists:categories,id'],
+        'menu_code' => [
+            'nullable',
+            'string',
+            'max:20',
+            Rule::unique('products', 'menu_code')->when(
+                $this->editingId,
+                fn ($rule, int $id) => $rule->ignore($id),
+            ),
+        ],
         'names.es' => ['required', 'string', 'max:100'],
         'names.en' => ['nullable', 'string', 'max:100'],
         'names.ko' => ['nullable', 'string', 'max:100'],
@@ -132,6 +146,7 @@ $save = function (TranslationFormService $form, AuditLogger $audit) {
         'image' => ['nullable', 'image', 'mimes:'.$mimes, 'max:'.config('restaurant.uploads.logo_max_kb', 2048)],
     ], [], [
         'category_id' => __('catalog.fields.category'),
+        'menu_code' => __('catalog.fields.menu_code'),
         'names.es' => __('catalog.fields.name'),
         'price' => __('catalog.fields.price'),
         'currency' => __('catalog.fields.currency'),
@@ -142,6 +157,7 @@ $save = function (TranslationFormService $form, AuditLogger $audit) {
     $product = $creating ? new Product() : Product::query()->findOrFail($this->editingId);
     $oldValues = $creating ? [] : [
         'name' => $product->name,
+        'menu_code' => $product->menu_code,
         'price' => $product->price,
         'currency' => $product->currency->value,
         'is_available' => $product->is_available,
@@ -151,6 +167,9 @@ $save = function (TranslationFormService $form, AuditLogger $audit) {
     $descriptionTranslations = $form->apply($product, 'description', 'description', $this->descriptions);
 
     $product->category_id = (int) $this->category_id;
+    $product->menu_code = $this->menu_code !== '' && $this->menu_code !== null
+        ? strtoupper(trim($this->menu_code))
+        : null;
     $product->description = $this->descriptions['es'] ?: null;
     $product->price = BigDecimal::of($this->price)->toScale(4, RoundingMode::HalfUp)->__toString();
     $product->currency = Currency::from($this->currency);
@@ -193,6 +212,7 @@ $save = function (TranslationFormService $form, AuditLogger $audit) {
             $oldValues,
             [
                 'name' => $product->name,
+                'menu_code' => $product->menu_code,
                 'price' => $product->price,
                 'currency' => $product->currency->value,
                 'is_available' => $product->is_available,
@@ -295,6 +315,13 @@ $delete = function (int $id, AuditLogger $audit): void {
                                 <input id="product-order" type="number" min="0" max="9999" wire:model="sort_order"
                                     class="form-control @error('sort_order') is-invalid @enderror">
                                 @error('sort_order') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
+                            <div>
+                                <label class="form-label" for="product-menu-code">{{ __('catalog.fields.menu_code') }}</label>
+                                <input id="product-menu-code" type="text" maxlength="20" wire:model="menu_code"
+                                    placeholder="20, 20B, A-12" class="form-control @error('menu_code') is-invalid @enderror">
+                                <div class="form-text">{{ __('catalog.fields.menu_code_hint') }}</div>
+                                @error('menu_code') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
                             @foreach (config('restaurant.locales') as $code => $locale)
                                 <x-translation-field property="names" :locale="$code"
@@ -477,6 +504,7 @@ $delete = function (int $id, AuditLogger $audit): void {
                         <thead>
                             <tr>
                                 <th>{{ __('catalog.fields.name') }}</th>
+                                <th>{{ __('catalog.fields.menu_code') }}</th>
                                 <th>{{ __('catalog.fields.category') }}</th>
                                 <th>{{ __('catalog.fields.price') }}</th>
                                 <th>{{ __('common.status') }}</th>
@@ -501,6 +529,7 @@ $delete = function (int $id, AuditLogger $audit): void {
                                             </div>
                                         </div>
                                     </td>
+                                    <td><x-menu-code :code="$product->menu_code" compact /></td>
                                     <td class="lr-text-small">{{ $product->category->translate('name') }}</td>
                                     <td class="fw-semibold">{{ $product->formattedPrice(null, app()->getLocale()) }}</td>
                                     <td>

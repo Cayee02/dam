@@ -77,6 +77,8 @@ return [
         'name' => '이름',
         'name_en' => '영문 이름',
         'name_ko' => '한글 이름',
+        'menu_code' => '메뉴 번호',
+        'menu_code_hint' => '고객과 직원에게 표시되는 번호입니다. 예: 20, 20B, A-12. 중복할 수 없습니다.',
         'description' => '설명',
         'description_en' => '영문 설명',
         'description_ko' => '한글 설명',

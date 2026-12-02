@@ -57,6 +57,7 @@ return [
         'empty_hint' => 'Cuando el mozo envíe artículos, aparecerán aquí.',
         'print_instructions' => 'Se abrirá el diálogo de impresión del navegador. Confirma visualmente el resultado.',
         'print_success_hint' => 'La comanda quedó guardada en el servidor. La impresión física depende del navegador y la impresora.',
+        'print_sent_direct' => 'Comanda enviada a la impresora de cocina.',
         'print_failure_hint' => 'El pedido permanece guardado y visible en KDS. Puedes reimprimirlo.',
         'confirm_print_question' => '¿Confirmas que la comanda se imprimió correctamente?',
         'failure_question' => '¿Registrar que la impresión falló? El pedido no se perderá.',

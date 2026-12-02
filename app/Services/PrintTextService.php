@@ -86,6 +86,20 @@ class PrintTextService
     }
 
     /**
+     * Identificador de carta para impresión: [N.º de carta / 메뉴 번호 20].
+     */
+    public function menuCode(?string $code): string
+    {
+        $code = trim((string) $code);
+
+        if ($code === '') {
+            return '';
+        }
+
+        return '['.$this->label('catalog.fields.menu_code').' '.strtoupper($code).']';
+    }
+
+    /**
      * Código interno real del producto; nunca un dato inventado.
      */
     public function productCode(?Product $product): string

@@ -57,6 +57,7 @@ return [
         'empty_hint' => '서버가 주문을 받으면 여기에 표시됩니다.',
         'print_instructions' => '브라우저 인쇄 창이 열립니다. 결과를 눈으로 확인하세요.',
         'print_success_hint' => '주문서는 서버에 저장됩니다. 실제 인쇄는 브라우저와 프린터에 따라 달라집니다.',
+        'print_sent_direct' => '주방 프린터로 주문서를 보냈습니다.',
         'print_failure_hint' => '주문은 저장되고 KDS에 계속 표시됩니다. 다시 인쇄할 수 있습니다.',
         'confirm_print_question' => '주문서가 정상적으로 인쇄되었는지 확인할까요?',
         'failure_question' => '인쇄 실패로 기록할까요? 주문은 사라지지 않습니다.',

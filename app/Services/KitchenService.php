@@ -74,6 +74,7 @@ class KitchenService
                         'order_item_id' => $item->id,
                         'quantity' => $item->quantity,
                         'product_name' => $item->product_name,
+                        'menu_code' => $item->menu_code,
                         'modifiers_snapshot' => json_encode(
                             $item->modifiers->map(fn ($modifier) => [
                                 'id' => $modifier->modifier_id,
@@ -94,31 +95,8 @@ class KitchenService
                 }
 
                 // La comanda queda registrada aunque la impresora falle.
-                $printService = app(PrintService::class);
-                $printService->enqueue(
-                    'kitchen',
-                    $ticket->id,
-                    [
-                        'code' => $ticket->code,
-                        'table' => $lockedOrder->session?->table?->name,
-                        'guests' => $lockedOrder->session?->guest_count,
-                        'time' => now()->translatedFormat('d/m H:i'),
-                        'items' => $stationItems->map(fn (OrderItem $item): array => [
-                            'quantity' => $item->quantity,
-                            'name' => app(PrintTextService::class)->product($item),
-                            'note' => $item->observation,
-                        ])->values()->all(),
-                    ],
-                    PrinterKind::Kitchen,
-                    $stationId,
-                );
-
-                if ($printService->failedCountFor('kitchen', $ticket->id) > 0) {
-                    $ticket->update([
-                        'print_status' => PrintStatus::Failed,
-                        'print_error' => __('printers.test_failed'),
-                    ]);
-                }
+                // PrintService actualiza print_status según el resultado real.
+                $this->dispatchToPrinter($ticket, false);
 
                 app(AuditLogger::class)->log(
                     AuditEvent::KitchenTicketCreated,
@@ -193,7 +171,40 @@ class KitchenService
             );
         });
 
+        // La reimpresión también sale directo a la impresora, marcada como COPIA.
+        $this->dispatchToPrinter($ticket->refresh(), true);
+
         return $ticket->refresh();
+    }
+
+    /**
+     * Encola la comanda en la impresora de cocina de su estación.
+     * Usa los snapshots del ticket, de modo que el original y la copia son idénticos.
+     */
+    public function dispatchToPrinter(KitchenTicket $ticket, bool $copy): int
+    {
+        $ticket->load(['order.session.table', 'items.orderItem.product']);
+        $texts = app(PrintTextService::class);
+
+        return app(PrintService::class)->enqueue(
+            'kitchen',
+            $ticket->id,
+            [
+                'code' => $ticket->code,
+                'copy' => $copy,
+                'table' => $ticket->order?->session?->table?->name,
+                'guests' => $ticket->order?->session?->guest_count,
+                'time' => ($ticket->sent_at ?? now())->translatedFormat('d/m H:i'),
+                'items' => $ticket->items->map(fn (KitchenTicketItem $item): array => [
+                    'quantity' => $item->quantity,
+                    'name' => $texts->product($item),
+                    'menu_code' => $item->menu_code,
+                    'note' => $item->observation,
+                ])->values()->all(),
+            ],
+            PrinterKind::Kitchen,
+            $ticket->kitchen_station_id,
+        );
     }
 
     public function confirmPrint(KitchenTicket $ticket, User $user): KitchenTicket

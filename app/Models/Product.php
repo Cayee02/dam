@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Storage;
     'category_id',
     'kitchen_station_id',
     'name',
+    'menu_code',
     'description',
     'price',
     'currency',

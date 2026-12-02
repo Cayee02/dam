@@ -122,7 +122,9 @@ $products = computed(function () {
         ->with(['translations', 'modifierGroups'])
         ->where('is_available', true)
         ->when($this->category !== '', fn ($query) => $query->where('category_id', $this->category))
-        ->when($this->search !== '', fn ($query) => $query->where('name', 'like', '%'.$this->search.'%'))
+        ->when($this->search !== '', fn ($query) => $query->where(fn ($sub) => $sub
+            ->where('name', 'like', '%'.$this->search.'%')
+            ->orWhere('menu_code', 'like', '%'.$this->search.'%')))
         ->orderBy('sort_order')
         ->orderBy('name')
         ->get();
@@ -560,7 +562,7 @@ $mergeTable = function (TableSessionService $service): void {
             </button>
             @if ($lastItem)
                 <span class="lr-pos-mini-ticket__last" title="{{ __('pos.last_added') }}">
-                    <i class="bi bi-clock-history"></i> {{ $lastItem->product_name }}
+                    <i class="bi bi-clock-history"></i> <x-menu-code :code="$lastItem->menu_code" compact /> {{ $lastItem->product_name }}
                 </span>
             @endif
         </div>
@@ -591,7 +593,7 @@ $mergeTable = function (TableSessionService $service): void {
                     @foreach ($activeOrder->activeItems()->sortBy('added_at') as $item)
                         <div class="lr-ticket-line" wire:key="ticket-item-{{ $item->id }}">
                             <div class="lr-ticket-line__top">
-                                <div class="lr-ticket-line__name">{{ Quantity::format($item->quantity) }} × {{ $item->product_name }}</div>
+                                <div class="lr-ticket-line__name"><x-menu-code :code="$item->menu_code" compact /> {{ Quantity::format($item->quantity) }} × {{ $item->product_name }}</div>
                                 <div class="lr-ticket-line__total">{{ $item->formattedTotal(app()->getLocale()) }}</div>
                             </div>
                             <div class="lr-ticket-line__meta">
@@ -831,6 +833,7 @@ $mergeTable = function (TableSessionService $service): void {
                                     data-quick-add="{{ __('pos.add').': '.$catalogProduct->translate('name', app()->getLocale()) }}"
                                 @endif>
                                 <span class="lr-pos-product-card__image">
+                                    <x-menu-code :code="$catalogProduct->menu_code" compact />
                                     @if ($catalogProduct->imageUrl())
                                         <img src="{{ $catalogProduct->imageUrl() }}" alt="{{ $catalogProduct->translate('name', app()->getLocale()) }}" loading="lazy">
                                     @else

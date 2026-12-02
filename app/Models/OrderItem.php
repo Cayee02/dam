@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'order_id',
     'product_id',
     'product_name',
+    'menu_code',
     'product_description',
     'quantity',
     'unit_price',

@@ -58,6 +58,7 @@ class PosOrderService
                 'order_id' => $order->id,
                 'product_id' => $product->id,
                 'product_name' => $product->translate('name', $locale),
+                'menu_code' => $product->menu_code,
                 'product_description' => $product->translate('description', $locale) ?: null,
                 'quantity' => $quantityValue->__toString(),
                 'unit_price' => $unitPrice,

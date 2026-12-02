@@ -54,7 +54,21 @@ $reprint = function (int $id, KitchenService $service) {
     Gate::authorize('manage-kitchen');
 
     $ticket = KitchenTicket::query()->findOrFail($id);
-    $service->reprint($ticket, auth()->user());
+    $ticket = $service->reprint($ticket, auth()->user());
+
+    // Sale directo a la impresora de cocina; sólo se abre el navegador
+    // si no hay una impresora de red/bridge que lo haya resuelto.
+    if ($ticket->print_status === \App\Enums\PrintStatus::Printed) {
+        $this->dispatch('toast', message: __('kitchen.labels.print_sent_direct'), type: 'success');
+
+        return;
+    }
+
+    if ($ticket->print_status === \App\Enums\PrintStatus::Failed) {
+        $this->dispatch('toast', message: __('kitchen.labels.print_failure_hint'), type: 'warning');
+
+        return;
+    }
 
     return Redirect::route('kitchen.ticket.print', ['kitchenTicket' => $id, 'copy' => 1]);
 };
@@ -75,7 +89,7 @@ $failPrint = function (int $id, KitchenService $service): void {
     $ticket = KitchenTicket::query()->findOrFail($id);
     $service->failPrint($ticket, null, auth()->user());
     $this->statusType = 'warning';
-    $this->status = __('kitchen.print_failure_hint');
+    $this->status = __('kitchen.labels.print_failure_hint');
         if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
@@ -146,7 +160,7 @@ $failPrint = function (int $id, KitchenService $service): void {
                             <ul class="lr-kds-items">
                                 @foreach ($ticket->items as $item)
                                     <li>
-                                        <strong>{{ Quantity::format($item->quantity) }} × {{ $item->product_name }}</strong>
+                                        <strong><x-menu-code :code="$item->menu_code" compact /> {{ Quantity::format($item->quantity) }} × {{ $item->product_name }}</strong>
                                         @if ($item->orderItem?->status->isCancelled())
                                             <span class="lr-badge lr-badge--inactive">{{ __('refunds.status.cancelled') }}</span>
                                         @endif

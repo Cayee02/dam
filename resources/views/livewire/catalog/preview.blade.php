@@ -87,7 +87,7 @@ with(fn (): array => [
                     </div>
                     <div class="lr-product-card__body">
                         <div class="lr-product-card__category">{{ $product->category->translate('name') }}</div>
-                        <h3>{{ $product->translate('name') }}</h3>
+                        <h3><x-menu-code :code="$product->menu_code" compact /> {{ $product->translate('name') }}</h3>
                         @if ($product->translate('description'))
                             <p>{{ \Illuminate\Support\Str::limit($product->translate('description'), 80) }}</p>
                         @endif

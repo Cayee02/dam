@@ -550,7 +550,7 @@ $refundItem = function (RefundService $service): void {
                                     <tbody>
                                         @foreach ($activeOrder->items as $item)
                                             <tr>
-                                                <td>{{ Quantity::format($item->quantity) }} × {{ $item->product_name }}</td>
+                                                <td><x-menu-code :code="$item->menu_code" compact /> {{ Quantity::format($item->quantity) }} × {{ $item->product_name }}</td>
                                                 <td>
                                                     <select class="form-select form-select-sm" wire:model="assignments.{{ $item->id }}"
                                                         wire:change="setAssignment({{ $item->id }}, $event.target.value)">
@@ -695,7 +695,7 @@ $refundItem = function (RefundService $service): void {
                                 <tbody>
                                     @foreach ($returnable as $item)
                                         <tr wire:key="return-{{ $item->id }}">
-                                            <td>{{ Quantity::format($item->quantity) }} × {{ $item->product_name }}</td>
+                                            <td><x-menu-code :code="$item->menu_code" compact /> {{ Quantity::format($item->quantity) }} × {{ $item->product_name }}</td>
                                             <td>{{ $activeOrder->currency->format($item->lineTotal(), app()->getLocale()) }}</td>
                                             <td>
                                                 @can('refund')

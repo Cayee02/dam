@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.4.13 — 2026-12-01
+- Cada comanda enviada a cocina (mozo, admin o pedido digital confirmado) sale automáticamente a la impresora de cocina de `/settings/printers` si es de red o bridge.
+- El estado de impresión de la comanda en `/kitchen` refleja el resultado real (Impreso/Fallido) y se actualiza también al reintentar desde la cola.
+- **Reimprimir** en `/kitchen` ahora envía la copia (marcada COPIA/REIMPRESIÓN) a la impresora; sólo abre el diálogo del navegador si no hay impresora directa. El botón **Imprimir** del navegador sigue disponible.
+- Si la impresora falla, la comanda queda guardada y visible en KDS. Corregidas las claves de traducción de los avisos de impresión de cocina.
+- 4 pruebas nuevas; suite en verde (269 pruebas, 1045 aserciones).
+
+## 3.4.12 — 2026-12-01
+- Nuevo **N.º de carta** en productos (alfanumérico, hasta 20 caracteres, único y opcional; se guarda en mayúsculas). Los platos existentes quedan sin código.
+- Se guarda como snapshot en líneas de pedido y comandas, por lo que un cambio posterior del código no altera pedidos ya enviados.
+- Visible como badge `#20` en catálogo (con búsqueda por código), vista previa, POS, portal, carrito, estado del pedido, "Mi consumo", cocina (KDS) y cobro.
+- Impreso como `[N.º de carta / 메뉴 번호 20]` en comanda, precuenta, comprobante, ticket de compra y cola térmica (incluido el aviso de anulación).
+- 3 pruebas nuevas; suite en verde (264 pruebas, 1031 aserciones).
+
 ## 3.4.11 — 2026-12-01
 - `/cash/orders` ahora incluye las cuentas saldadas (Abierta/Pagada/Cerrada) con estado **Saldada** y acciones de impresión.
 - Cuenta saldada ofrece **Comprobante de pago** (uno por pago, o desplegable si hay varios) y **Ticket de compra** con el detalle de artículos y pagos.

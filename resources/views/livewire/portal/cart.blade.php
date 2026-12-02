@@ -107,7 +107,7 @@ $submit = function () {
             @foreach ($this->lines as $line)
                 <article class="lr-portal-cart-line" wire:key="cart-{{ $line['id'] }}">
                     <div class="lr-portal-cart-line__main">
-                        <strong>{{ $line['name'] }}</strong>
+                        <strong><x-menu-code :code="$line['menu_code'] ?? null" compact /> {{ $line['name'] }}</strong>
                         @foreach ($line['modifier_names'] as $modifierName)
                             <span class="lr-badge"><i class="bi bi-plus"></i> {{ $modifierName }}</span>
                         @endforeach

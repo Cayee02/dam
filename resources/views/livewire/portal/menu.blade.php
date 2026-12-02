@@ -186,6 +186,7 @@ $addOptions = function (): void {
                             data-quick-add="{{ __('portal.cart.added') }}"
                         @endif>
                         <div class="lr-portal-product__image">
+                            <x-menu-code :code="$product->menu_code" />
                             @if ($product->imageUrl())
                                 <img src="{{ $product->imageUrl() }}" alt="{{ $product->translate('name', app()->getLocale()) }}" loading="lazy">
                             @else

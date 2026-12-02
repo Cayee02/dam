@@ -77,11 +77,13 @@ class CancellationService
                 $item->id,
                 [
                     'code' => app(PrintTextService::class)->product($item),
+                    'menu_code' => $item->menu_code,
                     'table' => $item->order?->session?->table?->name,
                     'time' => now()->translatedFormat('d/m H:i'),
                     'reason' => $reason,
                     'items' => [[
                         'quantity' => $item->quantity,
+                        'menu_code' => $item->menu_code,
                         'name' => app(PrintTextService::class)->product($item),
                         'note' => __('refunds.cancelled').': '.$reason,
                     ]],

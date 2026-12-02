@@ -51,7 +51,7 @@
     @foreach ($order->items as $item)
         @if (! $item->status->isCancelled())
             <div class="line">
-                <strong>{{ \App\Support\Quantity::format($item->quantity) }} × {{ $labels->product($item) }}</strong>
+                <strong>{{ $labels->menuCode($item->menu_code) }} {{ \App\Support\Quantity::format($item->quantity) }} × {{ $labels->product($item) }}</strong>
                 @if ($settings['sku'] ?? false)
                     <div class="note">{{ $labels->label('sales_print.sku') }}: {{ $labels->productCode($item->product) }}</div>
                 @endif

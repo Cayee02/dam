@@ -77,6 +77,8 @@ return [
         'name' => 'Name',
         'name_en' => 'English name',
         'name_ko' => 'Korean name',
+        'menu_code' => 'Menu number',
+        'menu_code_hint' => 'Identifier shown to customers and staff, for example 20, 20B or A-12. It must be unique.',
         'description' => 'Description',
         'description_en' => 'English description',
         'description_ko' => 'Korean description',

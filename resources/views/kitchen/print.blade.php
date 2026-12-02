@@ -49,7 +49,7 @@
 
     @foreach ($ticket->items as $item)
         <div class="print-item">
-            <div class="print-item__name">{{ \App\Support\Quantity::format($item->quantity) }} × {{ $labels->product($item) }}</div>
+            <div class="print-item__name">{{ $labels->menuCode($item->menu_code) }} {{ \App\Support\Quantity::format($item->quantity) }} × {{ $labels->product($item) }}</div>
             @foreach ($item->modifiersList() as $modifier)
                 <div class="print-item__detail">+ {{ $labels->modifier($modifier['id'] ?? null, (string) ($modifier['name'] ?? '')) }}</div>
             @endforeach

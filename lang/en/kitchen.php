@@ -57,6 +57,7 @@ return [
         'empty_hint' => 'When the waiter sends items, they will appear here.',
         'print_instructions' => 'The browser print dialog will open. Confirm the result visually.',
         'print_success_hint' => 'The ticket is saved on the server. Physical printing depends on the browser and printer.',
+        'print_sent_direct' => 'Ticket sent to the kitchen printer.',
         'print_failure_hint' => 'The order remains saved and visible on the KDS. You can reprint it.',
         'confirm_print_question' => 'Confirm that the ticket printed correctly?',
         'failure_question' => 'Record that printing failed? The order will not be lost.',

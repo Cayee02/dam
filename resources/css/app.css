@@ -6825,6 +6825,48 @@ body.lr-requesting::before {
     }
 }
 
+/* --------------------------------------------------------------------------
+   Identificador de carta — badge reutilizable
+   -------------------------------------------------------------------------- */
+
+.lr-menu-code {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 9px;
+    background: var(--lr-primary);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--lr-primary) 35%, transparent);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.lr-menu-code--compact {
+    min-width: 28px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 7px;
+    font-size: 0.7rem;
+}
+
+.lr-pos-product-card__image,
+.lr-portal-product__image {
+    position: relative;
+}
+
+.lr-pos-product-card__image .lr-menu-code,
+.lr-portal-product__image .lr-menu-code {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 2;
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

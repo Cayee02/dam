@@ -67,7 +67,7 @@ $order = computed(function () {
             @foreach ($this->order->activeItems() as $item)
                 <article class="lr-portal-cart-line">
                     <div class="lr-portal-cart-line__main">
-                        <strong>{{ \App\Support\Quantity::format($item->quantity) }} × {{ $item->product_name }}</strong>
+                        <strong><x-menu-code :code="$item->menu_code" compact /> {{ \App\Support\Quantity::format($item->quantity) }} × {{ $item->product_name }}</strong>
                         @if ($item->observation)<small>{{ $item->observation }}</small>@endif
                     </div>
                     <div class="lr-portal-cart-line__actions">
