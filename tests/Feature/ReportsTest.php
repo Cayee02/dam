@@ -20,7 +20,15 @@ class ReportsTest extends TestCase
 
     public function test_admin_can_open_all_report_pages(): void
     {
-        $this->actingAs(User::factory()->admin()->create());
+        $user = User::factory()->admin()->create();
+        $this->actingAs($user);
+
+        // Dos pagos de hoy para ejercer el reporte diario con una
+        // colección de más de una fila (ver nota en los otros tests de
+        // este archivo sobre por qué 1 sola fila no alcanza para detectar
+        // un N+1 real).
+        Payment::factory()->create(['created_by' => $user->id, 'confirmed_at' => now()]);
+        Payment::factory()->create(['created_by' => $user->id, 'confirmed_at' => now()]);
 
         $this->get(route('reports.index'))->assertOk()->assertSee(__('reports.daily.title'));
         $this->get(route('reports.sales'))->assertOk()->assertSee(__('reports.sales.title'));
@@ -37,9 +45,18 @@ class ReportsTest extends TestCase
             ->call('openSession');
 
         $session = CashSession::query()->firstOrFail();
+        // Dos pagos (con métodos distintos) para que las colecciones del
+        // reporte tengan más de una fila: Eloquent sólo activa la
+        // detección de N+1 en colecciones de 2 o más modelos.
         Payment::factory()->create([
             'cash_session_id' => $session->id,
             'amount_base' => '45000.0000',
+            'created_by' => $user->id,
+            'confirmed_at' => now(),
+        ]);
+        Payment::factory()->create([
+            'cash_session_id' => $session->id,
+            'amount_base' => '12000.0000',
             'created_by' => $user->id,
             'confirmed_at' => now(),
         ]);
@@ -83,9 +100,17 @@ class ReportsTest extends TestCase
             'status' => OrderItemStatus::Served,
             'added_by' => $user->id,
         ]);
+        // Dos pagos para forzar una colección con más de una fila (ver
+        // comentario equivalente en el reporte de caja más arriba).
         Payment::factory()->create([
             'order_id' => $item->order_id,
-            'amount_base' => '90000.0000',
+            'amount_base' => '45000.0000',
+            'created_by' => $user->id,
+            'confirmed_at' => now(),
+        ]);
+        Payment::factory()->create([
+            'order_id' => $item->order_id,
+            'amount_base' => '45000.0000',
             'created_by' => $user->id,
             'confirmed_at' => now(),
         ]);

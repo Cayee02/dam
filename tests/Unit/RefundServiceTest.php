@@ -39,7 +39,7 @@ class RefundServiceTest extends TestCase
         $this->assertSame('40.0000', $refund->amount);
         $this->assertSame(OrderItemStatus::Returned, $item->fresh()->status);
         $this->assertSame(PaymentStatus::PartiallyRefunded, $payment->fresh()->status);
-        $this->assertSame('60.0000', $item->order->fresh()->paid());
+        $this->assertSame('60.0000', $item->order->fresh('payments.refunds')->paid());
     }
 
     public function test_full_refund_marks_payment_refunded(): void
@@ -61,7 +61,7 @@ class RefundServiceTest extends TestCase
         $this->app->make(RefundService::class)->refundItem($item, 'Devolución total', $user);
 
         $this->assertSame(PaymentStatus::Refunded, $payment->fresh()->status);
-        $this->assertSame('0.0000', $item->order->fresh()->paid());
+        $this->assertSame('0.0000', $item->order->fresh('payments.refunds')->paid());
     }
 
     public function test_refund_cannot_exceed_payment(): void

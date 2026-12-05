@@ -143,7 +143,7 @@ $product = computed(function () {
     }
 
     return Product::query()
-        ->with(['translations', 'modifierGroups.modifiers.translations'])
+        ->with(['translations', 'modifierGroups.translations', 'modifierGroups.modifiers.translations'])
         ->find($this->selectedProductId);
 });
 
@@ -161,7 +161,7 @@ $editGroups = computed(function () {
     }
 
     return Product::query()
-        ->with(['modifierGroups.modifiers.translations'])
+        ->with(['modifierGroups.translations', 'modifierGroups.modifiers.translations'])
         ->find($this->editItem->product_id)?->modifierGroups ?? collect();
 });
 

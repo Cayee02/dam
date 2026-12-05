@@ -21,11 +21,19 @@ trait HasTranslations
         $locale = $locale ?: app()->getLocale();
         $collection = $this->translations;
 
+        if ($collection->isEmpty()) {
+            return null;
+        }
+
         $row = $collection->first(
             fn (Translation $item) => $item->locale === $locale && $item->key === $key,
         );
 
         if (! $row) {
+            // Sólo se consulta el idioma de respaldo de la instalación si
+            // hay alguna traducción cargada; si no hay ninguna, no hace
+            // falta esa consulta extra (se repetiría por cada fila sin
+            // traducciones de un listado).
             $fallback = RestaurantProfile::current()->default_locale;
             $row = $collection->first(
                 fn (Translation $item) => $item->locale === $fallback && $item->key === $key,

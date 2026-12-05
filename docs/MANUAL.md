@@ -329,6 +329,7 @@ El comando es idempotente; `--replace` desactiva los productos que no pertenecen
 - **Resumen diario:** bruto, devoluciones, neto, pagos y pedidos pagados.
 - **Ventas:** filtros por fecha, producto, método de pago y usuario; totales por cada dimensión, barras de participación y equivalente en las tres monedas.
 - **Resumen de caja:** fondo, contado, diferencia y neto por turno y moneda.
+- **Consumos por mesa y cliente:** listado diario con una fila por pedido, numerado por mesa y día (Mesa 1 · Cliente 1, Mesa 1 · Cliente 2, etc.). La misma mesa puede repetirse y los totales nunca se agrupan ni se suman entre monedas. Cada fila abre el detalle con mozo, artículos, pagos y saldo; se exporta a **XLSX** (consumos, detalle y pagos) o **PDF A4**, y se imprime en **A4** o **rollo térmico de 80 mm**.
 - **Exportar:** desde **Ventas detalladas** se descarga el informe en **XLSX** (cuatro hojas: resumen, productos, métodos y usuarios) o en **PDF** (informe listo para imprimir). También está **Imprimir** desde navegador.
 - El PDF usa fuentes Helvetica/WinAnsi: es correcto para español e inglés; el texto coreano puede no representarse. El XLSX conserva UTF-8 sin problema.
 

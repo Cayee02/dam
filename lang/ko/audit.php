@@ -63,6 +63,8 @@ return [
             'precheck_created' => '예비 계산서 생성',
             'precheck_reprinted' => '예비 계산서 재인쇄',
             'split_applied' => '계산 분할 적용',
+            'discount_applied' => '할인 적용',
+            'discount_removed' => '할인 제거',
         ],
         'kitchen' => [
             'ticket_created' => '주방 주문서 전송',

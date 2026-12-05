@@ -37,6 +37,7 @@ return [
     'total' => '합계',
     'not_fiscal' => '비세무 영수증',
     'job_pending' => '대기',
+    'job_sending' => '전송 중',
     'job_printed' => '인쇄됨',
     'job_failed' => '실패',
     'note_browser' => '브라우저 방식은 인쇄 창을 엽니다. 무인 인쇄가 아닙니다.',

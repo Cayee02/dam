@@ -55,7 +55,7 @@ class KitchenServiceTest extends TestCase
         $this->addItem($order, $user, $kitchen);
         $service->send($order, $user);
 
-        $tickets = $order->kitchenTickets()->orderBy('code')->get();
+        $tickets = $order->kitchenTickets()->with('items')->orderBy('code')->get();
 
         $this->assertCount(2, $tickets);
         $this->assertSame('COC-001', $tickets[0]->code);

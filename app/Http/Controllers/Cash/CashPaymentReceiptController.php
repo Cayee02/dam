@@ -17,11 +17,11 @@ class CashPaymentReceiptController extends Controller
         Gate::authorize('charge');
 
         $payment->load([
-            'method',
+            'method.translations',
             'creator',
             'order.creator',
             'order.session.table',
-            'order.items.product',
+            'order.items.product.translations',
             'order.items.modifiers.modifier',
         ]);
 

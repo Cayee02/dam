@@ -131,6 +131,11 @@
                         <i class="bi bi-graph-up"></i>
                         <span>{{ __('reports.sales.title') }}</span>
                     </a>
+                    <a href="{{ route('reports.consumptions') }}"
+                        class="lr-nav-link {{ request()->routeIs('reports.consumptions*') ? 'is-active' : '' }}">
+                        <i class="bi bi-receipt-cutoff"></i>
+                        <span>{{ __('reports.consumptions.nav_title') }}</span>
+                    </a>
                     <a href="{{ route('reports.digital') }}"
                         class="lr-nav-link {{ request()->routeIs('reports.digital') ? 'is-active' : '' }}">
                         <i class="bi bi-qr-code"></i>

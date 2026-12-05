@@ -43,8 +43,8 @@ class CashFlowTest extends TestCase
             ->call('addPayment')
             ->assertSet('status', __('cash.checkout.payment_added'));
 
-        $this->assertSame('20000.0000', $order->fresh()->paid());
-        $this->assertSame('30000.0000', $order->fresh()->balance());
+        $this->assertSame('20000.0000', $order->fresh('payments.refunds')->paid());
+        $this->assertSame('30000.0000', $order->fresh('payments.refunds')->balance());
         $this->assertSame($session->id, $order->payments()->first()->cash_session_id);
     }
 
@@ -90,8 +90,8 @@ class CashFlowTest extends TestCase
             ->assertSet('status', __('cash.checkout.payment_added'));
 
         $this->assertSame(3, $order->payments()->count());
-        $this->assertSame('146000.0000', $order->fresh()->paid());
-        $this->assertSame('54000.0000', $order->fresh()->balance());
+        $this->assertSame('146000.0000', $order->fresh('payments.refunds')->paid());
+        $this->assertSame('54000.0000', $order->fresh('payments.refunds')->balance());
         $this->assertSame(
             '7000.00000000',
             $order->payments()->where('currency', Currency::USD)->firstOrFail()->exchange_rate,
@@ -193,6 +193,71 @@ class CashFlowTest extends TestCase
             ->call('addPayment');
 
         $this->assertSame(2, $order->fresh()->payments()->first()->guest_number);
+    }
+
+    public function test_orders_page_calculates_totals_without_lazy_loading(): void
+    {
+        $cashier = User::factory()->cashier()->create();
+        $this->actingAs($cashier);
+        $order = $this->orderWithTotal('50000', $cashier);
+
+        $this->get(route('cash.orders'))
+            ->assertOk()
+            ->assertSee(__('cash.orders.title'))
+            ->assertSee($order->currency->format('50000', app()->getLocale()));
+    }
+
+    public function test_orders_page_filters_pending_and_settled_orders(): void
+    {
+        $cashier = User::factory()->cashier()->create();
+        $this->actingAs($cashier);
+
+        $pending = $this->orderWithTotal('50000', $cashier);
+        $settled = Order::factory()->create([
+            'status' => OrderStatus::Open,
+            'currency' => Currency::PYG,
+            'created_by' => $cashier->id,
+        ]);
+
+        Livewire::test('cash.orders')
+            ->assertSee(route('cash.checkout', $pending), false)
+            ->assertSee(route('cash.order.ticket', $settled), false)
+            ->set('statusFilter', 'pending')
+            ->assertSee(route('cash.checkout', $pending), false)
+            ->assertDontSee(route('cash.order.ticket', $settled), false)
+            ->set('statusFilter', 'settled')
+            ->assertSee(route('cash.order.ticket', $settled), false)
+            ->assertDontSee(route('cash.checkout', $pending), false)
+            ->set('search', 'Mesa inexistente')
+            ->assertSee(__('cash.orders.no_matches'))
+            ->call('clearFilters')
+            ->assertSee(route('cash.checkout', $pending), false);
+    }
+
+    public function test_open_shift_shows_the_three_currencies_in_a_compact_grid(): void
+    {
+        $this->actingAs(User::factory()->cashier()->create());
+
+        Livewire::test('cash.index')
+            ->assertSee('lr-cash-money-grid', false)
+            ->assertSee('lr-cash-money__code', false)
+            ->assertSee(__('cash.dashboard.opening_hint'))
+            ->assertSee(Currency::PYG->value)
+            ->assertSee(Currency::USD->value)
+            ->assertSee(Currency::BRL->value);
+    }
+
+    public function test_close_shift_uses_the_same_currency_cards(): void
+    {
+        $cashier = User::factory()->cashier()->create();
+        $this->actingAs($cashier);
+
+        Livewire::test('cash.index')
+            ->set('opening.PYG', '100000')
+            ->call('openSession')
+            ->assertSee(__('cash.dashboard.counted_hint'))
+            ->assertSee('lr-cash-money__code', false)
+            ->assertSee('counted-PYG', false);
     }
 
     private function orderWithTotal(string $total, User $user): Order

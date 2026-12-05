@@ -197,14 +197,39 @@ class SmartDiningPwaTest extends TestCase
         }
     }
 
+    public function test_admin_can_replace_the_menu_pdf_with_a_large_file(): void
+    {
+        config()->set('restaurant.menu_pdf.path', 'menus/test-menu-large.pdf');
+        $target = public_path('menus/test-menu-large.pdf');
+
+        try {
+            ['admin' => $admin] = $this->fixture();
+            $this->actingAs($admin);
+
+            // Por encima del límite temporal por defecto de Livewire (12 MB):
+            // config/livewire.php debe permitirlo igual, hasta 100 MB.
+            Livewire::test('admin.settings')
+                ->set('menu_pdf', UploadedFile::fake()->create('menu.pdf', 20 * 1024, 'application/pdf'))
+                ->assertHasNoErrors('menu_pdf')
+                ->call('save');
+
+            $this->assertFileExists($target);
+        } finally {
+            if (is_file($target)) {
+                unlink($target);
+            }
+        }
+    }
+
     public function test_menu_pdf_upload_only_accepts_pdf_files(): void
     {
         ['admin' => $admin] = $this->fixture();
         $this->actingAs($admin);
 
+        // El tipo no permitido se rechaza en la subida temporal de Livewire
+        // (config/livewire.php), antes incluso de llegar a guardar.
         Livewire::test('admin.settings')
             ->set('menu_pdf', UploadedFile::fake()->create('menu.txt', 10, 'text/plain'))
-            ->call('save')
             ->assertHasErrors('menu_pdf');
     }
 

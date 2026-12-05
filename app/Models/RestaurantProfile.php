@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ChargeType;
 use App\Enums\Currency;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -31,6 +32,7 @@ use Illuminate\Support\Str;
     'toast_duration',
     'sales_print_settings',
     'smart_dining_settings',
+    'service_charge_settings',
 ])]
 class RestaurantProfile extends Model
 {
@@ -46,6 +48,54 @@ class RestaurantProfile extends Model
             'toast_duration' => 'integer',
             'sales_print_settings' => 'array',
             'smart_dining_settings' => 'array',
+            'service_charge_settings' => 'array',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function serviceChargeSettings(): array
+    {
+        return array_merge(self::defaultServiceChargeSettings(), $this->service_charge_settings ?? []);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function defaultServiceChargeSettings(): array
+    {
+        return [
+            'enabled' => false,
+            'type' => ChargeType::Percentage->value,
+            'value' => '10.0000',
+            'label' => 'Servicio',
+        ];
+    }
+
+    /**
+     * Snapshot del cargo por servicio vigente para guardar en un pedido
+     * nuevo: si la configuración cambia después, los pedidos ya abiertos
+     * no se alteran.
+     *
+     * @return array<string, mixed>
+     */
+    public function serviceChargeSnapshot(): array
+    {
+        $settings = $this->serviceChargeSettings();
+
+        if (! ($settings['enabled'] ?? false)) {
+            return [
+                'service_charge_type' => null,
+                'service_charge_value' => null,
+                'service_charge_label' => null,
+            ];
+        }
+
+        return [
+            'service_charge_type' => $settings['type'],
+            'service_charge_value' => $settings['value'],
+            'service_charge_label' => $settings['label'],
         ];
     }
 

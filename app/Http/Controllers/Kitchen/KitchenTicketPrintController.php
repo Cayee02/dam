@@ -17,10 +17,10 @@ class KitchenTicketPrintController extends Controller
         Gate::authorize('view-kitchen');
 
         $kitchenTicket->load([
-            'station',
+            'station.translations',
             'creator',
             'order.session.table',
-            'items.orderItem.product',
+            'items.orderItem.product.translations',
         ]);
 
         return response()->view('kitchen.print', [

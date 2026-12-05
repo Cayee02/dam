@@ -149,6 +149,35 @@ class PosFlowTest extends TestCase
         $this->assertSame('205.0000', $item->lineTotal());
     }
 
+    public function test_options_panel_renders_with_multiple_modifier_groups(): void
+    {
+        // Dos grupos de adicionales (con dos adicionales cada uno) para que
+        // las colecciones tengan más de una fila y ejerzan de verdad la
+        // detección de carga perezosa prohibida sobre las traducciones.
+        $waiter = User::factory()->waiter()->create();
+        $this->actingAs($waiter);
+        $session = $this->openSession($waiter);
+        $product = Product::factory()->create();
+
+        $groupA = ModifierGroup::factory()->create(['max_selections' => 1]);
+        $groupA->syncTranslations(['name' => ['en' => 'Spice level']]);
+        $groupB = ModifierGroup::factory()->create(['max_selections' => 2]);
+        $groupB->syncTranslations(['name' => ['en' => 'Sauces']]);
+        $product->modifierGroups()->attach([$groupA->id, $groupB->id]);
+
+        Modifier::factory()->for($groupA, 'group')->create(['name' => 'Suave']);
+        Modifier::factory()->for($groupA, 'group')->create(['name' => 'Picante']);
+        Modifier::factory()->for($groupB, 'group')->create(['name' => 'Soja']);
+        Modifier::factory()->for($groupB, 'group')->create(['name' => 'Picante extra']);
+
+        Livewire::test('pos.session')
+            ->set('sessionId', $session->id)
+            ->call('chooseProduct', $product->id)
+            ->assertSet('showOptions', true)
+            ->assertSee('Suave')
+            ->assertSee('Soja');
+    }
+
     public function test_draft_item_can_be_removed_from_ticket(): void
     {
         $waiter = User::factory()->waiter()->create();
@@ -344,7 +373,7 @@ class PosFlowTest extends TestCase
             ->assertDispatched('quick-payment-completed')
             ->assertSet('status', __('pos.payment_registered'));
 
-        $this->assertSame('0.0000', $order->fresh()->balance());
+        $this->assertSame('0.0000', $order->fresh('payments.refunds')->balance());
     }
 
     public function test_ticket_actions_are_compact_and_mini_ticket_tracks_the_order(): void
@@ -366,6 +395,38 @@ class PosFlowTest extends TestCase
             ->assertSee('lr-pos-total', false)
             ->assertSee('lr-pos-quick', false)
             ->assertDontSee('form-select-sm', false);
+    }
+
+    public function test_merge_lists_other_open_tables_as_tappable_options(): void
+    {
+        $waiter = User::factory()->waiter()->create();
+        $this->actingAs($waiter);
+        $service = $this->app->make(TableSessionService::class);
+        $t1 = DiningTable::factory()->create(['name' => 'Mesa 1']);
+        $t2 = DiningTable::factory()->create(['name' => 'Mesa 2']);
+        $s1 = $service->open($t1, 2, $waiter);
+        $s2 = $service->open($t2, 2, $waiter);
+
+        Livewire::test('pos.tables')
+            ->call('startMerge', $s1->id)
+            ->assertSee('lr-merge-picker', false)
+            ->assertSee('Mesa 2')
+            ->call('mergeInto', $s2->id);
+
+        $this->assertSame(TableSessionStatus::Closed, $s1->fresh()->status);
+        $this->assertSame(4, $s2->fresh()->guest_count);
+    }
+
+    public function test_merge_shows_empty_state_without_other_open_tables(): void
+    {
+        $waiter = User::factory()->waiter()->create();
+        $this->actingAs($waiter);
+        $session = $this->openSession($waiter);
+        DiningTable::factory()->create();
+
+        Livewire::test('pos.tables')
+            ->call('startMerge', $session->id)
+            ->assertSee(__('dining.merge.no_candidates'));
     }
 
     private function openSession(User $user): TableSession

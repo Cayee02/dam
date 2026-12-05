@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ChargeType;
 use App\Enums\Currency;
 use App\Enums\OrderItemStatus;
 use App\Enums\PaymentMethodType;
@@ -9,6 +10,7 @@ use App\Models\PaymentMethod;
 use App\Models\Precheck;
 use App\Services\CashSessionService;
 use App\Services\CurrencyService;
+use App\Services\DiscountService;
 use App\Services\PaymentService;
 use App\Services\PrecheckService;
 use App\Support\Quantity;
@@ -41,13 +43,24 @@ state([
     'lastPaymentId' => null,
     'returnItemId' => null,
     'returnReason' => '',
+    'showDiscount' => false,
+    'discountType' => 'percentage',
+    'discountValue' => '',
+    'discountReason' => '',
 ]);
 
 $order = computed(fn () => Order::query()
-    ->with(['session.table', 'items.modifiers', 'payments.method', 'prechecks', 'splits'])
+    ->with([
+        'session.table',
+        'items.modifiers',
+        'payments.method.translations',
+        'payments.refunds',
+        'prechecks',
+        'splits',
+    ])
     ->find($this->orderId));
 
-$methods = computed(fn () => PaymentMethod::query()->active()->orderBy('sort_order')->get());
+$methods = computed(fn () => PaymentMethod::query()->active()->with('translations')->orderBy('sort_order')->get());
 
 $equivalents = computed(function (): array {
     $order = $this->order;
@@ -301,6 +314,72 @@ $closeReturn = function (): void {
     $this->returnReason = '';
 };
 
+$openDiscount = function (): void {
+    if (! $this->order) {
+        return;
+    }
+
+    $this->showDiscount = true;
+    $this->discountType = $this->order->discount_type?->value ?? 'percentage';
+    $this->discountValue = $this->order->discount_value ? Quantity::format($this->order->discount_value) : '';
+    $this->discountReason = $this->order->discount_reason ?? '';
+};
+
+$closeDiscount = function (): void {
+    $this->showDiscount = false;
+};
+
+$applyDiscount = function (DiscountService $service): void {
+    if (! $this->order) {
+        return;
+    }
+
+    $this->validate([
+        'discountType' => ['required', 'in:'.implode(',', array_column(ChargeType::cases(), 'value'))],
+        'discountValue' => ['required', 'numeric', 'min:0.01'],
+        'discountReason' => ['nullable', 'string', 'max:255'],
+    ]);
+
+    try {
+        $service->apply(
+            $this->order,
+            ChargeType::from($this->discountType),
+            $this->discountValue,
+            $this->discountReason,
+            auth()->user(),
+        );
+
+        $this->refreshOrder();
+        $this->showDiscount = false;
+        $this->statusType = 'success';
+        $this->status = __('cash.discount.applied');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
+    } catch (\RuntimeException $exception) {
+        $this->statusType = 'danger';
+        $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
+    }
+};
+
+$removeDiscount = function (DiscountService $service): void {
+    if (! $this->order) {
+        return;
+    }
+
+    try {
+        $service->remove($this->order, auth()->user());
+        $this->refreshOrder();
+        $this->showDiscount = false;
+        $this->statusType = 'success';
+        $this->status = __('cash.discount.removed');
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
+    } catch (\RuntimeException $exception) {
+        $this->statusType = 'danger';
+        $this->status = $exception->getMessage();
+        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
+    }
+};
+
 $refundItem = function (RefundService $service): void {
     if (! $this->order) {
         return;
@@ -393,6 +472,100 @@ $refundItem = function (RefundService $service): void {
             </div>
         </div>
     </section>
+
+    @if ($activeOrder->hasServiceCharge() || $activeOrder->hasDiscount())
+        <div class="lr-ticket-line mb-4">
+            <div class="d-flex justify-content-between">
+                <span>{{ __('cash.checkout.subtotal') }}</span>
+                <span>{{ $activeOrder->formattedSubtotal(app()->getLocale()) }}</span>
+            </div>
+            @if ($activeOrder->hasServiceCharge())
+                <div class="d-flex justify-content-between">
+                    <span>{{ $activeOrder->service_charge_label ?: __('cash.checkout.service_charge') }}</span>
+                    <span>{{ $activeOrder->formattedServiceCharge(app()->getLocale()) }}</span>
+                </div>
+            @endif
+            @if ($activeOrder->hasDiscount())
+                <div class="d-flex justify-content-between text-danger">
+                    <span>
+                        {{ __('cash.checkout.discount') }}
+                        @if ($activeOrder->discount_reason)
+                            ({{ $activeOrder->discount_reason }})
+                        @endif
+                    </span>
+                    <span>− {{ $activeOrder->formattedDiscount(app()->getLocale()) }}</span>
+                </div>
+            @endif
+        </div>
+    @endif
+
+    @can('charge')
+        <div class="lr-inline mb-4">
+            @if ($activeOrder->hasDiscount())
+                <button type="button" class="btn btn-soft btn-lg" wire:click="openDiscount">
+                    <i class="bi bi-tag"></i> {{ __('cash.discount.title') }}: {{ $activeOrder->formattedDiscount(app()->getLocale()) }}
+                </button>
+            @else
+                <button type="button" class="btn btn-soft btn-lg" wire:click="openDiscount">
+                    <i class="bi bi-tag"></i> {{ __('cash.discount.add') }}
+                </button>
+            @endif
+        </div>
+
+        @if ($showDiscount)
+            <section class="lr-card mb-4">
+                <div class="lr-card__header">
+                    <div>
+                        <h3>{{ __('cash.discount.title') }}</h3>
+                    </div>
+                    <button type="button" class="btn btn-soft btn-sm" wire:click="closeDiscount">{{ __('common.close') }}</button>
+                </div>
+                <div class="lr-card__body">
+                    @if (BigDecimal::of($activeOrder->paid())->compareTo(BigDecimal::zero()) > 0)
+                        <p class="lr-text-small lr-text-muted mb-0">{{ __('cash.discount.locked_hint') }}</p>
+                    @else
+                        <div class="lr-form-grid">
+                            <div>
+                                <label class="form-label" for="discount-type">{{ __('cash.discount.type') }}</label>
+                                <select id="discount-type" wire:model="discountType" class="form-select @error('discountType') is-invalid @enderror">
+                                    @foreach (ChargeType::cases() as $type)
+                                        <option value="{{ $type->value }}">{{ $type->label() }}</option>
+                                    @endforeach
+                                </select>
+                                @error('discountType') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
+                            <div>
+                                <label class="form-label" for="discount-value">{{ __('cash.discount.value') }}</label>
+                                <input id="discount-value" type="text" inputmode="decimal" wire:model="discountValue"
+                                    class="form-control @error('discountValue') is-invalid @enderror">
+                                @error('discountValue') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="is-full">
+                                <label class="form-label" for="discount-reason">
+                                    {{ __('cash.discount.reason') }}
+                                    <span class="lr-text-small lr-text-muted">· {{ __('common.optional') }}</span>
+                                </label>
+                                <input id="discount-reason" type="text" wire:model="discountReason"
+                                    class="form-control @error('discountReason') is-invalid @enderror"
+                                    placeholder="{{ __('cash.discount.reason_placeholder') }}" maxlength="255">
+                                @error('discountReason') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-end gap-2 mt-3">
+                            @if ($activeOrder->hasDiscount())
+                                <button type="button" class="btn btn-outline-danger" wire:click="removeDiscount">
+                                    {{ __('cash.discount.remove') }}
+                                </button>
+                            @endif
+                            <button type="button" class="btn btn-primary" wire:click="applyDiscount">
+                                {{ __('cash.discount.add') }}
+                            </button>
+                        </div>
+                    @endif
+                </div>
+            </section>
+        @endif
+    @endcan
 
     <div class="lr-cash-equivalents">
         <p class="lr-cash-equivalents__title">

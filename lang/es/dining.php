@@ -75,4 +75,8 @@ return [
         'merge' => '¿Unir :source con :target? Los artículos se moverán a :target.',
         'close' => '¿Cerrar la mesa :name?',
     ],
+    'merge' => [
+        'pick_target' => 'Elige la mesa con la que unir :name.',
+        'no_candidates' => 'No hay otras mesas abiertas para unir. Abre otra mesa primero.',
+    ],
 ];

@@ -47,7 +47,7 @@ state([
 
 $products = computed(function () {
     return Product::query()
-        ->with(['category', 'translations'])
+        ->with(['category.translations', 'translations'])
         ->when($this->search !== '', fn ($query) => $query->where(fn ($sub) => $sub
             ->where('name', 'like', '%'.$this->search.'%')
             ->orWhere('menu_code', 'like', '%'.$this->search.'%')))

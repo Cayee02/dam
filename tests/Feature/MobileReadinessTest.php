@@ -84,7 +84,7 @@ class MobileReadinessTest extends TestCase
         $this->get(route('pos.tables'))
             ->assertOk()
             ->assertSee('lr-table-grid-pos', false)
-            ->assertSee('wire:poll.15s', false);
+            ->assertSee('wire:poll.visible.20s', false);
 
         $this->get(route('dashboard'))
             ->assertOk()

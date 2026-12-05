@@ -78,7 +78,7 @@ $order = computed(function () {
         </section>
 
         @if (($restaurant->smartDiningSettings()['digital_orders_enabled'] ?? true))
-            <div wire:poll.10s class="lr-portal-status-poll"></div>
+            <div wire:poll.visible.12s class="lr-portal-status-poll"></div>
         @endif
 
         <p class="lr-portal-hint">{{ __('portal.cart.not_fiscal') }}</p>

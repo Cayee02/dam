@@ -36,6 +36,8 @@ enum AuditEvent: string
     case PrecheckCreated = 'cash.precheck_created';
     case PrecheckReprinted = 'cash.precheck_reprinted';
     case SplitApplied = 'cash.split_applied';
+    case DiscountApplied = 'cash.discount_applied';
+    case DiscountRemoved = 'cash.discount_removed';
     case ItemCancelled = 'order.item_cancelled';
     case ItemReturned = 'order.item_returned';
     case RefundCompleted = 'refund.completed';

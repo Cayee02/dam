@@ -23,7 +23,7 @@ class SplitService
         array $assignments = [],
         array $manualAmounts = [],
     ): array {
-        $order->load(['items.modifiers', 'payments', 'session']);
+        $order->load(['items.modifiers', 'payments.refunds', 'session']);
         $total = BigDecimal::of($order->total());
         $guests = max(1, (int) ($order->session?->guest_count ?? 1));
 
@@ -76,6 +76,25 @@ class SplitService
                 }
 
                 $shares[1] = $shares[1]->plus($remainder);
+            }
+
+            // Las cuotas de arriba suman el subtotal; si hay cargo por
+            // servicio o descuento, se reparten proporcionalmente para que
+            // la suma de las cuotas siga dando el total real de la cuenta.
+            $subtotal = BigDecimal::of($order->subtotal());
+
+            if ($subtotal->compareTo(BigDecimal::zero()) > 0 && $subtotal->compareTo($total) !== 0) {
+                $scaled = [];
+                $scaledSum = BigDecimal::zero();
+
+                foreach ($shares as $guest => $share) {
+                    $scaled[$guest] = $share->multipliedBy($total)
+                        ->dividedBy($subtotal, 4, RoundingMode::Down);
+                    $scaledSum = $scaledSum->plus($scaled[$guest]);
+                }
+
+                $scaled[1] = $scaled[1]->plus($total->minus($scaledSum));
+                $shares = $scaled;
             }
 
             $rows = $this->rowsForGuests($shares, $guests);

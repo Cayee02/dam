@@ -22,7 +22,7 @@ with(fn (): array => [
         ->orderBy('name')
         ->get(),
     'products' => Product::query()
-        ->with(['category', 'translations', 'modifierGroups'])
+        ->with(['category.translations', 'translations', 'modifierGroups'])
         ->where('is_available', true)
         ->when($this->category !== '', fn ($query) => $query->where('category_id', $this->category))
         ->orderBy('sort_order')

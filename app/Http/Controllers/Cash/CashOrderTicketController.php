@@ -16,20 +16,21 @@ class CashOrderTicketController extends Controller
     {
         Gate::authorize('charge');
 
+        $order->load([
+            'creator',
+            'session.table',
+            'items.product.translations',
+            'items.modifiers.modifier',
+            'payments.method.translations',
+            'payments.refunds',
+            'payments.creator',
+        ]);
+
         abort_unless(
             BigDecimal::of($order->balance())->compareTo(BigDecimal::zero()) <= 0,
             403,
             __('cash.orders.only_settled'),
         );
-
-        $order->load([
-            'creator',
-            'session.table',
-            'items.product',
-            'items.modifiers.modifier',
-            'payments.method',
-            'payments.creator',
-        ]);
 
         return response()->view('cash.order-ticket', [
             'order' => $order,

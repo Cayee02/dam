@@ -63,6 +63,8 @@ return [
             'precheck_created' => 'Precuenta generada',
             'precheck_reprinted' => 'Precuenta reimpresa',
             'split_applied' => 'División de cuenta aplicada',
+            'discount_applied' => 'Descuento aplicado',
+            'discount_removed' => 'Descuento quitado',
         ],
         'kitchen' => [
             'ticket_created' => 'Comanda enviada a cocina',

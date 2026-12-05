@@ -18,4 +18,14 @@ enum OrderStatus: string
     {
         return $this === self::Open;
     }
+
+    public function badgeClass(): string
+    {
+        return match ($this) {
+            self::Open => 'lr-badge--cashier',
+            self::Paid => 'lr-badge--active',
+            self::Closed => 'lr-badge--waiter',
+            self::Cancelled => 'lr-badge--inactive',
+        };
+    }
 }

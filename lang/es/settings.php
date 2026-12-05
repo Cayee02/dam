@@ -41,4 +41,11 @@ return [
         'bottom_right' => 'Abajo a la derecha',
         'bottom_left' => 'Abajo a la izquierda',
     ],
+    'service_charge' => [
+        'title' => 'Cargo por servicio',
+        'hint' => 'Importe fijo o porcentaje que se suma automáticamente al cobrar cada cuenta.',
+        'enabled' => 'Aplicar cargo por servicio',
+        'label' => 'Etiqueta en el ticket',
+        'percentage_max' => 'El porcentaje no puede ser mayor a 100.',
+    ],
 ];

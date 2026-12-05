@@ -27,10 +27,10 @@ state([
 ]);
 
 $order = computed(fn () => Order::query()
-    ->with(['session.table', 'items', 'payments'])
+    ->with(['session.table', 'items', 'payments.refunds'])
     ->find($this->orderId));
 
-$methods = computed(fn () => PaymentMethod::query()->active()->orderBy('sort_order')->get());
+$methods = computed(fn () => PaymentMethod::query()->active()->with('translations')->orderBy('sort_order')->get());
 
 $selectedMethod = computed(fn () => $this->methodId
     ? PaymentMethod::query()->find($this->methodId)

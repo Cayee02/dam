@@ -1,5 +1,106 @@
 # Changelog
 
+## 3.4.26 — 2026-12-04
+- **Nuevo reporte `/reports/consumptions`: consumos diarios por mesa y cliente.** Muestra una fila por cada pedido del día, numerado por mesa (`Mesa 1 · Cliente 1`, `Mesa 1 · Cliente 2`, `Mesa 3 · Cliente 1`). La misma mesa puede repetirse varias veces; no se agrupan mesas ni se fusionan totales.
+- El día se define por la fecha de apertura del pedido (`orders.created_at`). Se incluyen pedidos abiertos y pendientes de pago con su estado; se excluyen pedidos cancelados y los que no tienen artículos vigentes.
+- Los totales del día se separan por moneda del pedido (PYG, USD, BRL) y nunca se suman entre sí. Cada fila muestra subtotal, cargo por servicio, descuento, total, pagado y saldo.
+- Botón **Detalles** por consumo con mesa, cliente, mozo, hora, estado, artículos (cantidad, precio, adicionales), pagos y desglose de totales. El modal cierra con Escape.
+- **Exportación XLSX** con tres hojas (consumos, detalle de artículos y pagos) y **PDF A4 horizontal** paginado. **Impresión A4** vertical y **rollo térmico de 80 mm** con una copia y sin autoimpresión.
+- Acceso restringido a `view-reports` (Administrador y Gerente), exportaciones con `throttle:exports` y enlace en la navegación de Reportes.
+- Corregido `XlsxExporter` para conservar la precisión decimal de importes y cantidades (antes convertía a `float`); los pedidos cancelados ya no aparecen en el reporte.
+- Traducciones ES/EN/KO, estilos táctiles del listado/detalle y pruebas nuevas en `ConsumptionsReportTest` (numeración, repetición de mesa, monedas, detalle, exportaciones, impresiones y permisos).
+- 311 pruebas, 1303 aserciones, 0 fallos. `npm run build` OK.
+
+## 3.4.25 — 2026-12-03
+- **El motivo del descuento ya no es obligatorio** en el cobro (`/cash/orders/{order}`): la validación pasó a `nullable`, el servicio acepta motivo vacío y guarda `null` en ese caso. El descuento sigue registrando usuario, fecha y valor en la auditoría, y guarda el motivo cuando se escribe.
+- **Rediseño de `/cash/orders`**: la tabla densa se reemplazó por tarjetas táctiles con mesa, pedido, ocupantes, hora de apertura, estado y desglose de total/pagado/saldo. Cada tarjeta tiene acciones grandes de 48 px: **Cobrar** para pendientes; comprobante(s) y ticket de compra para saldadas.
+- Nuevo resumen superior con conteo de pedidos totales, pendientes y saldadas, más filtros táctiles por estado y búsqueda por mesa con restablecimiento.
+- Estados vacíos diferenciados para "sin pedidos" y "sin resultados con el filtro".
+- Traducciones nuevas en ES/EN/KO y estilos `.lr-orders-*` / `.lr-cash-order*` en `app.css`.
+- Reglas y documentación actualizadas: `AGENTS.md`, `docs/BUSINESS_RULES.md` (motivo opcional), `docs/OPEN_QUESTIONS.md` y `docs/SECURITY.md`.
+- Nueva prueba de filtros en `CashFlowTest` y prueba de descuento sin motivo en `DiscountAndServiceChargeTest`.
+- 301 pruebas, 1222 aserciones, 0 fallos. `npm run build` OK.
+
+## 3.4.24 — 2026-12-03
+- **Auditoría completa y corrección del mismo tipo de error 500 en casi todos los módulos** (catálogo, cocina, caja, configuración, POS, portal del cliente): faltaba cargar `.translations` (y en algunos casos relaciones intermedias enteras) en las consultas de categorías, grupos de adicionales, adicionales y estaciones de cocina usadas por `->translate()`. Con 2 o más filas en pantalla, Eloquent rompía la página entera con `LazyLoadingViolationException`.
+- Módulos corregidos: `catalog.products` (categoría del producto en la tabla), `catalog.modifiers` (grupo del adicional en la tabla y en el filtro), `catalog.preview` (categoría del producto), `kitchen.board` y `settings.printers` (nombre de estación en los chips/selector), `pos.session` (grupos de adicionales al elegir o editar un producto), `portal.menu` (categoría del producto y grupos de adicionales al pedir desde el celular), impresión de comanda de cocina y los tres tickets de caja (precuenta, comprobante de pago, ticket de compra: nombre de producto).
+- Corregido además un caso que no era de vista: `ProductPricingService::calculate()` no cargaba las traducciones de los adicionales ni de los grupos de respaldo, así que el mensaje de error de "adicional no permitido" o "demasiados adicionales" podía romper con el mismo error en vez de mostrarse.
+- Nuevas pruebas de regresión en `CatalogManagementTest`, `PosFlowTest` y `DigitalOrderTest` que crean siempre **2 o más** filas (dos productos en categorías distintas, dos grupos de adicionales con dos adicionales cada uno) para ejercer de verdad la protección contra carga perezosa — se confirmó que cada una de estas pruebas falla sin su corrección correspondiente y pasa con ella.
+- 300 pruebas, 1214 aserciones, 0 fallos.
+
+## 3.4.23 — 2026-12-03
+- **Corregido error 500 en `/cash/orders`** (`LazyLoadingViolationException` sobre `Order::items`): la consulta listaba pedidos con `session`, `payments` y `creator`, pero no con `items` ni `payments.refunds`, que son necesarios para calcular total, pagado y saldo.
+- Mismo refuerzo preventivo en `/cash`: los pedidos con saldo pendiente y el turno actual ahora cargan `items`, `payments.refunds` y `opener` de antemano.
+- Tickets internos: el ticket de compra carga los items/pagos antes de validar el saldo y ambos comprobantes cargan `method.translations` y los reembolsos, evitando el siguiente 500 al imprimir.
+- Nueva prueba `test_orders_page_calculates_totals_without_lazy_loading` en `CashFlowTest`.
+
+## 3.4.22 — 2026-12-03
+- **Corregido error 500 real en `/reports/cash`** (y en `/reports`, `/reports/sales`): `ReportService` cargaba el método de pago de cada cobro (`payments.method`) pero no sus traducciones, y el reporte sí usa el nombre traducido del método. Con dos o más cobros en pantalla, Eloquent lo detectaba como carga perezosa prohibida y la página rompía con `LazyLoadingViolationException`.
+- Mismo problema corregido en `PaymentService::confirm()` (nombre del método impreso en el recibo) y en el filtro de métodos de pago del reporte de ventas.
+- Hallazgo importante sobre `preventLazyLoading()` (Opción D, 3.4.19): Eloquent sólo activa esta protección en colecciones de **2 o más** modelos; una sola fila (`find`, `first`, `findOrFail`) nunca la dispara, aunque igual ejecuta la consulta extra. Por eso estos casos no aparecieron antes en las pruebas: sus fixtures usaban un solo pago. Se actualizó `tests/Feature/ReportsTest.php` para crear siempre 2 o más pagos y detectar este tipo de problema de verdad.
+- 294 pruebas, 1201 aserciones, 0 fallos.
+
+## 3.4.21 — 2026-12-03
+- `/cash`: el formulario de apertura de turno ahora muestra los tres campos de moneda (PYG, USD, BRL) uno al lado del otro en tablet/escritorio, como tarjetas compactas con código de moneda, nombre y símbolo.
+- Corregida la cascada CSS: `.lr-form-grid` (2 columnas) sobrescribía a `.lr-cash-money-grid` (3 columnas) por orden de definición, dejando los campos en 2+1.
+- El cierre de turno usa el mismo diseño de tarjetas por moneda y muestra una ayuda con el criterio del arqueo.
+- Nuevos textos `cash.dashboard.opening_hint` y `cash.dashboard.counted_hint` (ES/EN/KO).
+
+## 3.4.20 — 2026-12-03
+- **Cargo por servicio configurable** en `/admin/settings`: importe fijo o porcentaje, con etiqueta propia para el ticket. Se guarda como snapshot en cada pedido al abrir la mesa (o al crear el pedido digital), igual que el precio de cada línea: si el administrador cambia el porcentaje después, los pedidos ya abiertos no se alteran.
+- **Descuento manual** en el cobro (`/cash/orders/{order}`): importe fijo o porcentaje, con motivo obligatorio, visible para cualquier usuario con permiso de cobro (mismo rol que ya podía cobrar). Queda registrado en la auditoría con usuario, fecha y motivo.
+- Orden de cálculo fijado: `Subtotal → + Cargo por servicio (sobre subtotal) → − Descuento (sobre subtotal + servicio) → Total`. El descuento nunca deja el total por debajo de cero.
+- El descuento no se puede aplicar ni quitar una vez que la cuenta ya tiene algún pago confirmado (se bloquea con un mensaje explícito en vez de permitir un estado inconsistente).
+- `Order::total()` ahora incluye el cargo por servicio y el descuento; `Order::subtotal()` es la suma de líneas vigentes sin ninguno de los dos. Actualizados los tickets internos (precuenta, comprobante de pago, ticket de compra) para mostrar subtotal, cargo por servicio y descuento como líneas separadas antes del total.
+- La división de cuenta (`SplitService`) reparte el cargo por servicio y el descuento proporcionalmente entre las cuotas, para que la suma de las cuotas siga dando el total real de la cuenta.
+- No se tocó nada de IVA/SIFEN: sigue pendiente de validación fiscal externa (ver `docs/OPEN_QUESTIONS.md`).
+- 292 pruebas, 1192 aserciones, 0 fallos.
+
+## 3.4.19 — 2026-12-03
+- **N+1 e índices** (mejora D): `Model::preventLazyLoading()` activo en local y pruebas (nunca en producción): cualquier relación accedida sin eager loading ahora rompe la prueba correspondiente en vez de ejecutar una consulta extra en silencio.
+- Corregidos 9 accesos sin eager loading reales encontrados al activarlo: comanda de cocina (`items.orderItem.product.translations`), saldo de pedidos tras un pago (`payments.refunds` en `PaymentService`, `SplitService`), métodos de pago en caja y pago rápido (`.translations`), y la grilla de mesas del POS (`activeSession.activeOrders.items.modifiers`, que antes cargaba una relación `orders` que el código ni usaba).
+- Corregido un N+1 real que `preventLazyLoading()` **no** podía detectar por sí solo (no es una relación Eloquent): la grilla de mesas consultaba `service_requests` **una vez por mesa** para la campana de atención; ahora es una sola consulta para toda la grilla.
+- Encontrado y corregido un costo repetido en `HasTranslations::translate()`: cuando un modelo no tiene ninguna traducción cargada, ya no consulta el idioma de respaldo de la instalación (antes se repetía esa consulta por cada fila sin traducciones de un listado).
+- Nuevos índices `payments.confirmed_at` y `order_items(product_id, added_at)` para los reportes de ventas, que filtran por fecha y producto fuera del índice compuesto existente.
+- Eliminado `PrintService::failedCountFor()`, código muerto sin uso desde la Opción A.
+- Nuevas pruebas de regresión (`NPlusOneSafetyTest`) que fijan el número de consultas de las páginas de mayor tráfico (mesas del POS, tablero de cocina, cobro) al crecer la cantidad de filas, para detectar un futuro N+1 sin que nadie lo note.
+- Se intentó además cachear `RestaurantProfile::current()` por petición para evitar sus consultas repetidas, pero rompía pruebas que verifican cambios de configuración entre una llamada a Livewire y una petición HTTP separada dentro del mismo test; se revirtió esa parte por el riesgo de servir datos desactualizados, y se dejó únicamente el arreglo seguro en `HasTranslations`.
+- 282 pruebas, 1163 aserciones, 0 fallos.
+
+## 3.4.18 — 2026-12-03
+- **CI mínima** (mejora F): nuevo workflow `.github/workflows/ci.yml` en GitHub Actions. En cada push y pull request a `main` ejecuta, sobre SQLite y sin servicios externos: `pint --test`, `php artisan test`, `npm run build` y un smoke test de instalación (migrar, sembrar, enlazar `storage`, crear un administrador y correr `php artisan app:preflight`) para detectar migraciones o seeders rotos antes de que lleguen a una instalación real.
+- Sin Redis, MySQL ni Node más allá de lo que ya usa el proyecto en desarrollo.
+- Validado localmente con variables de entorno aisladas (sin tocar `.env` ni la base de datos de desarrollo) antes de confiar en el workflow.
+
+## 3.4.17 — 2026-12-03
+- **Seguridad operativa** (mejora E): límites de peticiones por contexto en vez de un único `throttle:60,1` global.
+  - Portal público (`/mesa/{token}/*`): nuevo limitador `portal`, 60 req/min por **IP + código de mesa**. Un cliente abusando del QR de una mesa ya no agota el límite de otras mesas que comparten la misma red Wi-Fi.
+  - Exportaciones de reportes (`xlsx`/`pdf`): nuevo limitador `exports`, 10/min por usuario, para que una exportación pesada en bucle no afecte al resto del panel.
+- Corregido un bug real de subida de archivos: Livewire aceptaba por defecto cualquier tipo de archivo hasta 12 MB en el almacenamiento temporal, lo que **rechazaba cualquier PDF de menú de más de 12 MB** aunque `/settings` permita hasta 100 MB. Nuevo `config/livewire.php` restringe el paso temporal a `jpg,jpeg,png,webp,pdf` hasta 100 MB; el límite real por campo (logo/portada/foto 2 MB, menú 100 MB) sigue en cada formulario.
+- El login ya tenía límite propio por email + IP (5 intentos, bloqueo de 60 s); no se modificó.
+- 3 pruebas nuevas (límite del portal por mesa, límite de exportaciones, subida de PDF grande) y una prueba existente ajustada a la validación más temprana; suite en verde (279 pruebas, 1151 aserciones).
+
+## 3.4.16 — 2026-12-03
+- **Concurrencia y dinero** (mejora C): auditados los servicios que mueven dinero o stock para que un doble toque o un reintento de red nunca dupliquen el efecto.
+- `DigitalOrderService::submit()` ahora bloquea la sesión de mesa dentro de la transacción antes de revisar si el pedido ya existe; dos envíos casi simultáneos del mismo carrito ya no pueden crear pedidos duplicados ni enviar dos veces a cocina.
+- `RefundService::refundItem()` bloquea el pago candidato dentro de la transacción antes de recalcular el saldo reembolsable; dos reembolsos parciales simultáneos sobre el mismo pago ya no pueden superar el importe cobrado.
+- `CancellationService::cancel()` bloquea la línea del pedido dentro de la transacción antes de validar su estado; dos cancelaciones simultáneas sobre la misma línea ya no pueden devolver el mismo stock dos veces.
+- 2 pruebas nuevas que documentan estas protecciones; suite en verde (276 pruebas, 1075 aserciones).
+
+## 3.4.15 — 2026-12-03
+- **Polling más liviano** (mejora B): campana de atención y panel `/attention` de 2 s a 8 s, KDS de 5 s a 10 s, mesas de 15 s a 20 s y estado del portal de 10 s a 12 s. Todos los `wire:poll` pasan a `.visible`, así se pausan cuando la pestaña no está activa.
+- **Impresión desacoplada de las transacciones de dinero/pedido** (mejora A): el envío a la impresora ya no ocurre dentro de la transacción que crea la comanda, confirma el pago o cancela una línea; ahora se despacha después, vía el job `App\Jobs\SendPrintJob` (`ShouldQueue`).
+- Si la impresora falla, el job se reprograma solo con backoff creciente (1 s, 5 s, 10 s) hasta agotar 4 intentos antes de marcarse como Fallido definitivo.
+- Nuevo estado interno **Enviando** (`PrintJobStatus::Sending`) usado como reserva atómica: evita que un worker de colas y el cron `app:process-print-queue` impriman el mismo trabajo dos veces si corren al mismo tiempo.
+- Corregido un bug real de Eloquent: tras la reserva atómica, el modelo en memoria quedaba desactualizado y un segundo intento fallido no guardaba el nuevo estado (quedaba trabado en "Enviando"). Se corrige refrescando el modelo tras reservar el trabajo.
+- Sin Redis ni Reverb: sigue funcionando con `QUEUE_CONNECTION=database` y el cron existente; un `php artisan queue:work` opcional acelera reintentos pero no es obligatorio.
+- 6 pruebas nuevas; suite en verde (274 pruebas, 1068 aserciones).
+
+## 3.4.14 — 2026-12-03
+- Corregida la opción "Unir mesas" en `/pos/tables`: ahora muestra una lista de tarjetas táctiles grandes con las mesas abiertas disponibles para unir, en vez de un `<select>` pequeño que pasaba desapercibido.
+- Se agrega un mensaje claro cuando no hay otra mesa abierta con la que unir (antes se veía como una lista vacía).
+- Nuevas claves `dining.merge.pick_target` y `dining.merge.no_candidates` (ES/EN/KO).
+
 ## 3.4.13 — 2026-12-01
 - Cada comanda enviada a cocina (mozo, admin o pedido digital confirmado) sale automáticamente a la impresora de cocina de `/settings/printers` si es de red o bridge.
 - El estado de impresión de la comanda en `/kitchen` refleja el resultado real (Impreso/Fallido) y se actualiza también al reintentar desde la cola.

@@ -53,11 +53,14 @@ class TableSessionService
                 'opened_at' => now(),
             ]);
 
+            $profile = RestaurantProfile::current();
+
             Order::query()->create([
                 'table_session_id' => $session->id,
                 'status' => OrderStatus::Open,
-                'currency' => RestaurantProfile::current()->base_currency,
+                'currency' => $profile->base_currency,
                 'created_by' => $user->id,
+                ...$profile->serviceChargeSnapshot(),
             ]);
 
             app(AuditLogger::class)->log(
@@ -126,11 +129,14 @@ class TableSessionService
             $targetOrder = $lockedTarget->activeOrders()->first();
 
             if (! $targetOrder) {
+                $profile = RestaurantProfile::current();
+
                 $targetOrder = Order::query()->create([
                     'table_session_id' => $lockedTarget->id,
                     'status' => OrderStatus::Open,
-                    'currency' => RestaurantProfile::current()->base_currency,
+                    'currency' => $profile->base_currency,
                     'created_by' => $user->id,
+                    ...$profile->serviceChargeSnapshot(),
                 ]);
             }
 

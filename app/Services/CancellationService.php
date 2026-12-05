@@ -22,28 +22,32 @@ class CancellationService
             $reason = __('pos.cancel_default_reason');
         }
 
-        if ($item->status->isCancelled()) {
-            throw new RuntimeException(__('refunds.already_cancelled'));
-        }
-
         if (! $user->role->canCancelItem()) {
             throw new RuntimeException(__('refunds.refund_not_allowed'));
         }
 
-        $wasSent = $item->status !== OrderItemStatus::Draft;
+        $wasSent = DB::transaction(function () use ($item, $reason, $user): bool {
+            // Bloquea la línea para que dos cancelaciones simultáneas (doble
+            // toque, reintento) no devuelvan el mismo stock dos veces.
+            $lockedItem = OrderItem::query()->whereKey($item->id)->lockForUpdate()->firstOrFail();
 
-        if ($wasSent && ! $user->role->canCancelSentItem()) {
-            throw new RuntimeException(__('refunds.refund_not_allowed'));
-        }
+            if ($lockedItem->status->isCancelled()) {
+                throw new RuntimeException(__('refunds.already_cancelled'));
+            }
 
-        $order = $item->order;
+            $wasSent = $lockedItem->status !== OrderItemStatus::Draft;
 
-        if (BigDecimal::of($order->paid())->compareTo(BigDecimal::zero()) > 0) {
-            throw new RuntimeException(__('refunds.cannot_cancel_paid'));
-        }
+            if ($wasSent && ! $user->role->canCancelSentItem()) {
+                throw new RuntimeException(__('refunds.refund_not_allowed'));
+            }
 
-        DB::transaction(function () use ($item, $order, $reason, $user, $wasSent): void {
-            $item->update([
+            $order = $lockedItem->order;
+
+            if (BigDecimal::of($order->paid())->compareTo(BigDecimal::zero()) > 0) {
+                throw new RuntimeException(__('refunds.cannot_cancel_paid'));
+            }
+
+            $lockedItem->update([
                 'status' => OrderItemStatus::Cancelled,
                 'cancelled_at' => now(),
                 'cancelled_by' => $user->id,
@@ -54,20 +58,22 @@ class CancellationService
                 $order,
                 OrderEventType::ItemCancelled,
                 $user,
-                $item,
+                $lockedItem,
                 $reason,
             );
 
             app(AuditLogger::class)->log(
                 AuditEvent::ItemCancelled,
-                $item,
+                $lockedItem,
                 actor: $user,
-                description: 'Order item cancelled: '.$item->product_name.' ('.$reason.')',
+                description: 'Order item cancelled: '.$lockedItem->product_name.' ('.$reason.')',
             );
 
             if ($wasSent) {
-                app(InventoryService::class)->registerReturn($item->refresh(), $user);
+                app(InventoryService::class)->registerReturn($lockedItem->refresh(), $user);
             }
+
+            return $wasSent;
         });
 
         if ($wasSent) {

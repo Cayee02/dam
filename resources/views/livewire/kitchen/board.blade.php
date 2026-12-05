@@ -17,7 +17,7 @@ state([
     'statusType' => 'success',
 ]);
 
-$stations = computed(fn () => KitchenStation::query()->where('is_active', true)->orderBy('sort_order')->get());
+$stations = computed(fn () => KitchenStation::query()->with('translations')->where('is_active', true)->orderBy('sort_order')->get());
 
 $tickets = computed(function () {
     return KitchenTicket::query()
@@ -95,7 +95,7 @@ $failPrint = function (int $id, KitchenService $service): void {
 
 ?>
 
-<div class="lr-kds" wire:poll.5s>
+<div class="lr-kds" wire:poll.visible.10s>
     <div class="lr-page-header">
         <div>
             <span class="lr-eyebrow">{{ __('navigation.kitchen') }}</span>

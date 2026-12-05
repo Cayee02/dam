@@ -31,7 +31,7 @@ $finish = function (int $id, ServiceRequestService $service): void {
 
 ?>
 
-<div class="d-grid gap-4" wire:poll.2s>
+<div class="d-grid gap-4" wire:poll.visible.8s>
     <div class="lr-page-header">
         <div>
             <span class="lr-eyebrow">{{ __('navigation.operation') }}</span>

@@ -186,7 +186,7 @@ class XlsxExporter
                 $isMoney = ($sheet['money'][$colIndex] ?? false) && is_numeric($value);
 
                 if ($isMoney) {
-                    $xml .= '<c r="'.$ref.'" s="2"><v>'.(string) (float) $value.'</v></c>';
+                    $xml .= '<c r="'.$ref.'" s="2"><v>'.self::esc((string) $value).'</v></c>';
                 } elseif ($value === null || $value === '') {
                     $xml .= '<c r="'.$ref.'" t="inlineStr"><is><t></t></is></c>';
                 } elseif (is_numeric($value)) {

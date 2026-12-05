@@ -25,6 +25,7 @@ use App\Services\TableQrService;
 use App\Services\TableSessionService;
 use Database\Seeders\KitchenStationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class DigitalOrderTest extends TestCase
@@ -98,7 +99,7 @@ class DigitalOrderTest extends TestCase
         $this->assertSame(OrderSource::Digital, $order->source);
         $this->assertSame(DigitalOrderStatus::PendingConfirmation, $order->digital_status);
         $this->assertSame('45000.0000', $order->fresh()->total());
-        $this->assertSame('45000.0000', $order->fresh()->balance());
+        $this->assertSame('45000.0000', $order->fresh('payments.refunds')->balance());
         $this->assertSame(0, Payment::query()->count());
         $this->assertSame(0, KitchenTicket::query()->count());
         $this->assertSame(OrderItemStatus::Draft, $order->items()->first()->status);
@@ -181,6 +182,29 @@ class DigitalOrderTest extends TestCase
             ->assertSee('Gs. 45.000')
             ->assertSee('USD')
             ->assertSee('R$');
+    }
+
+    public function test_portal_menu_renders_with_multiple_products_categories_and_modifier_groups(): void
+    {
+        // Dos productos en categorías distintas y un producto con dos
+        // grupos de adicionales: una sola fila no ejerce la detección de
+        // carga perezosa prohibida sobre las traducciones de categoría y
+        // grupo (ver ReportsTest para la misma nota).
+        $fixture = $this->fixture();
+        $otherCategory = Category::factory()->create(['name' => 'Bebidas']);
+        Product::factory()->create(['category_id' => $otherCategory->id, 'is_available' => true]);
+
+        $groupB = ModifierGroup::factory()->create(['max_selections' => 1]);
+        $groupB->syncTranslations(['name' => ['en' => 'Toppings']]);
+        $fixture['product']->modifierGroups()->attach($groupB);
+        Modifier::factory()->for($groupB, 'group')->create(['name' => 'Huevo frito']);
+
+        $this->get(route('portal.menu', $fixture['qr']->token))->assertOk();
+
+        Livewire::test('portal.menu', ['token' => $fixture['qr']->token])
+            ->call('openOptions', $fixture['product']->id)
+            ->assertSee('Extra salsa')
+            ->assertSee('Huevo frito');
     }
 
     public function test_customer_can_review_cart_and_status(): void

@@ -6,6 +6,7 @@ use App\Enums\AuditEvent;
 use App\Enums\Currency;
 use App\Models\AuditLog;
 use App\Models\Category;
+use App\Models\Modifier;
 use App\Models\ModifierGroup;
 use App\Models\Product;
 use App\Models\User;
@@ -117,6 +118,39 @@ class CatalogManagementTest extends TestCase
             ->assertSet('status', __('catalog.modifiers.created'));
 
         $this->assertDatabaseHas('modifiers', ['name' => 'Suave', 'modifier_group_id' => $group->id]);
+    }
+
+    public function test_products_index_renders_with_multiple_products_and_categories(): void
+    {
+        // Dos productos en categorías distintas: Eloquent sólo activa la
+        // detección de carga perezosa prohibida en colecciones de 2 o más
+        // filas, así que un solo producto no habría detectado que la
+        // categoría no traía sus traducciones.
+        $this->actingAs(User::factory()->admin()->create());
+        Product::factory()->create(['category_id' => Category::factory()->create()->id]);
+        Product::factory()->create(['category_id' => Category::factory()->create()->id]);
+
+        $this->get(route('catalog.products.index'))->assertOk();
+    }
+
+    public function test_modifiers_index_renders_with_multiple_modifiers_in_the_same_group(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $group = ModifierGroup::factory()->create();
+        $group->syncTranslations(['name' => ['en' => 'Sauces']]);
+        Modifier::factory()->for($group, 'group')->create();
+        Modifier::factory()->for($group, 'group')->create();
+
+        $this->get(route('catalog.modifiers.index'))->assertOk();
+    }
+
+    public function test_catalog_preview_renders_with_multiple_products_and_categories(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        Product::factory()->create(['category_id' => Category::factory()->create()->id]);
+        Product::factory()->create(['category_id' => Category::factory()->create()->id]);
+
+        $this->get(route('catalog.preview'))->assertOk();
     }
 
     public function test_catalog_preview_shows_translated_product_and_price(): void

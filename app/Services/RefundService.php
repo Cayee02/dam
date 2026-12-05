@@ -37,22 +37,34 @@ class RefundService
         $order = $item->order;
         $amount = BigDecimal::of($item->lineTotal())->toScale(4, RoundingMode::HalfUp);
 
-        $payment = $order->payments
+        $candidateIds = $order->payments
             ->filter(fn (Payment $candidate) => in_array($candidate->status, [
                 PaymentStatus::Confirmed,
                 PaymentStatus::PartiallyRefunded,
             ], true))
-            ->first(function (Payment $candidate) use ($amount): bool {
-                $remaining = BigDecimal::of($candidate->amount_base)->minus($candidate->refunded());
+            ->pluck('id');
 
-                return $remaining->compareTo($amount) >= 0;
-            });
-
-        if (! $payment) {
+        if ($candidateIds->isEmpty()) {
             throw new RuntimeException(__('refunds.no_payments'));
         }
 
-        return DB::transaction(function () use ($item, $payment, $order, $amount, $reason, $user): Refund {
+        return DB::transaction(function () use ($item, $candidateIds, $order, $amount, $reason, $user): Refund {
+            // Bloquea los pagos candidatos para que dos reembolsos simultáneos
+            // sobre el mismo pago no superen el importe cobrado.
+            $payment = Payment::query()
+                ->whereIn('id', $candidateIds)
+                ->lockForUpdate()
+                ->get()
+                ->first(function (Payment $candidate) use ($amount): bool {
+                    $remaining = BigDecimal::of($candidate->amount_base)->minus($candidate->refunded());
+
+                    return $remaining->compareTo($amount) >= 0;
+                });
+
+            if (! $payment) {
+                throw new RuntimeException(__('refunds.no_payments'));
+            }
+
             $refund = Refund::query()->create([
                 'payment_id' => $payment->id,
                 'order_id' => $order->id,

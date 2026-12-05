@@ -6,6 +6,7 @@ use App\Enums\PrinterDriver;
 use App\Enums\PrinterKind;
 use App\Enums\PrintJobStatus;
 use App\Enums\PrintStatus;
+use App\Jobs\SendPrintJob;
 use App\Models\KitchenTicket;
 use App\Models\Printer;
 use App\Models\PrintJob;
@@ -19,8 +20,9 @@ class PrintService
 {
     /**
      * Encola el trabajo en todas las impresoras activas correspondientes.
-     * Los trabajos de red/bridge se envían de inmediato; los del navegador
-     * quedan pendientes para imprimirse desde la cola.
+     * Los trabajos de red/bridge se despachan a un job en segundo plano
+     * (nunca dentro de la transacción que llama a este método); los del
+     * navegador quedan pendientes para imprimirse desde la cola.
      */
     public function enqueue(
         string $type,
@@ -58,20 +60,11 @@ class PrintService
             $count++;
 
             if ($printer->driver !== PrinterDriver::Browser) {
-                $this->send($job);
+                SendPrintJob::dispatch($job->id);
             }
         }
 
         return $count;
-    }
-
-    public function failedCountFor(string $type, int $referenceId): int
-    {
-        return PrintJob::query()
-            ->where('type', $type)
-            ->where('reference_id', $referenceId)
-            ->where('status', PrintJobStatus::Failed)
-            ->count();
     }
 
     public function retry(PrintJob $job): void
@@ -80,7 +73,7 @@ class PrintService
             return;
         }
 
-        $this->send($job);
+        $this->send($job->fresh());
     }
 
     public function processQueue(int $limit = 50): array
@@ -106,8 +99,25 @@ class PrintService
         return ['processed' => $jobs->count(), 'sent' => $sent, 'failed' => $failed];
     }
 
-    protected function send(PrintJob $job): void
+    /**
+     * Intenta enviar un trabajo a su impresora. Devuelve si se imprimió.
+     * Nunca lanza excepciones: el llamador decide si reintenta.
+     *
+     * Usa una actualización atómica (claim) para que un worker en segundo
+     * plano y el comando de cola (`app:process-print-queue`) nunca envíen
+     * el mismo trabajo dos veces si corren al mismo tiempo.
+     */
+    public function send(PrintJob $job): bool
     {
+        if (! $this->claim($job)) {
+            return $job->fresh()->status === PrintJobStatus::Printed;
+        }
+
+        // claim() actualiza la fila con una consulta aparte: refrescamos el
+        // modelo para que Eloquent detecte correctamente los cambios que
+        // siguen (si no, compara contra el estado anterior a la reserva).
+        $job->refresh();
+
         $printer = $job->printer;
         $width = ($printer->paper_size ?? '80') === '80' ? 48 : 32;
         $utf8 = (bool) (RestaurantProfile::current()->salesPrintSettings()['espos_utf8'] ?? false);
@@ -127,6 +137,8 @@ class PrintService
                 'printed_at' => now(),
             ]);
             $this->syncKitchenTicket($job, true, null);
+
+            return true;
         } catch (Throwable $exception) {
             $message = mb_strimwidth($exception->getMessage(), 0, 240, '…');
             $job->update([
@@ -135,7 +147,23 @@ class PrintService
                 'attempts' => $job->attempts + 1,
             ]);
             $this->syncKitchenTicket($job, false, $message);
+
+            return false;
         }
+    }
+
+    /**
+     * Reserva el trabajo de forma atómica antes de intentar imprimirlo.
+     * Si otro proceso ya lo tomó (worker/cron superpuestos), no hace nada.
+     */
+    protected function claim(PrintJob $job): bool
+    {
+        $claimed = PrintJob::query()
+            ->whereKey($job->id)
+            ->whereIn('status', [PrintJobStatus::Pending, PrintJobStatus::Failed])
+            ->update(['status' => PrintJobStatus::Sending]);
+
+        return $claimed > 0;
     }
 
     /**

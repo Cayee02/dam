@@ -15,8 +15,10 @@ Instalación individual con base de datos propia. No hay aislamiento entre tenan
 - No exponer `.env`, logs, backups ni archivos privados.
 - No guardar PAN completo, CVV ni secretos en logs.
 - Las vistas de error (`resources/views/errors/`) muestran texto propio del sistema y nunca el mensaje de la excepción, rutas internas ni stack traces; los detalles quedan sólo en los logs.
+- Límites de peticiones por contexto (`RateLimiter::for` en `AppServiceProvider`): el portal público usa `portal` (60/min por IP + código de mesa, no sólo por IP) y las exportaciones de reportes usan `exports` (10/min por usuario). El login mantiene su propio límite manual por email + IP.
+- Subida de archivos: `config/livewire.php` restringe el almacenamiento temporal a `jpg,jpeg,png,webp,pdf` hasta 100 MB (antes aceptaba cualquier extensión); cada formulario aplica además su propio límite de tamaño por campo.
 - Certificados/credenciales fiscales fuera del repositorio.
-- Registrar actor, fecha y motivo para anulaciones, devoluciones, descuentos y cierres.
+- Registrar actor y fecha para anulaciones, devoluciones, descuentos y cierres. Anulaciones y devoluciones exigen motivo; los descuentos lo guardan cuando se informa.
 - Backups cifrados cuando sea posible y pruebas de restauración.
 - Mantener dependencias actualizadas.
 

@@ -33,12 +33,12 @@ class PaymentServiceTest extends TestCase
         $service = $this->app->make(PaymentService::class);
 
         $first = $service->confirm($this->data($order, $method, '40.00', '40.00'), $user, $session);
-        $this->assertSame('40.0000', $order->fresh()->paid());
-        $this->assertSame('60.0000', $order->fresh()->balance());
+        $this->assertSame('40.0000', $order->fresh('payments.refunds')->paid());
+        $this->assertSame('60.0000', $order->fresh('payments.refunds')->balance());
 
         $service->confirm($this->data($order, $method, '60.00', '60.00'), $user, $session);
 
-        $this->assertSame('0.0000', $order->fresh()->balance());
+        $this->assertSame('0.0000', $order->fresh('payments.refunds')->balance());
         $this->assertSame(OrderStatus::Paid, $order->fresh()->status);
         $this->assertSame(PaymentStatus::Confirmed, $first['payment']->status);
     }

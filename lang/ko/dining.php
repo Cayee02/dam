@@ -75,4 +75,8 @@ return [
         'merge' => ':source를 :target에 합칠까요? 항목은 :target으로 이동합니다.',
         'close' => ':name 테이블을 닫을까요?',
     ],
+    'merge' => [
+        'pick_target' => ':name와(과) 합칠 테이블을 선택하세요.',
+        'no_candidates' => '합칠 수 있는 다른 열린 테이블이 없습니다. 먼저 다른 테이블을 여세요.',
+    ],
 ];

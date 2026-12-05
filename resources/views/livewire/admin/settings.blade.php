@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AuditEvent;
+use App\Enums\ChargeType;
 use App\Enums\Currency;
 use App\Models\RestaurantProfile;
 use App\Services\AuditLogger;
@@ -37,6 +38,10 @@ state([
     'toast_enabled' => fn () => $profile()->toast_enabled,
     'toast_position' => fn () => $profile()->toast_position,
     'toast_duration' => fn () => $profile()->toast_duration,
+    'service_charge_enabled' => fn () => $profile()->serviceChargeSettings()['enabled'],
+    'service_charge_type' => fn () => $profile()->serviceChargeSettings()['type'],
+    'service_charge_value' => fn () => $profile()->serviceChargeSettings()['value'],
+    'service_charge_label' => fn () => $profile()->serviceChargeSettings()['label'],
     'logo' => null,
     'remove_logo' => false,
     'menu_pdf' => null,
@@ -67,6 +72,19 @@ $save = function (AuditLogger $audit) use ($profile) {
         'toast_enabled' => ['boolean'],
         'toast_position' => ['required', 'in:top-right,top-left,bottom-right,bottom-left'],
         'toast_duration' => ['required', 'integer', 'min:1500', 'max:12000'],
+        'service_charge_enabled' => ['boolean'],
+        'service_charge_type' => ['required_if:service_charge_enabled,true', 'in:'.implode(',', array_column(ChargeType::cases(), 'value'))],
+        'service_charge_value' => [
+            'required_if:service_charge_enabled,true',
+            'numeric',
+            'min:0.01',
+            function (string $attribute, mixed $value, \Closure $fail): void {
+                if ($this->service_charge_type === ChargeType::Percentage->value && (float) $value > 100) {
+                    $fail(__('settings.service_charge.percentage_max'));
+                }
+            },
+        ],
+        'service_charge_label' => ['required_if:service_charge_enabled,true', 'string', 'max:60'],
         'logo' => ['nullable', 'image', 'mimes:'.$mimes, 'max:'.config('restaurant.uploads.logo_max_kb', 2048)],
         'menu_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:'.config('restaurant.menu_pdf.max_kb', 102400)],
     ], [], [
@@ -103,6 +121,7 @@ $save = function (AuditLogger $audit) use ($profile) {
         'toast_position' => $current->toast_position,
         'toast_duration' => $current->toast_duration,
         'logo_path' => $current->logo_path,
+        'service_charge_settings' => $current->serviceChargeSettings(),
     ];
 
     $logoPath = $current->logo_path;
@@ -158,6 +177,12 @@ $save = function (AuditLogger $audit) use ($profile) {
         'toast_position' => $validated['toast_position'],
         'toast_duration' => (int) $validated['toast_duration'],
         'logo_path' => $logoPath,
+        'service_charge_settings' => [
+            'enabled' => (bool) $validated['service_charge_enabled'],
+            'type' => $validated['service_charge_type'] ?? $current->serviceChargeSettings()['type'],
+            'value' => $validated['service_charge_value'] ?? $current->serviceChargeSettings()['value'],
+            'label' => $validated['service_charge_label'] ?? $current->serviceChargeSettings()['label'],
+        ],
     ];
 
     $changes = [];
@@ -427,6 +452,47 @@ $save = function (AuditLogger $audit) use ($profile) {
                     </div>
                 </div>
             </div>
+        </section>
+
+        <section class="lr-form-section">
+            <div class="lr-form-section__header">
+                <span class="lr-form-section__icon"><i class="bi bi-percent"></i></span>
+                <div>
+                    <h3>{{ __('settings.service_charge.title') }}</h3>
+                    <p>{{ __('settings.service_charge.hint') }}</p>
+                </div>
+            </div>
+            <div class="form-check form-switch mt-3">
+                <input id="service-charge-enabled" class="form-check-input" type="checkbox" role="switch" wire:model.live="service_charge_enabled">
+                <label class="form-check-label" for="service-charge-enabled">{{ __('settings.service_charge.enabled') }}</label>
+            </div>
+
+            @if ($service_charge_enabled)
+                <div class="lr-form-grid mt-3">
+                    <div>
+                        <label class="form-label" for="service-charge-label">{{ __('settings.service_charge.label') }}</label>
+                        <input id="service-charge-label" type="text" wire:model="service_charge_label"
+                            class="form-control @error('service_charge_label') is-invalid @enderror" maxlength="60">
+                        @error('service_charge_label') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+                    <div>
+                        <label class="form-label" for="service-charge-type">{{ __('cash.checkout.service_charge') }}</label>
+                        <select id="service-charge-type" wire:model="service_charge_type"
+                            class="form-select @error('service_charge_type') is-invalid @enderror">
+                            @foreach (ChargeType::cases() as $type)
+                                <option value="{{ $type->value }}">{{ $type->label() }}</option>
+                            @endforeach
+                        </select>
+                        @error('service_charge_type') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+                    <div>
+                        <label class="form-label" for="service-charge-value">{{ __('cash.discount.value') }}</label>
+                        <input id="service-charge-value" type="text" inputmode="decimal" wire:model="service_charge_value"
+                            class="form-control @error('service_charge_value') is-invalid @enderror">
+                        @error('service_charge_value') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+                </div>
+            @endif
         </section>
 
         <section class="lr-form-section">

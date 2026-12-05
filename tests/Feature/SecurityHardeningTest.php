@@ -44,10 +44,43 @@ class SecurityHardeningTest extends TestCase
             $middleware = Route::getRoutes()->getByName($name)->gatherMiddleware();
 
             $this->assertTrue(
-                collect($middleware)->contains(fn ($entry): bool => is_string($entry) && str_contains($entry, 'throttle:60,1')),
-                $name.' debe conservar throttle:60,1',
+                collect($middleware)->contains(fn ($entry): bool => is_string($entry) && str_contains($entry, 'throttle:portal')),
+                $name.' debe conservar throttle:portal',
             );
         }
+    }
+
+    public function test_portal_rate_limit_is_scoped_per_ip_and_table_so_one_table_cannot_block_another(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $tableA = DiningTable::factory()->create();
+        $tableB = DiningTable::factory()->create();
+        $qrA = $this->app->make(TableQrService::class)->generate($tableA, $admin);
+        $qrB = $this->app->make(TableQrService::class)->generate($tableB, $admin);
+
+        for ($i = 0; $i < 60; $i++) {
+            $this->get(route('portal.table', $qrA->token))->assertOk();
+        }
+
+        $this->get(route('portal.table', $qrA->token))->assertStatus(429);
+
+        // Mismo IP de prueba, otra mesa: su propio límite sigue intacto.
+        $this->get(route('portal.table', $qrB->token))->assertOk();
+    }
+
+    public function test_sales_exports_are_rate_limited_separately_from_the_rest_of_the_panel(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->get(route('reports.sales.export.xlsx'))->assertOk();
+        }
+
+        $this->get(route('reports.sales.export.xlsx'))->assertStatus(429);
+
+        // El límite de exportaciones no afecta al resto del panel.
+        $this->get(route('reports.sales'))->assertOk();
     }
 
     public function test_revoked_qr_cannot_open_the_portal_or_its_manifest(): void

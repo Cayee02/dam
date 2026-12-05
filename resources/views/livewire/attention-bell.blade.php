@@ -25,7 +25,7 @@ $refresh = function (ServiceRequestService $service): void {
 
 ?>
 
-<div wire:poll.2s="refresh">
+<div wire:poll.visible.8s="refresh">
     @if ($pending > 0)
         <a href="{{ route('attention.index') }}" class="lr-badge lr-badge--danger lr-attention-alert"
             aria-label="{{ __('service_requests.title') }}: {{ $pending }}">

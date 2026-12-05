@@ -21,7 +21,7 @@ class CashPrecheckController extends Controller
             'creator',
             'order.creator',
             'order.session.table',
-            'order.items.product',
+            'order.items.product.translations',
             'order.items.modifiers.modifier',
         ]);
 

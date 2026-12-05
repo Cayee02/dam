@@ -54,7 +54,7 @@ Los permisos son simples. No se construye un sistema de roles excesivamente gran
 22. PWA instalable con manifest, iconos, service worker y página offline.
 23. Borradores locales marcados como no enviados a cocina.
 24. Dashboard universal con accesos rápidos táctiles y notificaciones laterales configurables.
-25. Reportes conciliados de ventas, caja, productos, métodos de pago y usuarios.
+25. Reportes conciliados de ventas, consumos diarios por mesa y cliente, caja, productos, métodos de pago y usuarios.
 26. Adaptador fiscal aislado y deshabilitado hasta homologación DNIT y validación profesional.
 27. Visor de documentación interactivo dentro de la app, accesible desde el menú de usuario.
 28. Checklist de producción, comando `app:preflight` y registro de pruebas reales.

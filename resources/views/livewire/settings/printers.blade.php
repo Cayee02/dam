@@ -31,7 +31,7 @@ state([
 ]);
 
 $printers = computed(fn () => Printer::query()->with('station')->orderBy('kind')->orderBy('name')->get());
-$stations = computed(fn () => KitchenStation::query()->where('is_active', true)->orderBy('sort_order')->get());
+$stations = computed(fn () => KitchenStation::query()->with('translations')->where('is_active', true)->orderBy('sort_order')->get());
 $jobs = computed(fn () => PrintJob::query()->with('printer')->latest()->limit(25)->get());
 
 $resetForm = function (): void {

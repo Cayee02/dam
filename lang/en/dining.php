@@ -75,4 +75,8 @@ return [
         'merge' => 'Merge :source into :target? Items will move to :target.',
         'close' => 'Close table :name?',
     ],
+    'merge' => [
+        'pick_target' => 'Choose the table to merge :name with.',
+        'no_candidates' => 'No other open tables to merge with. Open another table first.',
+    ],
 ];

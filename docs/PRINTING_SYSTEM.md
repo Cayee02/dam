@@ -55,11 +55,12 @@ Modelo recomendado declarado: **Laimonton RP331A, 80 mm, 250 mm/s**, una para ca
 
 ### Flujo
 
-1. Al enviar una comanda, `KitchenService` encola un trabajo por estación. La comanda queda guardada y visible en KDS **aunque la impresora falle**.
-2. Al confirmar un pago, `PaymentService` encola el comprobante en la impresora de caja. El pago queda registrado aunque falle la impresión.
-3. Al cancelar una línea que ya había sido enviada, `CancellationService` encola un aviso de cancelación en la impresora de cocina de la estación correspondiente.
-4. Los trabajos de red/bridge se envían de inmediato con timeout corto; si fallan se marcan como **Fallido** con el error y se pueden reintentar desde la cola.
-5. `php artisan app:process-print-queue` reintenta los trabajos pendientes. Si se programa en el cron del servidor, la cola se drena sola; no requiere Redis.
+1. Al enviar una comanda, `KitchenService` crea la comanda dentro de una transacción y, **ya fuera de ella**, encola un trabajo de impresión por estación. La comanda queda guardada y visible en KDS **aunque la impresora falle**.
+2. Al confirmar un pago, `PaymentService` registra el pago dentro de su transacción y, **después de confirmarla**, encola el comprobante en la impresora de caja. El pago queda registrado aunque falle la impresión.
+3. Al cancelar una línea que ya había sido enviada, `CancellationService` encola un aviso de cancelación en la impresora de cocina de la estación correspondiente (ya fuera de su transacción).
+4. Cada trabajo de red/bridge se despacha como un `App\Jobs\SendPrintJob` (`ShouldQueue`), nunca de forma síncrona dentro de la transacción que lo generó. Si falla, el propio job se reprograma con backoff creciente (1 s, 5 s y 10 s) hasta agotar 4 intentos; recién ahí queda **Fallido** de forma definitiva.
+5. `php artisan app:process-print-queue` sigue siendo el respaldo sin necesidad de un worker: revisa los trabajos **Pendientes** y los envía directamente. Un `claim` atómico evita que un worker y el cron impriman el mismo trabajo dos veces si corren a la vez.
+6. Con `QUEUE_CONNECTION=database` (por defecto) y sin `php artisan queue:work` corriendo, los trabajos igual se imprimen gracias al cron del paso 5; si además se ejecuta un worker, la impresión y los reintentos son casi instantáneos. No se requiere Redis en ningún caso.
 
 La vista de cocina muestra el estado de impresión de cada comanda, incluido el fallo, para que el personal sepa si debe reimprimir manualmente.
 

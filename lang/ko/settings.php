@@ -41,4 +41,11 @@ return [
         'bottom_right' => '오른쪽 아래',
         'bottom_left' => '왼쪽 아래',
     ],
+    'service_charge' => [
+        'title' => '서비스 요금',
+        'hint' => '계산할 때 자동으로 추가되는 고정 금액 또는 비율입니다.',
+        'enabled' => '서비스 요금 적용',
+        'label' => '영수증 표시 이름',
+        'percentage_max' => '비율은 100을 초과할 수 없습니다.',
+    ],
 ];

@@ -10,6 +10,9 @@ use App\Http\Controllers\Kitchen\KitchenTicketPrintController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Pwa\ManifestController;
 use App\Http\Controllers\Pwa\PortalManifestController;
+use App\Http\Controllers\Reports\ConsumptionsPdfExportController;
+use App\Http\Controllers\Reports\ConsumptionsPrintController;
+use App\Http\Controllers\Reports\ConsumptionsXlsxExportController;
 use App\Http\Controllers\Reports\SalesPdfExportController;
 use App\Http\Controllers\Reports\SalesXlsxExportController;
 use Illuminate\Support\Facades\Route;
@@ -18,7 +21,7 @@ use Livewire\Volt\Volt;
 Route::get('/locale/{locale}', LocaleController::class)->name('locale.update');
 Route::get('/manifest.webmanifest', ManifestController::class)->name('pwa.manifest');
 
-Route::middleware('throttle:60,1')->group(function () {
+Route::middleware('throttle:portal')->group(function () {
     Route::get('/mesa/{token}/manifest.webmanifest', PortalManifestController::class)
         ->name('portal.manifest');
     Volt::route('/mesa/{token}', 'portal.welcome')->name('portal.table');
@@ -81,9 +84,20 @@ Route::middleware(['auth', 'can:access-admin'])->group(function () {
     Route::middleware('can:view-reports')->group(function () {
         Volt::route('/reports', 'reports.index')->name('reports.index');
         Volt::route('/reports/sales', 'reports.sales')->name('reports.sales');
+        Volt::route('/reports/consumptions', 'reports.consumptions')->name('reports.consumptions');
         Volt::route('/reports/digital', 'reports.digital')->name('reports.digital');
-        Route::get('/reports/sales/export/xlsx', SalesXlsxExportController::class)->name('reports.sales.export.xlsx');
-        Route::get('/reports/sales/export/pdf', SalesPdfExportController::class)->name('reports.sales.export.pdf');
+
+        Route::middleware('throttle:exports')->group(function () {
+            Route::get('/reports/sales/export/xlsx', SalesXlsxExportController::class)->name('reports.sales.export.xlsx');
+            Route::get('/reports/sales/export/pdf', SalesPdfExportController::class)->name('reports.sales.export.pdf');
+            Route::get('/reports/consumptions/export/xlsx', ConsumptionsXlsxExportController::class)->name('reports.consumptions.export.xlsx');
+            Route::get('/reports/consumptions/export/pdf', ConsumptionsPdfExportController::class)->name('reports.consumptions.export.pdf');
+        });
+
+        Route::get('/reports/consumptions/print/a4', [ConsumptionsPrintController::class, 'a4'])
+            ->name('reports.consumptions.print.a4');
+        Route::get('/reports/consumptions/print/thermal', [ConsumptionsPrintController::class, 'thermal'])
+            ->name('reports.consumptions.print.thermal');
     });
 
     Route::middleware('can:view-cash-report')->group(function () {

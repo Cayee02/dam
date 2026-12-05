@@ -90,7 +90,7 @@ Leo Restaurant es una **aplicación web de instalación individual**, desplegada
 - Proteger sesiones, CSRF, rate limits y descargas.
 - No guardar PAN completo, CVV, contraseñas ni secretos en logs.
 - Guardar credenciales/certificados fiscales fuera del repositorio.
-- Registrar actor, fecha y motivo en cancelaciones, devoluciones, descuentos y cierres.
+- Registrar actor y fecha en cancelaciones, devoluciones, descuentos y cierres. Cancelaciones y devoluciones exigen motivo; los descuentos lo guardan cuando se informa.
 
 ## 9. SIFEN
 

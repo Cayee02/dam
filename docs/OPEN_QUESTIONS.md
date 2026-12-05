@@ -4,13 +4,13 @@ Estas preguntas no bloquean la Fase 01, pero deben resolverse antes de implement
 
 ## Pagos
 
-1. ¿Los cobros con tarjeta se registran manualmente (terminal externa) o se integrará un proveedor? Si se integra, ¿Bancard, uPay, otro?
-2. ¿PIX se usará en Paraguay, solo para clientes brasileños o no aplica? ¿Qué proveedor genera el QR y confirma el pago?
+1. ~~¿Los cobros con tarjeta se registran manualmente...?~~ **Resuelto:** de forma manual (sin integración con proveedor) por el momento; igual para PIX. Ver `docs/BUSINESS_RULES.md`.
+2. ~~¿PIX se usará en Paraguay...?~~ **Resuelto:** registro manual, igual que tarjeta, sin proveedor por ahora.
 3. ¿Las transferencias requieren número de comprobante obligatorio? ¿Quién confirma la acreditación?
-4. ¿Se aceptará pago en efectivo en USD/BRL además de PYG? ¿Se devuelve vuelto en la misma moneda o convertido?
-5. ¿Se permite propina? ¿Se reparte entre personal? ¿Se registra como pago separado?
-6. ¿Se permiten descuentos? ¿Quién autoriza y con qué motivo? ¿Aplican antes o después de enviar a cocina?
-7. ¿Un pago puede anularse después de cerrar la mesa? ¿Solo con reembolso y autorización de gerente?
+4. ¿Se aceptará pago en efectivo en USD/BRL además de PYG? ¿Se devuelve vuelto en la misma moneda o convertido? *(Ya implementado: efectivo mixto en las tres monedas con vuelto por moneda.)*
+5. ~~¿Se permite propina?~~ **Resuelto:** no se admiten propinas. Existe un cargo por servicio configurable (fijo o porcentaje) en `/admin/settings`, implementado en la versión 3.4.20.
+6. ~~¿Se permiten descuentos?~~ **Resuelto:** sí, descuento manual por pedido (fijo o porcentaje) al cobrar, con motivo opcional, aplicable por cualquier usuario con permiso de cobro. No se puede aplicar ni quitar si el pedido ya tiene un pago confirmado. Implementado en la versión 3.4.20.
+7. ~~¿Un pago puede anularse después de cerrar la mesa?~~ **Resuelto:** no, se mantiene como está (sólo reembolso mientras la mesa sigue abierta).
 
 ## Monedas y redondeo
 
@@ -35,8 +35,8 @@ Estas preguntas no bloquean la Fase 01, pero deben resolverse antes de implement
 2. Si llegan más ocupantes que la capacidad, ¿se bloquea o se advierte?
 3. ¿Se permite unir mesas? ¿Cómo se reparte la cuenta después?
 4. ¿Se permite mover una mesa con pedido ya enviado a cocina? ¿Quién autoriza?
-5. ¿Un mozo puede abrir mesa y otro cobrarla? ¿Se asigna propina/comisión por mozo?
-6. ¿Se necesita reserva de mesas en el MVP? La documentación actual no la incluye.
+5. ~~¿Un mozo puede abrir mesa y otro cobrarla? ¿Se asigna propina/comisión por mozo?~~ **Resuelto:** sí se puede cobrar quien no abrió la mesa; no hay comisión por mozo en el sistema (el personal recibe un pago aparte, fuera del sistema).
+6. ~~¿Se necesita reserva de mesas en el MVP?~~ **Resuelto:** no, no se reservan mesas por el momento.
 
 ## Cocina e impresión
 

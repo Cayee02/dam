@@ -6,7 +6,7 @@
     $labels = app(PrintTextService::class);
     $items = $order->items->filter(fn ($item) => ! $item->status->isCancelled());
     $payments = $order->payments->filter(fn ($payment) => $payment->status->countsTowardsBalance());
-    $subtotal = $order->total();
+    $subtotal = $order->subtotal();
     $tax = BigDecimal::of($subtotal)
         ->minus(BigDecimal::of($subtotal)->dividedBy('1.1', 4, RoundingMode::HalfUp))
         ->toScale(4, RoundingMode::HalfUp)
@@ -79,6 +79,12 @@
     <div class="row"><span>{{ $labels->label('sales_print.subtotal') }}</span><strong>{{ $order->currency->format($subtotal, $locale) }}</strong></div>
     @if ($settings['tax_breakdown'] ?? false)
         <div class="row"><span>{{ $labels->label('sales_print.tax_included') }}</span><strong>{{ $order->currency->format($tax, $locale) }}</strong></div>
+    @endif
+    @if ($order->hasServiceCharge())
+        <div class="row"><span>{{ $order->service_charge_label ?: $labels->label('cash.checkout.service_charge') }}</span><strong>{{ $order->formattedServiceCharge($locale) }}</strong></div>
+    @endif
+    @if ($order->hasDiscount())
+        <div class="row"><span>{{ $labels->label('cash.checkout.discount') }}</span><strong>− {{ $order->formattedDiscount($locale) }}</strong></div>
     @endif
     <div class="total"><span>{{ $labels->label('sales_print.total') }}</span><span>{{ $order->formattedTotal($locale) }}</span></div>
 

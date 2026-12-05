@@ -63,6 +63,8 @@ return [
             'precheck_created' => 'Pre-check created',
             'precheck_reprinted' => 'Pre-check reprinted',
             'split_applied' => 'Bill split applied',
+            'discount_applied' => 'Discount applied',
+            'discount_removed' => 'Discount removed',
         ],
         'kitchen' => [
             'ticket_created' => 'Kitchen ticket sent',

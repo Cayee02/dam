@@ -19,10 +19,10 @@ state([
     'statusType' => 'success',
 ]);
 
-$session = computed(fn () => app(CashSessionService::class)->current()?->load('currencies', 'payments.method'));
+$session = computed(fn () => app(CashSessionService::class)->current()?->load('opener', 'currencies', 'payments.method'));
 
 $pendingOrders = computed(fn () => \App\Models\Order::query()
-    ->with(['session.table'])
+    ->with(['session.table', 'items', 'payments.refunds'])
     ->where('status', \App\Enums\OrderStatus::Open->value)
     ->get()
     ->filter(fn ($order) => \Brick\Math\BigDecimal::of($order->balance())->compareTo(\Brick\Math\BigDecimal::zero()) > 0));
@@ -130,24 +130,34 @@ $closeSession = function (CashSessionService $service) {
                     <h3>{{ __('cash.dashboard.open_session') }}</h3>
                     <p>{{ __('cash.dashboard.no_session') }}</p>
                 </div>
+                <span class="lr-badge">
+                    <i class="bi bi-cash-stack"></i> {{ __('cash.dashboard.opening') }}
+                </span>
             </div>
             <div class="lr-card__body">
                 <form wire:submit="openSession">
+                    <p class="lr-cash-money-grid__hint" id="opening-hint">
+                        <i class="bi bi-info-circle"></i> {{ __('cash.dashboard.opening_hint') }}
+                    </p>
                     <div class="lr-form-grid lr-cash-money-grid">
                         @foreach (Currency::cases() as $currency)
-                            <div>
-                                <label class="form-label" for="opening-{{ $currency->value }}">
-                                    {{ $currency->label() }} ({{ $currency->symbol() }})
-                                </label>
+                            <div class="lr-cash-money">
+                                <div class="lr-cash-money__head">
+                                    <span class="lr-cash-money__code">{{ $currency->value }}</span>
+                                    <label class="lr-cash-money__name" for="opening-{{ $currency->value }}">
+                                        {{ $currency->label() }}
+                                    </label>
+                                </div>
                                 <div class="lr-cash-money-input">
                                     <input id="opening-{{ $currency->value }}" type="text" inputmode="decimal"
-                                        wire:model="opening.{{ $currency->value }}" class="form-control" placeholder="0">
+                                        wire:model="opening.{{ $currency->value }}" class="form-control" placeholder="0"
+                                        aria-describedby="opening-hint">
                                     <span>{{ $currency->symbol() }}</span>
                                 </div>
                             </div>
                         @endforeach
                     </div>
-                    <div class="d-flex justify-content-end mt-3">
+                    <div class="lr-cash-money-actions">
                         <button type="submit" class="btn btn-primary btn-lg">
                             <i class="bi bi-unlock"></i> {{ __('cash.dashboard.open_session') }}
                         </button>
@@ -236,27 +246,33 @@ $closeSession = function (CashSessionService $service) {
             <div class="lr-card__header">
                 <div>
                     <h3>{{ __('cash.dashboard.close_session') }}</h3>
-                    <p>{{ __('cash.dashboard.subtitle') }}</p>
+                    <p id="counted-hint">{{ __('cash.dashboard.counted_hint') }}</p>
                 </div>
+                <span class="lr-badge">
+                    <i class="bi bi-clipboard-check"></i> {{ __('cash.dashboard.counted') }}
+                </span>
             </div>
             <div class="lr-card__body">
                 <form wire:submit="closeSession">
                     <div class="lr-form-grid lr-cash-money-grid">
                         @foreach ($activeSession->currencies as $row)
-                            <div>
-                                <label class="form-label" for="counted-{{ $row->currency->value }}">
-                                    {{ __('cash.dashboard.counted') }} · {{ $row->currency->label() }} ({{ $row->currency->symbol() }})
-                                </label>
+                            <div class="lr-cash-money">
+                                <div class="lr-cash-money__head">
+                                    <span class="lr-cash-money__code">{{ $row->currency->value }}</span>
+                                    <label class="lr-cash-money__name" for="counted-{{ $row->currency->value }}">
+                                        {{ $row->currency->label() }}
+                                    </label>
+                                </div>
                                 <div class="lr-cash-money-input">
                                     <input id="counted-{{ $row->currency->value }}" type="text" inputmode="decimal"
                                         wire:model="counted.{{ $row->currency->value }}" class="form-control"
-                                        placeholder="{{ $row->opening_amount }}">
+                                        placeholder="{{ $row->opening_amount }}" aria-describedby="counted-hint">
                                     <span>{{ $row->currency->symbol() }}</span>
                                 </div>
                             </div>
                         @endforeach
                     </div>
-                    <div class="d-flex justify-content-end mt-3">
+                    <div class="lr-cash-money-actions">
                         <button type="button" class="btn btn-outline-danger btn-lg"
                             wire:click="closeSession"
                             wire:confirm="{{ __('common.confirm') }}: {{ __('cash.dashboard.close_session') }}?">

@@ -1,6 +1,16 @@
 # Estrategia de pruebas
 
-Estado actual: 261 pruebas automatizadas (Unit y Feature) ejecutadas con `php artisan test`, 1018 aserciones, 0 fallos. Las pruebas de hardware, impresión, dominio real y tablet siguen pendientes y se registran en `docs/PRUEBAS_REALES.md`.
+Estado actual: 294 pruebas automatizadas (Unit y Feature) ejecutadas con `php artisan test`, 1201 aserciones, 0 fallos. Las pruebas de hardware, impresión, dominio real y tablet siguen pendientes y se registran en `docs/PRUEBAS_REALES.md`.
+
+## N+1 y rendimiento
+
+`Model::preventLazyLoading()` está activo en local y pruebas (`AppServiceProvider`, nunca en producción): cualquier relación Eloquent accedida sin eager loading rompe la prueba correspondiente al instante. `tests/Feature/NPlusOneSafetyTest.php` además fija el número de consultas de las páginas de mayor tráfico (mesas del POS, tablero de cocina, cobro) al crecer la cantidad de mesas/comandas/pagos, para detectar consultas batched que no son relaciones Eloquent (como el aviso de atención por mesa) y que `preventLazyLoading()` no puede ver por sí solo.
+
+**Límite importante de `preventLazyLoading()` (descubierto en producción, 3.4.22):** Eloquent sólo activa esta protección en colecciones de **2 o más** modelos (`Builder::hydrate()`); una sola fila (`find`, `first`, `findOrFail`) nunca la dispara, aunque igual ejecute la consulta extra en silencio. Por eso una prueba que crea un solo registro (un pago, un pedido) nunca detecta un acceso sin eager loading sobre ese registro, aunque el mismo código sí rompa en producción con dos o más filas en pantalla. Al escribir pruebas para listas y reportes, crear siempre **al menos 2 filas** del modelo relevante para que la protección se ejerza de verdad.
+
+## Integración continua
+
+`.github/workflows/ci.yml` corre en cada push y pull request a `main`, sobre SQLite y sin servicios externos (sin Redis ni MySQL): estilo (`pint --test`), suite completa (`php artisan test`), build de assets (`npm run build`) y un smoke test de instalación desde cero (migrar, sembrar, `storage:link`, crear un administrador y `php artisan app:preflight`). Este último paso existe para detectar una migración o seeder roto antes de que llegue a una instalación real; no reemplaza las pruebas con hardware de `docs/PRUEBAS_REALES.md`.
 
 ## Pirámide
 1. Unit tests: reglas de dinero, estados, redondeo, permisos y transiciones.
@@ -62,6 +72,10 @@ Además de los casos funcionales, se ejecutan verificaciones de regresión para:
 - **Preparación móvil** (`MobileReadinessTest`): viewport con `viewport-fit=cover`, manifiesto por mesa y metadatos PWA, service worker del portal, objetivos táctiles declarados, `prefers-reduced-motion`, POS con polling y enlace seguro al PDF.
 
 Estas pruebas verifican marcado, configuración y reglas del servidor. **No sustituyen** la prueba táctil en tablet, la instalación de la PWA en Chrome/Safari ni la impresión térmica real.
+
+## Concurrencia y dinero
+
+`tests/Feature/ConcurrencySafetyTest.php` verifica que `CancellationService` y `RefundService` bloqueen la fila relevante (`lockForUpdate`) dentro de su transacción: una segunda cancelación sobre una línea ya cancelada no devuelve stock de nuevo, y un segundo reembolso parcial no puede superar el importe cobrado por el pago. `tests/Feature/DigitalOrderTest.php` cubre que `DigitalOrderService::submit()` bloquea la sesión de mesa antes de revisar duplicados, así dos envíos casi simultáneos del mismo carrito no crean pedidos ni comandas duplicadas.
 
 ## Impresión
 

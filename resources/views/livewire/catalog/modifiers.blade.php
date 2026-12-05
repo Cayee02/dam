@@ -30,7 +30,7 @@ state([
 
 $modifiers = computed(function () {
     return Modifier::query()
-        ->with(['group', 'translations'])
+        ->with(['group.translations', 'translations'])
         ->when($this->search !== '', fn ($query) => $query->where('name', 'like', '%'.$this->search.'%'))
         ->when($this->groupFilter !== '', fn ($query) => $query->where('modifier_group_id', $this->groupFilter))
         ->orderBy('sort_order')
@@ -38,7 +38,7 @@ $modifiers = computed(function () {
         ->paginate(12);
 });
 
-$groups = computed(fn () => ModifierGroup::query()->orderBy('sort_order')->orderBy('name')->get(['id', 'name']));
+$groups = computed(fn () => ModifierGroup::query()->with('translations')->orderBy('sort_order')->orderBy('name')->get(['id', 'name']));
 
 $create = function (): void {
     $this->reset(['names', 'status']);

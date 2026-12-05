@@ -19,12 +19,12 @@ class ProductPricingService
         $ids = array_values(array_unique(array_filter($modifierIds, 'is_numeric')));
 
         $modifiers = $ids !== []
-            ? Modifier::query()->whereIn('id', $ids)->where('is_available', true)->with('group')->get()
+            ? Modifier::query()->whereIn('id', $ids)->where('is_available', true)->with(['group', 'translations'])->get()
             : collect();
 
         $groups = $product->relationLoaded('modifierGroups')
             ? $product->modifierGroups
-            : $product->modifierGroups()->with('modifiers')->get();
+            : $product->modifierGroups()->with('translations', 'modifiers.translations')->get();
         $allowedGroupIds = $groups->pluck('id');
 
         foreach ($modifiers as $modifier) {

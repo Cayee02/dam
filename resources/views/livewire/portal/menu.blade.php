@@ -37,7 +37,7 @@ $categories = computed(fn () => Category::query()
     ->get());
 
 $products = computed(fn () => Product::query()
-    ->with(['translations', 'modifierGroups'])
+    ->with(['translations', 'category.translations', 'modifierGroups'])
     ->where('is_available', true)
     ->when($this->category !== '', fn ($query) => $query->where('category_id', $this->category))
     ->when($this->search !== '', fn ($query) => $query->where('name', 'like', '%'.$this->search.'%'))
@@ -58,7 +58,7 @@ $cartCount = computed(fn () => $this->customer
     : 0);
 
 $optionsProduct = computed(fn () => $this->optionsProductId
-    ? Product::query()->with(['translations', 'modifierGroups.modifiers.translations'])->find($this->optionsProductId)
+    ? Product::query()->with(['translations', 'modifierGroups.translations', 'modifierGroups.modifiers.translations'])->find($this->optionsProductId)
     : null);
 
 $addDirect = function (int $productId): void {

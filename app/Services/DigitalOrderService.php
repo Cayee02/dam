@@ -8,6 +8,7 @@ use App\Enums\OrderStatus;
 use App\Models\CustomerSession;
 use App\Models\Order;
 use App\Models\RestaurantProfile;
+use App\Models\TableSession;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -54,27 +55,34 @@ class DigitalOrderService
 
         $reference = hash('sha256', $customer->visitor_token.'|'.json_encode($payload).'|'.now()->format('YmdH'));
 
-        $existing = Order::query()->where('digital_reference', $reference)->first();
-
-        if ($existing) {
-            $this->cart->clear($customer);
-
-            return $existing;
-        }
-
         $direct = ($settings['order_modality'] ?? 'confirmation') === 'direct';
         $locale = app()->getLocale();
 
         return DB::transaction(function () use ($session, $lines, $reference, $direct, $locale, $customer): Order {
-            $order = $session->activeOrders()->first();
+            // Bloquea la sesión de mesa para que dos envíos simultáneos
+            // (doble toque, reintento de red) no creen pedidos duplicados.
+            $lockedSession = TableSession::query()->whereKey($session->id)->lockForUpdate()->firstOrFail();
+
+            $existing = Order::query()->where('digital_reference', $reference)->first();
+
+            if ($existing) {
+                $this->cart->clear($customer);
+
+                return $existing;
+            }
+
+            $order = $lockedSession->activeOrders()->first();
 
             if (! $order) {
+                $profile = RestaurantProfile::current();
+
                 $order = Order::query()->create([
-                    'table_session_id' => $session->id,
+                    'table_session_id' => $lockedSession->id,
                     'status' => OrderStatus::Open,
                     'source' => OrderSource::Digital,
-                    'currency' => RestaurantProfile::current()->base_currency,
+                    'currency' => $profile->base_currency,
                     'created_by' => null,
+                    ...$profile->serviceChargeSnapshot(),
                 ]);
             }
 

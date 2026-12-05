@@ -41,4 +41,11 @@ return [
         'bottom_right' => 'Bottom right',
         'bottom_left' => 'Bottom left',
     ],
+    'service_charge' => [
+        'title' => 'Service charge',
+        'hint' => 'Fixed amount or percentage automatically added when charging each bill.',
+        'enabled' => 'Apply service charge',
+        'label' => 'Receipt label',
+        'percentage_max' => 'The percentage cannot be greater than 100.',
+    ],
 ];

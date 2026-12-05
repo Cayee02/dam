@@ -166,7 +166,7 @@ $clearFilters = function (): void {
                     <label class="form-label" for="sales-method">{{ __('reports.filters.method') }}</label>
                     <select id="sales-method" wire:model.live="payment_method_id" class="form-select">
                         <option value="">{{ __('reports.filters.all') }}</option>
-                        @foreach (PaymentMethod::query()->orderBy('sort_order')->get() as $method)
+                        @foreach (PaymentMethod::query()->with('translations')->orderBy('sort_order')->get() as $method)
                             <option value="{{ $method->id }}">{{ $method->translate('name', app()->getLocale()) }}</option>
                         @endforeach
                     </select>

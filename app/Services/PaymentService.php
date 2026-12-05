@@ -28,7 +28,7 @@ class PaymentService
     public function confirm(array $data, User $user, CashSession $session): array
     {
         $order = Order::query()->findOrFail($data['order_id']);
-        $method = PaymentMethod::query()->findOrFail($data['payment_method_id']);
+        $method = PaymentMethod::query()->with('translations')->findOrFail($data['payment_method_id']);
         $key = is_string($data['idempotency_key'] ?? null) ? $data['idempotency_key'] : null;
 
         if ($key) {
@@ -70,7 +70,7 @@ class PaymentService
             $change = $received->minus($amount)->toScale(4, RoundingMode::HalfUp);
         }
 
-        return DB::transaction(function () use (
+        $result = DB::transaction(function () use (
             $order,
             $method,
             $session,
@@ -85,7 +85,7 @@ class PaymentService
             $change,
         ): array {
             $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
-            $locked->load('payments');
+            $locked->load('payments.refunds');
 
             $balance = BigDecimal::of($locked->balance());
 
@@ -111,8 +111,28 @@ class PaymentService
                 'confirmed_at' => now(),
             ]);
 
-            // El pago queda registrado aunque la impresora falle.
+            app(AuditLogger::class)->log(
+                AuditEvent::PaymentConfirmed,
+                $payment,
+                actor: $user,
+                description: 'Payment confirmed: '.$payment->amount_base.' '.($payment->currency->value).' (order '.$locked->id.')',
+            );
+
+            $locked->load('payments.refunds');
+
+            if (BigDecimal::of($locked->balance())->compareTo(BigDecimal::zero()) === 0) {
+                $locked->update(['status' => OrderStatus::Paid]);
+            }
+
+            return ['payment' => $payment->load('method'), 'duplicate' => false];
+        });
+
+        if (! $result['duplicate']) {
+            // La impresión se encola fuera de la transacción de dinero: el
+            // pago queda registrado aunque la impresora falle o tarde.
+            $payment = $result['payment'];
             $profile = RestaurantProfile::current();
+
             app(PrintService::class)->enqueue(
                 'receipt',
                 $payment->id,
@@ -132,22 +152,9 @@ class PaymentService
                 ],
                 PrinterKind::Cash,
             );
+        }
 
-            app(AuditLogger::class)->log(
-                AuditEvent::PaymentConfirmed,
-                $payment,
-                actor: $user,
-                description: 'Payment confirmed: '.$payment->amount_base.' '.($payment->currency->value).' (order '.$locked->id.')',
-            );
-
-            $locked->load('payments');
-
-            if (BigDecimal::of($locked->balance())->compareTo(BigDecimal::zero()) === 0) {
-                $locked->update(['status' => OrderStatus::Paid]);
-            }
-
-            return ['payment' => $payment->load('method'), 'duplicate' => false];
-        });
+        return $result;
     }
 
     /**

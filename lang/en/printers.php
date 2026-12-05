@@ -37,6 +37,7 @@ return [
     'total' => 'TOTAL',
     'not_fiscal' => 'Commercial receipt, not fiscal',
     'job_pending' => 'Pending',
+    'job_sending' => 'Sending',
     'job_printed' => 'Printed',
     'job_failed' => 'Failed',
     'note_browser' => 'Browser mode opens the print dialog; it is not silent printing.',

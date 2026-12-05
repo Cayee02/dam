@@ -23,7 +23,7 @@ class KitchenService
      */
     public function send(Order $order, ?User $user): int
     {
-        return DB::transaction(function () use ($order, $user): int {
+        $ticketIds = DB::transaction(function () use ($order, $user): array {
             $lockedOrder = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
             $items = $lockedOrder->items()
@@ -48,6 +48,8 @@ class KitchenService
             if ($groups->keys()->contains(0)) {
                 throw new RuntimeException(__('kitchen.errors.no_station'));
             }
+
+            $createdTicketIds = [];
 
             foreach ($groups as $stationId => $stationItems) {
                 $station = KitchenStation::query()->findOrFail($stationId);
@@ -94,9 +96,10 @@ class KitchenService
                     app(InventoryService::class)->registerSale($item->refresh(), $user);
                 }
 
-                // La comanda queda registrada aunque la impresora falle.
-                // PrintService actualiza print_status según el resultado real.
-                $this->dispatchToPrinter($ticket, false);
+                // La impresión se encola fuera de esta transacción: el pedido
+                // y la comanda quedan registrados aunque la impresora falle
+                // o tarde en responder.
+                $createdTicketIds[] = $ticket->id;
 
                 app(AuditLogger::class)->log(
                     AuditEvent::KitchenTicketCreated,
@@ -106,8 +109,14 @@ class KitchenService
                 );
             }
 
-            return $groups->count();
+            return $createdTicketIds;
         });
+
+        foreach (KitchenTicket::query()->whereIn('id', $ticketIds)->get() as $ticket) {
+            $this->dispatchToPrinter($ticket, false);
+        }
+
+        return count($ticketIds);
     }
 
     public function advance(KitchenTicket $ticket, KitchenTicketStatus $target, User $user): KitchenTicket
@@ -183,7 +192,7 @@ class KitchenService
      */
     public function dispatchToPrinter(KitchenTicket $ticket, bool $copy): int
     {
-        $ticket->load(['order.session.table', 'items.orderItem.product']);
+        $ticket->load(['order.session.table', 'items.orderItem.product.translations']);
         $texts = app(PrintTextService::class);
 
         return app(PrintService::class)->enqueue(

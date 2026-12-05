@@ -37,6 +37,7 @@ return [
     'total' => 'TOTAL',
     'not_fiscal' => 'Comprobante comercial no fiscal',
     'job_pending' => 'Pendiente',
+    'job_sending' => 'Enviando',
     'job_printed' => 'Imprimido',
     'job_failed' => 'Fallido',
     'note_browser' => 'El modo navegador abre el diálogo de impresión; no imprime de forma silenciosa.',

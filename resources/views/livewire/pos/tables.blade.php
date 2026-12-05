@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\ServiceRequestStatus;
 use App\Models\DiningArea;
 use App\Models\DiningTable;
+use App\Models\ServiceRequest;
 use App\Services\TableSessionService;
 use Illuminate\Support\Facades\Redirect;
 use function Livewire\Volt\{computed, layout, state};
@@ -16,16 +18,21 @@ state([
     'transferSessionId' => null,
     'transferTarget' => '',
     'mergeSessionId' => null,
-    'mergeTarget' => '',
     'status' => '',
     'statusType' => 'success',
 ]);
 
 $areas = computed(fn () => DiningArea::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get());
 
+// Una sola consulta para toda la grilla en vez de una por mesa.
+$tableSessionsWithPendingRequests = computed(fn () => ServiceRequest::query()
+    ->where('status', ServiceRequestStatus::Pending)
+    ->pluck('table_session_id')
+    ->all());
+
 $tables = computed(function () {
     return DiningTable::query()
-        ->with(['area', 'activeSession.orders.items'])
+        ->with(['area', 'activeSession.activeOrders.items.modifiers'])
         ->where('is_active', true)
         ->when($this->areaFilter !== '', fn ($query) => $query->where('dining_area_id', $this->areaFilter))
         ->orderBy('sort_order')
@@ -158,24 +165,15 @@ $transfer = function (TableSessionService $service): void {
 };
 
 $startMerge = function (int $sessionId): void {
-    $this->mergeSessionId = $sessionId;
-    $this->mergeTarget = '';
+    $this->mergeSessionId = $this->mergeSessionId === $sessionId ? null : $sessionId;
     $this->transferSessionId = null;
     $this->status = '';
         if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
 };
 
-$merge = function (TableSessionService $service): void {
-    if (! $this->mergeTarget) {
-        $this->statusType = 'danger';
-        $this->status = __('dining.errors.target_required');
-        if ($this->status) { $this->dispatch('toast', message: $this->status, type: $this->statusType ?? 'success'); }
-
-        return;
-    }
-
+$mergeInto = function (int $targetSessionId, TableSessionService $service): void {
     $source = \App\Models\TableSession::query()->findOrFail($this->mergeSessionId);
-    $target = \App\Models\TableSession::query()->findOrFail($this->mergeTarget);
+    $target = \App\Models\TableSession::query()->findOrFail($targetSessionId);
 
     try {
         $service->merge($source, $target, auth()->user());
@@ -192,7 +190,7 @@ $merge = function (TableSessionService $service): void {
 
 ?>
 
-<div class="d-grid gap-3" wire:poll.15s>
+<div class="d-grid gap-3" wire:poll.visible.20s>
     <div class="lr-page-header mb-0">
         <div>
             <span class="lr-eyebrow">{{ __('navigation.pos') }}</span>
@@ -298,7 +296,7 @@ $merge = function (TableSessionService $service): void {
                     <span class="lr-badge {{ $status->badgeClass() }}">
                         <i class="bi {{ $status->icon() }}"></i> {{ $status->label() }}
                     </span>
-                    @if ($session && app(\App\Services\ServiceRequestService::class)->pendingForTable($session->id) !== [])
+                    @if ($session && in_array($session->id, $this->tableSessionsWithPendingRequests, true))
                         <span class="lr-badge lr-badge--danger">
                             <i class="bi bi-bell"></i> {{ __('service_requests.status.pending') }}
                         </span>
@@ -369,23 +367,38 @@ $merge = function (TableSessionService $service): void {
                         @endif
 
                         @if ($mergeSessionId === $session->id)
-                            <div class="w-100">
-                                <label class="form-label lr-text-small">{{ __('dining.actions.merge') }}</label>
-                                <div class="lr-inline">
-                                    <select class="form-select form-select-sm" wire:model="mergeTarget">
-                                        <option value="">—</option>
-                                        @foreach ($this->tables as $candidate)
-                                            @if ($candidate->activeSession && $candidate->id !== $table->id)
-                                                <option value="{{ $candidate->activeSession->id }}">
-                                                    {{ $candidate->name }} ({{ $candidate->activeSession->guest_count }})
-                                                </option>
-                                            @endif
+                            @php
+                                $mergeCandidates = $this->tables->filter(
+                                    fn ($candidate) => $candidate->activeSession && $candidate->id !== $table->id
+                                );
+                            @endphp
+                            <div class="lr-merge-picker w-100">
+                                <p class="lr-text-small lr-text-muted mb-2">
+                                    {{ __('dining.merge.pick_target', ['name' => $table->name]) }}
+                                </p>
+                                @if ($mergeCandidates->isEmpty())
+                                    <p class="lr-text-small lr-text-muted mb-0">
+                                        <i class="bi bi-info-circle"></i> {{ __('dining.merge.no_candidates') }}
+                                    </p>
+                                @else
+                                    <div class="lr-merge-picker__list">
+                                        @foreach ($mergeCandidates as $candidate)
+                                            <button type="button" class="lr-merge-picker__option"
+                                                wire:click="mergeInto({{ $candidate->activeSession->id }})"
+                                                wire:confirm="{{ __('dining.confirm.merge', ['source' => $table->name, 'target' => $candidate->name]) }}">
+                                                <span class="lr-merge-picker__name">{{ $candidate->name }}</span>
+                                                <span class="lr-merge-picker__meta">
+                                                    <i class="bi bi-person-fill"></i> {{ $candidate->activeSession->guest_count }}
+                                                    · {{ $candidate->area->name }}
+                                                </span>
+                                                <i class="bi bi-chevron-right lr-merge-picker__arrow"></i>
+                                            </button>
                                         @endforeach
-                                    </select>
-                                    <button type="button" class="btn btn-primary btn-sm" wire:click="merge">
-                                        {{ __('common.confirm') }}
-                                    </button>
-                                </div>
+                                    </div>
+                                @endif
+                                <button type="button" class="btn btn-soft btn-sm mt-2" wire:click="startMerge({{ $session->id }})">
+                                    {{ __('common.cancel') }}
+                                </button>
                             </div>
                         @endif
                     @endif
