@@ -13,7 +13,7 @@ state([
 
 $orders = computed(function () {
     return \App\Models\Order::query()
-        ->with(['session.table', 'items', 'payments.method', 'payments.refunds', 'creator'])
+        ->with(['session.table', 'items.modifiers', 'payments.method', 'payments.refunds', 'creator'])
         ->whereIn('status', [
             OrderStatus::Open->value,
             OrderStatus::Paid->value,

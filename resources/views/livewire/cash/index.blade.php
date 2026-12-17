@@ -22,7 +22,7 @@ state([
 $session = computed(fn () => app(CashSessionService::class)->current()?->load('opener', 'currencies', 'payments.method'));
 
 $pendingOrders = computed(fn () => \App\Models\Order::query()
-    ->with(['session.table', 'items', 'payments.refunds'])
+    ->with(['session.table', 'items.modifiers', 'payments.refunds'])
     ->where('status', \App\Enums\OrderStatus::Open->value)
     ->get()
     ->filter(fn ($order) => \Brick\Math\BigDecimal::of($order->balance())->compareTo(\Brick\Math\BigDecimal::zero()) > 0));

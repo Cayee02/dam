@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.4.28 — 2026-12-16
+- **Corregido el mismo error al confirmar un cobro** (aparecía como notificación de error, no como pantalla 500, porque `LazyLoadingViolationException` hereda de `RuntimeException` y el formulario de cobro la captura como error de validación): `PaymentService::confirm()` y `PaymentService::confirmCashBundle()` bloqueaban el pedido (`lockForUpdate`) y calculaban el saldo sin cargar `items.modifiers`, así que cualquier pedido con 2 o más artículos rompía justo al intentar cobrarlo, tanto con un método de pago normal como con efectivo en varias monedas.
+- Mismo arreglo preventivo en `TableSessionService::close()`: el pedido se cargaba con `items` pero no `items.modifiers` ni `payments.refunds` antes de verificar si la mesa tiene saldo pendiente para cerrarse.
+- Nuevas pruebas en `CashFlowTest` que confirman un pago (normal y en efectivo mixto) sobre un pedido con 2 artículos, uno con adicional — se verificó que ambas fallan sin la corrección y pasan con ella.
+- 317 pruebas, 1312 aserciones, 0 fallos.
+
+## 3.4.27 — 2026-12-16
+- **Corregido error 500 real en producción**: `/cash` (turno de caja), `/cash/orders` y el modal de "cobro rápido" del POS rompían con `LazyLoadingViolationException` en cuanto un pedido tenía 2 o más artículos. Las tres consultas cargaban `items` pero no `items.modifiers`, necesario para calcular el saldo de cada pedido.
+- Mismo arreglo preventivo en la cuenta del cliente (`/portal/bill`, página pública que el cliente abre desde la mesa): no cargaba ninguna relación antes de calcular el total, así que se habría roto igual apenas la cuenta tuviera 2 artículos.
+- Nuevas pruebas de regresión en `CashFlowTest`, `PosFlowTest` y `DigitalOrderTest` con pedidos de 2 artículos (uno con un adicional) para que estas páginas no vuelvan a romperse en silencio — se confirmó que cada prueba falla sin su corrección y pasa con ella.
+- 315 pruebas, 1308 aserciones, 0 fallos.
+
 ## 3.4.26 — 2026-12-04
 - **Nuevo reporte `/reports/consumptions`: consumos diarios por mesa y cliente.** Muestra una fila por cada pedido del día, numerado por mesa (`Mesa 1 · Cliente 1`, `Mesa 1 · Cliente 2`, `Mesa 3 · Cliente 1`). La misma mesa puede repetirse varias veces; no se agrupan mesas ni se fusionan totales.
 - El día se define por la fecha de apertura del pedido (`orders.created_at`). Se incluyen pedidos abiertos y pendientes de pago con su estado; se excluyen pedidos cancelados y los que no tienen artículos vigentes.

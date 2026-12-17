@@ -8,6 +8,7 @@ use App\Models\CashSession;
 use App\Models\ExchangeRate;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrderItemModifier;
 use App\Models\PaymentMethod;
 use App\Models\User;
 use Database\Seeders\PaymentMethodSeeder;
@@ -260,6 +261,71 @@ class CashFlowTest extends TestCase
             ->assertSee('counted-PYG', false);
     }
 
+    public function test_dashboard_pending_orders_render_with_multiple_items_and_a_modifier(): void
+    {
+        // Dos artículos en el pedido, uno con un adicional: una sola fila
+        // no ejerce la protección contra carga perezosa de Eloquent (ver
+        // nota en docs/TESTING_STRATEGY.md), así que la prueba original
+        // con un solo artículo nunca detectó que faltaba `items.modifiers`.
+        $cashier = User::factory()->cashier()->create();
+        $this->actingAs($cashier);
+        $this->orderWithTwoItemsAndModifier($cashier);
+
+        $this->get(route('cash.index'))->assertOk();
+    }
+
+    public function test_orders_page_renders_with_multiple_items_and_a_modifier(): void
+    {
+        $cashier = User::factory()->cashier()->create();
+        $this->actingAs($cashier);
+        $this->orderWithTwoItemsAndModifier($cashier);
+
+        $this->get(route('cash.orders'))->assertOk();
+    }
+
+    public function test_payment_can_be_confirmed_on_an_order_with_multiple_items_and_a_modifier(): void
+    {
+        // Reproduce el error reportado: cobrar un pedido con 2+ artículos
+        // (uno con adicional) rompía dentro de PaymentService::confirm()
+        // al bloquear el pedido y calcular el saldo sin cargar
+        // items.modifiers.
+        $cashier = User::factory()->cashier()->create();
+        $this->actingAs($cashier);
+        $this->seed(PaymentMethodSeeder::class);
+        CashSession::factory()->create(['opened_by' => $cashier->id]);
+        $method = PaymentMethod::query()->where('code', 'efectivo')->firstOrFail();
+        $order = $this->orderWithTwoItemsAndModifier($cashier);
+
+        Livewire::test('cash.checkout')
+            ->set('orderId', $order->id)
+            ->call('selectMethod', $method->id)
+            ->set('amount', '52000')
+            ->set('receivedAmount', '52000')
+            ->call('addPayment')
+            ->assertSet('status', __('cash.checkout.payment_added'));
+
+        $this->assertSame('0.0000', $order->fresh(['items.modifiers', 'payments.refunds'])->balance());
+    }
+
+    public function test_cash_bundle_payment_can_be_confirmed_on_an_order_with_multiple_items_and_a_modifier(): void
+    {
+        $cashier = User::factory()->cashier()->create();
+        $this->actingAs($cashier);
+        $this->seed(PaymentMethodSeeder::class);
+        CashSession::factory()->create(['opened_by' => $cashier->id]);
+        $method = PaymentMethod::query()->where('code', 'efectivo')->firstOrFail();
+        $order = $this->orderWithTwoItemsAndModifier($cashier);
+
+        Livewire::test('cash.checkout')
+            ->set('orderId', $order->id)
+            ->call('selectMethod', $method->id)
+            ->set('cashAmounts.PYG', '52000')
+            ->call('addPayment')
+            ->assertSet('status', __('cash.checkout.payment_added'));
+
+        $this->assertSame('0.0000', $order->fresh(['items.modifiers', 'payments.refunds'])->balance());
+    }
+
     private function orderWithTotal(string $total, User $user): Order
     {
         $order = Order::factory()->create([
@@ -271,6 +337,38 @@ class CashFlowTest extends TestCase
             'order_id' => $order->id,
             'quantity' => '1.0000',
             'unit_price' => $total,
+            'added_by' => $user->id,
+        ]);
+
+        return $order;
+    }
+
+    private function orderWithTwoItemsAndModifier(User $user): Order
+    {
+        $order = Order::factory()->create([
+            'status' => OrderStatus::Open,
+            'currency' => Currency::PYG,
+            'created_by' => $user->id,
+        ]);
+
+        $firstItem = OrderItem::factory()->create([
+            'order_id' => $order->id,
+            'quantity' => '1.0000',
+            'unit_price' => '30000',
+            'added_by' => $user->id,
+        ]);
+
+        OrderItemModifier::query()->create([
+            'order_item_id' => $firstItem->id,
+            'modifier_id' => null,
+            'modifier_name' => 'Extra salsa',
+            'price_adjustment' => '2000.0000',
+        ]);
+
+        OrderItem::factory()->create([
+            'order_id' => $order->id,
+            'quantity' => '1.0000',
+            'unit_price' => '20000',
             'added_by' => $user->id,
         ]);
 

@@ -25,7 +25,17 @@ mount(function (string $token) {
     $this->token = $token;
 });
 
-$order = computed(fn () => $this->qr?->table?->activeSession?->activeOrders->first());
+$order = computed(function () {
+    $session = $this->qr?->table?->activeSession;
+
+    if (! $session) {
+        return null;
+    }
+
+    return $session->activeOrders()
+        ->with(['items.modifiers', 'payments.refunds'])
+        ->first();
+});
 
 $lines = computed(fn () => $this->order?->activeItems()->sortBy('added_at') ?? collect());
 

@@ -13,6 +13,7 @@ use App\Models\Modifier;
 use App\Models\ModifierGroup;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrderItemModifier;
 use App\Models\PaymentMethod;
 use App\Models\Precheck;
 use App\Models\Printer;
@@ -374,6 +375,38 @@ class PosFlowTest extends TestCase
             ->assertSet('status', __('pos.payment_registered'));
 
         $this->assertSame('0.0000', $order->fresh('payments.refunds')->balance());
+    }
+
+    public function test_quick_payment_modal_renders_with_multiple_items_and_a_modifier(): void
+    {
+        // Mismo caso que en CashFlowTest: dos artículos (uno con
+        // adicional) para ejercer de verdad la protección contra carga
+        // perezosa sobre items.modifiers.
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+
+        $order = Order::factory()->create(['currency' => Currency::PYG, 'created_by' => $admin->id]);
+        $firstItem = OrderItem::factory()->create([
+            'order_id' => $order->id,
+            'quantity' => '1.0000',
+            'unit_price' => '30000',
+            'added_by' => $admin->id,
+        ]);
+        OrderItemModifier::query()->create([
+            'order_item_id' => $firstItem->id,
+            'modifier_id' => null,
+            'modifier_name' => 'Extra salsa',
+            'price_adjustment' => '2000.0000',
+        ]);
+        OrderItem::factory()->create([
+            'order_id' => $order->id,
+            'quantity' => '1.0000',
+            'unit_price' => '20000',
+            'added_by' => $admin->id,
+        ]);
+
+        Livewire::test('pos.quick-payment', ['orderId' => $order->id])
+            ->assertSee($order->currency->format('52000', app()->getLocale()));
     }
 
     public function test_ticket_actions_are_compact_and_mini_ticket_tracks_the_order(): void

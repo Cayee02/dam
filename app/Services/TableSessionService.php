@@ -219,7 +219,7 @@ class TableSessionService
             throw new RuntimeException(__('dining.errors.session_closed'));
         }
 
-        $order = $session->activeOrders()->with('items')->first();
+        $order = $session->activeOrders()->with(['items.modifiers', 'payments.refunds'])->first();
 
         if ($order
             && $order->items->contains(fn ($item) => ! $item->status->isCancelled())

@@ -184,6 +184,26 @@ class DigitalOrderTest extends TestCase
             ->assertSee('R$');
     }
 
+    public function test_portal_bill_renders_with_multiple_items_and_a_modifier(): void
+    {
+        // Dos líneas en el carrito (una con adicional): una sola fila no
+        // ejerce la protección contra carga perezosa de Eloquent, así que
+        // la prueba original con un solo artículo nunca detectó que
+        // faltaba `items.modifiers` al calcular el total de la cuenta.
+        $fixture = $this->fixture();
+        $otherProduct = Product::factory()->create(['price' => '20000.0000', 'is_available' => true]);
+
+        $cart = $this->app->make(DigitalCartService::class);
+        $cart->add($fixture['customer'], $fixture['product']->id, 1, [$fixture['modifier']->id]);
+        $cart->add($fixture['customer'], $otherProduct->id, 1);
+
+        $this->app->make(DigitalOrderService::class)->submit($fixture['customer']);
+
+        $this->get(route('portal.bill', $fixture['qr']->token))
+            ->assertOk()
+            ->assertSee(__('portal.bill.title'));
+    }
+
     public function test_portal_menu_renders_with_multiple_products_categories_and_modifier_groups(): void
     {
         // Dos productos en categorías distintas y un producto con dos

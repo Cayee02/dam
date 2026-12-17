@@ -85,7 +85,7 @@ class PaymentService
             $change,
         ): array {
             $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
-            $locked->load('payments.refunds');
+            $locked->load('items.modifiers', 'payments.refunds');
 
             $balance = BigDecimal::of($locked->balance());
 
@@ -224,6 +224,7 @@ class PaymentService
             $idempotencyKey,
         ): array {
             $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $locked->load('items.modifiers', 'payments.refunds');
             $balance = BigDecimal::of($locked->balance());
 
             if ($totalBase->compareTo($balance) > 0) {
